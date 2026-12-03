@@ -10,17 +10,24 @@
 <script src="../lib/blockly/field_multilineinput.js"></script>
 </head>
 <body>
-<header>
-  <button id="run" class="btn primary">run</button>
-  <select id="examples" class="btn"></select>
-  <button id="save" class="btn" title="save to a file">save</button>
-  <button id="open" class="btn" title="load from a file">load</button>
-  <span id="status"></span>
-  <span class="grow"></span>
-  <span id="key"></span>
-</header>
 <main>
-  <div id="blockly"></div>
+  <div id="work">
+    <div id="bar">
+      <div id="tooltabs"></div>
+      <div id="progtabs"></div>
+      <button id="run" title="run (Ctrl+Enter)"></button>
+    </div>
+    <div id="blockly">
+      <div id="view">
+        <button id="fit" title="show everything"></button>
+        <button id="zoomin" title="zoom in">+</button>
+        <button id="zoomout" title="zoom out">−</button>
+      </div>
+      <button id="undo" title="undo (⌘Z or Ctrl+Z); redo: ⌘Y or Ctrl+Y">⌘Z</button>
+      <div id="readonly">example: duplicate it to edit</div>
+      <div id="status"></div>
+    </div>
+  </div>
   <aside>
     <section id="watch">
       <h3>transcript</h3>
@@ -33,10 +40,18 @@
     </section>
   </aside>
 </main>
+<div id="shade">
+  <div id="dialog">
+    <div class="title">OpenRouter key</div>
+    <input id="keyinput" type="text" class="secret" placeholder="OpenRouter key" spellcheck="false" autocomplete="off"
+           autocapitalize="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other">
+    <div class="note" id="keynote"></div>
+  </div>
+</div>
 <script type="module">
 import { start } from "../bot/ui.js";
 import { EXAMPLES } from "../bot/examples.js";
-start({ storageKey: "build-a-bot-dev-test", examples: EXAMPLES, initial: "chatbot" });
+start({ storageKey: "build-a-bot-dev-test", examples: EXAMPLES });
 </script>
 </body>
 </html>

@@ -45,3 +45,19 @@
 ## 2026-12-03 — model output can't create tokens
 
 - `bot/openrouter.js` `fromModel`: in output from models with `specials` (llama-3.3-70b), « » ∎ become << >> [] before anything sees the text (day1, dev-test, stop matching), so e.g. French quotation marks in a reply aren't sent back as header tokens. Day 1's own appended ∎ (end of turn) is added after this, so it stays a token. Verified: asked for a French quote → `Il a dit : << Je vais aller au cinéma ce soir >>.`
+
+## 2026-12-03 — dev-test layout rewrite
+
+- Jim's spec: toolbox tabs (Control/Text/AI) over always-open blocks that don't zoom; unbounded workspace without scrollbars; fit-to-everything button; wheel zooms; no header (program tabs + run button instead); key as a modal dialog; examples as undeletable, duplicable tabs; autosave; view controls top right; "⌘Z" undo over the trash can; large undo buffer. Then: two-row versions of the three widest Text blocks; solid colored toolbox tabs with white text; white workspace and bar.
+- Implemented in `dev-test/index.html`, `bot/ui.js` (rewritten), `bot/bot.css`, `bot/blocks.js` (`toolboxes()`, `TOOL_TABS`, `EMPTY_PROGRAM`, two-row `bot_part`/`bot_test`/`bot_match_or`). Details in README.
+- Bug found from Jim's report: background drag didn't pan because Blockly sets `moveOptions.drag = false` when scrollbars are off; set back to true after inject.
+- Verified in MCP Chrome (simulated pointer/wheel events): toolbox tabs switch, flyout scale stays 0.75 when zooming, flyout width fixed (now 266 px, was 336); panning works on editable and example tabs; wheel zooms; fit; drag from the toolbox works in a user tab and is refused in an example; Ctrl+Z / ⌘Y; per-tab undo across tab switches; duplicate/add/rename/delete; reload restores tabs and programs; the old saved program became "my bot"; the key dialog appears for a dead key with the "no longer works" note.
+- Not verified this time: a full run with the real key. `OPENROUTER_API_KEY.txt` is no longer in the repo (Jim removed it), so tests can't read the key; the interpreter code is unchanged.
+
+## 2026-12-03 — tab deletion is undoable, no confirm
+
+- Jim: don't ask before deleting a tab; undo should bring it back. `close()` keeps the tab, its program, and its undo history; each recorded Blockly event gets `botSeq`; undo restores the latest deleted tab if it's newer than the top of the shown tab's undo stack, otherwise undoes blocks. Verified: delete a tab with an edit → the neighbor is shown; an edit there is undone first, then the next undo restores the tab (same position, blocks, and its own undo history); no confirm dialog.
+
+## 2026-12-03 — drag to reorder tabs
+
+- Program tabs (examples included) reorder by dragging, browser-style: past 5 px the tab follows the pointer (translateX) and swaps with a neighbor when its middle passes the neighbor's; the order is saved on release. Pointer events on `#progtabs` (which survives re-rendering) so that pressing an inactive tab can activate it and keep dragging. Verified with synthetic pointer events: left by two places, right by two, a click without moving only switches tabs, and the stored order matches.

@@ -27,7 +27,7 @@ export const theme = () => B.Theme.defineTheme("bot", {
   ]),
   categoryStyles: Object.fromEntries(Object.entries(STYLES).map(([k, c]) => [k, { colour: c }])),
   componentStyles: {
-    workspaceBackgroundColour: "#fafafa", toolboxBackgroundColour: "#fff", toolboxForegroundColour: "#333",
+    workspaceBackgroundColour: "#fff", toolboxBackgroundColour: "#fff", toolboxForegroundColour: "#333",
     flyoutBackgroundColour: "#f0f0f0", flyoutOpacity: 1, scrollbarColour: "#ccc", scrollbarOpacity: 0.6,
   },
   fontStyle: { family: '"Helvetica Neue", Helvetica, Arial, sans-serif', size: 11 },
@@ -38,6 +38,7 @@ const stmt = { previousStatement: null, nextStatement: null };
 const str = (name) => ({ type: "input_value", name, check: "String" });
 const match = (name) => ({ type: "input_value", name, check: "Match" });
 const cond = (name) => ({ type: "input_value", name, check: "Boolean" });
+const ROW = { type: "input_end_row" };   // the rest of the block goes on the next row
 
 const DEFS = [
   // ---------------------------------------------------------------- control
@@ -60,9 +61,11 @@ const DEFS = [
     output: "String", outputShape: ROUND, style: "text" },
   { type: "bot_join", message0: "join %1 %2", args0: [str("A"), str("B")], inputsInline: true,
     output: "String", outputShape: ROUND, style: "text" },
-  { type: "bot_part", message0: "text %1 %2 in %3", args0: [
+  // (two rows, like "complete", so that the toolbox can be narrower: ROW ends the first)
+  { type: "bot_part", message0: "text %1 %2", args0: [
       { type: "field_dropdown", name: "WHICH", options: [["after last", "after last"], ["before last", "before last"], ["after first", "after first"], ["before first", "before first"]] },
-      match("MATCH"), str("TEXT")], inputsInline: true, output: "String", outputShape: ROUND, style: "text" },
+      ROW],
+    message1: "%1 in %2", args1: [match("MATCH"), str("TEXT")], inputsInline: true, output: "String", outputShape: ROUND, style: "text" },
   { type: "bot_trim", message0: "trim %1", args0: [str("TEXT")], inputsInline: true, output: "String", outputShape: ROUND, style: "text" },
 
   // ---------------------------------------------------------------- matching
@@ -71,11 +74,12 @@ const DEFS = [
       { type: "field_checkbox", name: "WORD", checked: false },
       { type: "field_checkbox", name: "CASE", checked: false }],
     output: "Match", outputShape: SQUARE, style: "match" },
-  { type: "bot_match_or", message0: "%1 or %2", args0: [match("A"), match("B")], inputsInline: true,
+  { type: "bot_match_or", message0: "%1 %2", args0: [match("A"), ROW], message1: "or %1", args1: [match("B")], inputsInline: true,
     output: "Match", outputShape: SQUARE, style: "match" },
   { type: "bot_test", message0: "%1 %2 %3", args0: [str("TEXT"),
       { type: "field_dropdown", name: "HOW", options: [["ends with", "ends with"], ["contains", "contains"], ["starts with", "starts with"]] },
-      match("MATCH")], inputsInline: true, output: "Boolean", style: "match" },
+      ROW],
+    message1: "%1", args1: [match("MATCH")], inputsInline: true, output: "Boolean", style: "match" },
   { type: "bot_not", message0: "not %1", args0: [cond("COND")], inputsInline: true, output: "Boolean", style: "match" },
 
   // ---------------------------------------------------------------- LLM
@@ -142,44 +146,47 @@ const T = (text = "") => sh("bot_text", { TEXT: text });
 const M = (str = "") => sh("bot_match", { STR: str, WORD: false, CASE: false });
 const blk = (type, inputs, fields) => ({ kind: "block", type, ...(inputs && { inputs }), ...(fields && { fields }) });
 
-export function toolbox() {
+// The toolbox has three tabs. Each is a flyout of blocks, with gaps between kinds of blocks.
+const GAP = { kind: "sep", gap: "36" };
+export const TOOL_TABS = { Control: "control", Text: "text", AI: "llm" };   // tab name → its color (STYLES)
+export function toolboxes() {
+  const fly = (...contents) => ({ kind: "flyoutToolbox", contents });
   return {
-    kind: "categoryToolbox",
-    contents: [
-      { kind: "category", name: "Control", categorystyle: "control", contents: [
-        blk("bot_start", { TEXT: T() }),
-        blk("bot_forever"),
-        blk("bot_repeat_until"),
-        blk("bot_if1"),
-        blk("bot_if"),
-        blk("bot_stop"),
-      ] },
-      { kind: "category", name: "Text", categorystyle: "text", contents: [
-        blk("bot_append", { TEXT: T() }),
-        blk("bot_replace", { TEXT: T() }),
-        blk("bot_input"),
-        blk("bot_text"),
-        blk("bot_template", null, { TEMPLATE: "" }),
-        blk("bot_join", { A: T(), B: T() }),
-        blk("bot_part", { MATCH: M(), TEXT: { block: { type: "bot_input" } } }),
-        blk("bot_trim", { TEXT: T() }),
-      ] },
-      { kind: "category", name: "Match", categorystyle: "match", contents: [
-        blk("bot_match"),
-        blk("bot_match_or", { A: M(), B: M() }),
-        blk("bot_test", { TEXT: { block: { type: "bot_input" } }, MATCH: M() }),
-        blk("bot_not"),
-      ] },
-      { kind: "category", name: "LLM", categorystyle: "llm", contents: [
-        blk("bot_complete", { TEXT: { block: { type: "bot_input" } }, STOP: M("User:") }),
-      ] },
-      { kind: "category", name: "User", categorystyle: "user", contents: [
-        blk("bot_ask", { TEXT: T() }),
-      ] },
-      { kind: "category", name: "Tools", categorystyle: "tools", contents: [
-        blk("bot_time"),
-        blk("bot_calc", { TEXT: T() }),
-      ] },
-    ],
+    Control: fly(
+      blk("bot_start", { TEXT: T() }),
+      blk("bot_forever"),
+      blk("bot_repeat_until"),
+      blk("bot_if1"),
+      blk("bot_if"),
+      blk("bot_stop"),
+    ),
+    Text: fly(
+      blk("bot_append", { TEXT: T() }),
+      blk("bot_replace", { TEXT: T() }),
+      blk("bot_input"),
+      blk("bot_text"),
+      blk("bot_template", null, { TEMPLATE: "" }),
+      blk("bot_join", { A: T(), B: T() }),
+      blk("bot_part", { MATCH: M(), TEXT: { block: { type: "bot_input" } } }),
+      blk("bot_trim", { TEXT: T() }),
+      GAP,
+      blk("bot_match"),
+      blk("bot_match_or", { A: M(), B: M() }),
+      blk("bot_test", { TEXT: { block: { type: "bot_input" } }, MATCH: M() }),
+      blk("bot_not"),
+    ),
+    AI: fly(
+      blk("bot_complete", { TEXT: { block: { type: "bot_input" } }, STOP: M("User:") }),
+      GAP,
+      blk("bot_ask", { TEXT: T() }),
+      GAP,
+      blk("bot_time"),
+      blk("bot_calc", { TEXT: T() }),
+    ),
   };
 }
+
+// a new program: just the hat block
+export const EMPTY_PROGRAM = { blocks: { languageVersion: 0, blocks: [
+  { type: "bot_start", x: 40, y: 40, inputs: { TEXT: T() } },
+] } };
