@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>build-a-bot: dev-test</title>
+<link rel="stylesheet" href="../bot/bot.css">
+<script src="../lib/blockly/blockly_compressed.js"></script>
+<script src="../lib/blockly/en.js"></script>
+<script src="../lib/blockly/field_multilineinput.js"></script>
+</head>
+<body>
+<header>
+  <button id="run" class="btn primary">run</button>
+  <select id="examples" class="btn"></select>
+  <button id="save" class="btn" title="save to a file">save</button>
+  <button id="open" class="btn" title="load from a file">load</button>
+  <span id="status"></span>
+  <span class="grow"></span>
+  <span id="key"></span>
+</header>
+<main>
+  <div id="blockly"></div>
+  <aside>
+    <section id="watch">
+      <h3>transcript</h3>
+      <div class="scroll"><pre id="transcript" class="value"></pre></div>
+      <div id="pins"></div>
+    </section>
+    <section id="chat">
+      <div id="msgs"></div>
+      <textarea id="reply" disabled></textarea>
+    </section>
+  </aside>
+</main>
+<script type="module">
+import { start } from "../bot/ui.js";
+import { EXAMPLES } from "../bot/examples.js";
+start({ storageKey: "build-a-bot-dev-test", examples: EXAMPLES, initial: "chatbot" });
+</script>
+</body>
+</html>

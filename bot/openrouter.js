@@ -1,0 +1,125 @@
+// OpenRouter: the class's shared key, and raw text completion (no chat template on our side:
+// the prompt is the whole transcript, and the model continues it).
+import { findFirst, unescape } from "./text.js";
+
+const API = "https://openrouter.ai/api/v1";
+const KEY = "build-a-bot-openrouter-key";
+const MAX_TOKENS = 1000;   // a safety cap on any one completion
+
+export const MODELS = [
+  "meta-llama/llama-3.3-70b-instruct",
+  "meta-llama/llama-3.1-8b-instruct",
+  "meta-llama/llama-3.2-3b-instruct",
+  "meta-llama/llama-4-scout",
+  "qwen/qwen-2.5-72b-instruct",
+  "google/gemma-3-27b-it",
+  "mistralai/mistral-nemo",
+];
+
+// How to reach each model. OpenRouter's providers differ: some wrap a raw prompt in their own chat
+// template, so pin ones that continue it as-is (and that read Llama's special tokens in it). Neither
+// DeepInfra nor CoreWeave adds <|begin_of_text|>, so it's prepended here. (Checked 2026-12-03.)
+const ROUTES = {
+  "meta-llama/llama-3.3-70b-instruct": {
+    provider: { order: ["deepinfra/turbo", "coreweave/fp16"], allow_fallbacks: false },
+    bos: "<|begin_of_text|>", specials: true,
+  },
+};
+
+// Llama 3's chat-template tokens, written as « (start of a header) » (end of a header) and ∎ (end of a
+// turn). These characters are taken to mean only that: every one is replaced. The whitespace around them
+// is only for looks: the model always gets the template's exact "\n\n" after a header and nothing after ∎.
+export const SPECIALS = { "\u00ab": "<|start_header_id|>", "\u00bb": "<|end_header_id|>\n\n", "\u220e": "<|eot_id|>" };
+export const toTokens = (t) => t.replace(/([\u00bb\u220e])\s*|\u00ab/g, (m, c) => SPECIALS[c || m]);
+
+export const savedKey = () => localStorage.getItem(KEY) || "";
+export const forgetKey = () => localStorage.removeItem(KEY);
+
+// checks that the key is active (and has budget left); stores it only if so
+export async function checkKey(key) {
+  key = key.trim();
+  if (!key) return { ok: false, why: "no key" };
+  let res;
+  try { res = await fetch(API + "/key", { headers: { Authorization: "Bearer " + key } }); }
+  catch (e) { return { ok: false, why: "can't reach OpenRouter" }; }
+  if (res.status === 401 || res.status === 403) return { ok: false, why: "not a working key" };
+  if (!res.ok) return { ok: false, why: "OpenRouter error " + res.status };
+  const d = (await res.json()).data || {};
+  if (d.limit_remaining != null && d.limit_remaining <= 0) return { ok: false, why: "today's budget is used up" };
+  localStorage.setItem(KEY, key);
+  return { ok: true, info: d };
+}
+
+// Streams a completion of `prompt`. It ends when the model stops, at maxTokens (at most MAX_TOKENS), or as soon as
+// the text contains the `stop` match; then the text up to and including the match is returned.
+// onText(textSoFar) is called as it grows; onFinish(reason) at the end, with "stop" (the model ended its
+// turn), "length" (max tokens), or "stop-match".
+export async function complete({ prompt, model, temperature, stop, signal, onText, onFinish, maxTokens }) {
+  const key = savedKey();
+  if (!key) throw new Error("no OpenRouter key");
+  const ctl = new AbortController();
+  const onAbort = () => ctl.abort();
+  if (signal) signal.addEventListener("abort", onAbort, { once: true });
+  const route = ROUTES[model] || {};
+  if (route.specials) prompt = toTokens(prompt);
+  if (route.bos) prompt = route.bos + prompt;
+  const body = { model, prompt, temperature: +temperature, max_tokens: Math.min(MAX_TOKENS, maxTokens || MAX_TOKENS), stream: true };
+  if (route.provider) body.provider = route.provider;
+  let text = "", stopped = false, finish = null;
+  try {
+    const res = await fetch(API + "/completions", {
+      method: "POST", signal: ctl.signal,
+      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      let msg = res.status + "";
+      try { const j = await res.json(); msg = (j.error && j.error.message) || msg; } catch (e) { /* not JSON */ }
+      throw new Error("OpenRouter: " + msg);
+    }
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let k;
+      while ((k = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, k).trim();
+        buf = buf.slice(k + 1);
+        if (!line.startsWith("data:")) continue;   // ": OPENROUTER PROCESSING" keep-alives
+        const data = line.slice(5).trim();
+        if (data === "[DONE]") continue;
+        const j = JSON.parse(data);
+        if (j.error) throw new Error("OpenRouter: " + (j.error.message || JSON.stringify(j.error)));
+        const c = j.choices && j.choices[0];
+        if (c && c.finish_reason) finish = c.finish_reason;
+        const t = c ? c.text || "" : "";
+        if (!t) continue;
+        text += t;
+        const f = stopAt(stop, text);
+        if (f != null) { text = text.slice(0, f); stopped = true; if (onText) onText(text); ctl.abort(); if (onFinish) onFinish("stop-match"); return text; }
+        if (onText) onText(text);
+      }
+    }
+    if (onFinish) onFinish(finish);
+    return text;
+  } catch (e) {
+    if (stopped) return text;
+    if (signal && signal.aborted) throw new DOMException("stopped", "AbortError");
+    throw e;
+  } finally {
+    if (signal) signal.removeEventListener("abort", onAbort);
+  }
+}
+
+// where to cut the text: the end of the first match, unless that match touches the end of the text
+// and is a whole-word match that more letters could still turn into a longer word
+function stopAt(stop, text) {
+  if (!stop) return null;
+  const f = findFirst(stop, text);
+  if (!f) return null;
+  if (f.end === text.length && wordAtEnd(stop)) return null;
+  return f.end;
+}
+const wordAtEnd = (m) => (m.any ? m.any.some(wordAtEnd) : m.word && /[\p{L}\p{N}_]$/u.test(unescape(m.str)));

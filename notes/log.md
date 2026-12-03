@@ -1,0 +1,33 @@
+# Log (append-only)
+
+## 2026-12-03
+
+- Repo set up from the plan: copied `common/stage.*`, `common/llm-*.js`, `lib/web-llm/`, `serve-llm.sh` from `../ai-in-5-demos`; vendored Blockly 13.5.0 (`lib/blockly/`, from `npm pack blockly`).
+- Checked OpenRouter: key works (`GET /api/v1/key`, $3/day limit); raw `POST /api/v1/completions` on `meta-llama/llama-3.3-70b-instruct` (provider CoreWeave) continues a `User:`/`Assistant:` playscript *including inventing the next User turns* — so the stop match is essential, and that is itself a good teaching moment. ~6e-5 USD for 84 tokens.
+- Model files (jpivarski/Llama-3.2-3B-base-q4f16_1-MLC): 58 shards, 1.81 GB total, the largest 197 MB; manifest is `tensor-cache.json` (WebLLM 0.2.89 name, not `ndarray-cache.json`). HF's CDN honors `Range` (206) with CORS.
+- `common/model-fetch.js`: preflight (WebGPU, limits, a compute shader read back, allocating the model's GPU memory under an out-of-memory error scope, storage quota) + chunked prefetch into WebLLM's own caches. Tested in the MCP Chrome (no WebGPU there, so only the download half): full download 1.8 GB in 26 s unthrottled; under "Fast 4G", going Offline pauses ("offline — waiting for the network") and it resumes when back online; abort mid-shard keeps the finished 16 MB ranges in `build-a-bot/partial` and the next run resumes from them; reassembled `params_shard_0.bin` SHA-256 matches HF's `x-linked-etag` exactly.
+- The MCP Chrome has no WebGPU (Linux, flags off), so the preflight's "WebGPU is off" message shows immediately, before any download.
+- Day 1 end to end in headless Chrome with WebGPU (`--enable-unsafe-webgpu --enable-features=Vulkan --use-angle=vulkan`, puppeteer-core from `../ai-in-5-demos/prep/webllm-test/node_modules`; script in the session scratchpad, not the repo): fresh profile, preflight 2 s → download 44 s → GPU 4 s → ready; q4f32 chosen (no shader-f16 here); "trumpet, violin →" completes " instrument". A second visit: GPU load from the cache only, ready in 6 s.
+- dev-test built (`bot/`, `dev-test/`). Tested in the MCP Chrome with the real key: the key check accepts the real key and rejects a fake one; all three examples ran end to end (chat 2 turns; time: model writes `[time]` and gets the clock; calculator: `[calculate 17.5 / 100 * 2348] RESULT: 410.9`, `[calculate 3 * 144 - 97] RESULT: 335`); stop mid-stream works; pinned watches update while streaming; template inputs grow, keep a plugged block on rename, and survive a save/load round-trip.
+- The http.server is bound to 127.0.0.1 because `OPENROUTER_API_KEY.txt` sits in the served directory.
+- gutenberg.pglaf.org has no CORS headers (see README, "For later").
+- Observed: in "chatbot + time", Llama 3.3 sometimes calls `[time]` twice in one answer and repeats itself after the first; a prompt/protocol question for Jim to play with.
+- Day 1 relayout per Jim: wide text box; bottom row complete/stop (fixed width, checked: 163 px both ways), temperature, max tokens, base-LLM/instruct-LLM switch, errors. Gear removed. The loading is now a modal dialog (shade + box with progress bar; covered controls `inert`); the mode switch stays above it. instruct-LLM mode asks for the OpenRouter key in the same kind of dialog and completes with llama-3.3-70b-instruct. `bot/openrouter.js` `complete()` gained `maxTokens`. Tested: error dialog (no WebGPU) in the MCP Chrome; key dialog rejects a fake key and accepts the real one; an instruct completion streams; base-LLM e2e in WebGPU Chrome (fresh profile: download ~16 s at ~70 MB/s, GPU 6 s, " instrument").
+
+## 2026-12-03 — day1 instruct: chat tokens, reactive coloring, key fields
+
+- Jim: no "save password?" for the key; instruct text must return to black after a reply; show Llama's turn tokens as characters with insert buttons and color by them.
+- Tested OpenRouter providers for llama-3.3-70b with raw `/completions`: DeepInfra/CoreWeave/Parasail continue raw and parse `<|start_header_id|>` etc. in the prompt (DeepInfra and CoreWeave add no BOS; Parasail does); AkashML/Cloudflare/Groq/Bedrock apply their own chat template. Pinned DeepInfra → CoreWeave and prepended BOS in `bot/openrouter.js` (affects dev-test too). Streaming reports `finish_reason: "stop"` on eot; added `onFinish`.
+- First used Control Pictures ␁ ␂ ␄; Jim asked for bracket-like characters instead: now « » ∎, replaced everywhere in the prompt (assumed never ordinary text).
+- day1: « » ∎ buttons (instruct only), CSS Custom Highlight coloring, ∎ appended on eot, instruct output as plain text nodes, Chrome's invisible trailing `\n` dropped before completing, masked text key fields (also dev-test).
+- Verified in MCP Chrome with real keystrokes: fake key rejected, real accepted, no password inputs; prompt sent = exact Llama template with BOS and the provider pin (DeepInfra answered); max tokens 8 → no ∎, blue continues; full turn → ∎ appended and text typed after it is black; base mode clears highlights and hides the buttons; dev-test chatbot example still runs.
+
+## 2026-12-03 — day1 instruct: whitespace, button layout
+
+- Jim: buttons as `« »` over `∎` (gaps equal); trim leading whitespace of replies; line break after ∎.
+- `toTokens` now normalizes whitespace: `»\s*` → `<|end_header_id|>\n\n`, `∎\s*` → `<|eot_id|>`, so the page's spacing is cosmetic and the model always sees the exact template (likely cause of the leading whitespace: prompts without the `\n\n` after the header).
+- Verified: "«user»Write a haiku about a dog.∎\n«assistant»" (no blank lines) is sent as the exact template; the reply has no leading whitespace; `∎\n` appended, the caret is on the new line, and text typed there is black.
+
+## 2026-12-03 — is Llama using a calculator?
+
+- Jim saw 3-digit multiplication come out right. Tested 20 random problems per size: answer only → 2/20 (3-digit), 0/20 (4- and 5-digit), wrong but close; "step by step" → 18/20 (3-digit), 12/20 (4-digit). So it's the written-out work, not a tool: nothing in our request enables tools, and the providers don't execute any. Recorded in README "For later".

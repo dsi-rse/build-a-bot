@@ -1,0 +1,4 @@
+blockly 13.5.0 (npm): blockly_compressed.js, msg/en.js -> en.js, media/
+@blockly/field-multilineinput 13.5.0 (npm): src/field_multilineinput.ts transpiled with esbuild 0.24 to
+  field_multilineinput.js (IIFE, global BlocklyMultiline; its `import * as Blockly from 'blockly/core'`
+  replaced by the global window.Blockly). License: LICENSE-field-multilineinput (Apache 2.0).
