@@ -52,14 +52,15 @@ main { flex: 1; display: flex; min-height: 0; }
 
 /* on the workspace: view controls (top right), undo (over the trash can), status (bottom left) */
 #view { position: absolute; top: 14px; right: 14px; display: flex; flex-direction: column; gap: 6px; z-index: 4; }
-#view button, #undo { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #ccc; background: #fff; color: #666; padding: 0;
+#view button, #history button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #ccc; background: #fff; color: #666; padding: 0;
                       font-size: 20px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center;
                       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
-#view button:hover, #undo:hover:not(:disabled) { color: var(--ink); border-color: #999; }
+#view button:hover, #history button:hover:not(:disabled) { color: var(--ink); border-color: #999; }
 #view svg { width: 18px; height: 18px; }
-#undo { position: absolute; width: 46px; height: 30px; border-radius: 15px; font-size: 13px; z-index: 4; }
-#undo:disabled { opacity: 0.4; cursor: default; }
-#status { position: absolute; bottom: 12px; right: 90px; z-index: 4; font-size: 13px; color: var(--red);
+#history { position: absolute; display: flex; gap: 6px; z-index: 4; }
+#history button { width: auto; height: 30px; padding: 0 12px; border-radius: 15px; font-size: 13px; white-space: nowrap; }
+#history button:disabled { opacity: 0.4; cursor: default; }
+#status { position: absolute; bottom: 12px; right: 190px; z-index: 4; font-size: 13px; color: var(--red);
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 #status.quiet { color: var(--grey); }
 #readonly { position: absolute; top: 12px; z-index: 4; font-size: 13px; color: var(--grey); pointer-events: none; }

@@ -31,6 +31,9 @@ class Flyout extends B.VerticalFlyout {
       this.position();
       this.targetWorkspace.resizeContents();
       this.targetWorkspace.recordDragTargets();
+      // the workspace was placed for the narrower width: place it again (same scroll, so it doesn't move)
+      const ws = this.targetWorkspace;
+      ws.scroll(ws.scrollX, ws.scrollY, false);
     }
   }
 }
@@ -106,7 +109,7 @@ export function start(opts) {
       const id = newId();
       localStorage.setItem(PROG(id), old);
       localStorage.removeItem(P);
-      tabs.push({ id, name: "my bot" });
+      tabs.push({ id, name: "bot 1" });
       active = id;
     }
   }
@@ -317,17 +320,31 @@ export function start(opts) {
   $("zoomin").addEventListener("click", () => ws.zoomCenter(1));
   $("zoomout").addEventListener("click", () => ws.zoomCenter(-1));
   const undoBtn = $("undo");
+  const redoBtn = $("redo"), history = $("history");
   undoBtn.addEventListener("click", () => undo(false));
-  const updateUndo = () => { undoBtn.disabled = !ws.getUndoStack().length && !undeleteNext(); };
+  redoBtn.addEventListener("click", () => undo(true));
+  const updateUndo = () => {
+    undoBtn.disabled = !ws.getUndoStack().length && !undeleteNext();
+    redoBtn.disabled = !ws.getRedoStack().length;
+  };
   ws.addChangeListener(() => setTimeout(updateUndo, 0));
-  // the undo button sits right above the trash can
+  // The undo and redo buttons sit right below the trash can (not above: the lid opens upward), redo
+  // under the can and undo to its left, so the trash can is lifted to make room for them.
+  const LIFT = 44, tc = ws.trashcan, placeTrash = tc.position.bind(tc);
+  tc.position = (metrics, saved) => {
+    placeTrash(metrics, saved);
+    tc.top -= LIFT;
+    if (tc.svgGroup) tc.svgGroup.setAttribute("transform", `translate(${tc.left},${tc.top})`);
+    requestAnimationFrame(placeUndo);
+  };
+  ws.resize();
   function placeUndo() {
     // (the trash can's focus ring is the size of the can; its sprite image is bigger)
     const tc = ws.trashcan && ws.trashcan.svgGroup, ring = tc && tc.querySelector(".blocklyFocusRing");
     if (!ring) return;
     const r = ring.getBoundingClientRect(), box = $("blockly").getBoundingClientRect();
-    undoBtn.style.left = r.left - box.left + r.width / 2 - undoBtn.offsetWidth / 2 + "px";
-    undoBtn.style.top = r.top - box.top - undoBtn.offsetHeight - 14 + "px";
+    history.style.right = box.right - r.right + "px";
+    history.style.top = r.bottom - box.top + 10 + "px";
   }
   new ResizeObserver(() => { B.svgResize(ws); requestAnimationFrame(placeUndo); }).observe($("blockly"));
   // ⌘Z / Ctrl+Z undo, ⌘Y / Ctrl+Y (or with Shift+Z) redo, except while typing in a text field

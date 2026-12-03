@@ -61,3 +61,16 @@
 ## 2026-12-03 — drag to reorder tabs
 
 - Program tabs (examples included) reorder by dragging, browser-style: past 5 px the tab follows the pointer (translateX) and swaps with a neighbor when its middle passes the neighbor's; the order is saved on release. Pointer events on `#progtabs` (which survives re-rendering) so that pressing an inactive tab can activate it and keep dragging. Verified with synthetic pointer events: left by two places, right by two, a click without moving only switches tabs, and the stored order matches.
+
+## 2026-12-03 — undo below the trash; "bot 1"
+
+- Undo button moved below the trash can (Jim: the lid opens upward); the trash can's `position` is wrapped to lift it 44 px. Verified: dragging a block onto it still opens the lid and deletes; undo brings it back.
+- The program imported from the old one-program save is now named "bot 1", matching new programs ("bot 2", …).
+
+## 2026-12-03 — toolbox tabs don't pan the workspace
+
+- Switching Control/Text/AI moved the blocks on screen (scrollX unchanged, but the workspace had been translated for the flyout's natural width before the fixed-width override widened it). The override now calls `ws.scroll(ws.scrollX, ws.scrollY, false)` after widening. Verified: a block's screen position is identical across eight tab switches.
+
+## 2026-12-03 — undo/redo buttons
+
+- The single "⌘Z" button became "⌘Z undo" + "⌘Y redo" side by side under the trash can (redo right-aligned with the can), each disabled when its stack is empty; the status line keeps clear of them. Verified: add a block → undo enabled, redo disabled; undo → the reverse; redo → back; screenshot.
