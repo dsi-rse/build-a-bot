@@ -31,3 +31,17 @@
 ## 2026-12-03 — is Llama using a calculator?
 
 - Jim saw 3-digit multiplication come out right. Tested 20 random problems per size: answer only → 2/20 (3-digit), 0/20 (4- and 5-digit), wrong but close; "step by step" → 18/20 (3-digit), 12/20 (4-digit). So it's the written-out work, not a tool: nothing in our request enables tools, and the providers don't execute any. Recorded in README "For later".
+
+## 2026-12-03 — key cycling; separate base/instruct boxes
+
+- Jim asked whether replacing the class key re-prompts students. Before: dev-test re-checked on load but kept the dead key; day1 never re-checked. Now `bot/openrouter.js` forgets the stored key on a 401 (`checkKey` or `complete`) and notifies `onKeyLost` listeners; day1 checks the stored key on load. Verified both pages with a fake stored key on load and with a key swapped mid-session.
+- Jim: base mode must not trim leading whitespace (it didn't: trimming was instruct-only) and its blue/black must follow who wrote what, not tokens. Day 1 now has two text boxes (one per mode, each keeps its text). Base coloring is position-tracked (`gen` ranges updated by diffing on every input) and painted with `::highlight(gen)`; the `.completion` span is gone, so nothing is sticky.
+- Verified base mode with a fake streaming server (scratchpad `fake_llm.py`, `?endpoint=http://127.0.0.1:8099`): leading spaces in the completion kept; text typed right after a completion and in the middle of one is black and splits the blue; a second completion is blue; switching modes keeps each box's text. Instruct mode still works with the real key ("Mars∎").
+
+## 2026-12-03 — "context window" wording
+
+- Day 1's error now says "the text is longer than the model's context window (4096 tokens)" (was "memory"), to match Jim's lecture terminology. Checked: the base model's `mlc-chat-config.json` has `context_window_size: 4096` (no sliding window); Llama 3.2 itself supports 128K, so 4096 is this browser build's limit.
+
+## 2026-12-03 — model output can't create tokens
+
+- `bot/openrouter.js` `fromModel`: in output from models with `specials` (llama-3.3-70b), « » ∎ become << >> [] before anything sees the text (day1, dev-test, stop matching), so e.g. French quotation marks in a reply aren't sent back as header tokens. Day 1's own appended ∎ (end of turn) is added after this, so it stays a token. Verified: asked for a French quote → `Il a dit : << Je vais aller au cinéma ce soir >>.`

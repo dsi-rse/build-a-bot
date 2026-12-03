@@ -31,9 +31,25 @@ const ROUTES = {
 // is only for looks: the model always gets the template's exact "\n\n" after a header and nothing after ∎.
 export const SPECIALS = { "\u00ab": "<|start_header_id|>", "\u00bb": "<|end_header_id|>\n\n", "\u220e": "<|eot_id|>" };
 export const toTokens = (t) => t.replace(/([\u00bb\u220e])\s*|\u00ab/g, (m, c) => SPECIALS[c || m]);
+// The model's own « » ∎ (French quotation marks, say) would become tokens in the next prompt, so its
+// output gets look-alikes instead.
+const LOOKALIKES = { "\u00ab": "<<", "\u00bb": ">>", "\u220e": "[]" };
+export const fromModel = (t) => t.replace(/[\u00ab\u00bb\u220e]/g, (c) => LOOKALIKES[c]);
 
 export const savedKey = () => localStorage.getItem(KEY) || "";
 export const forgetKey = () => localStorage.removeItem(KEY);
+
+// If OpenRouter says the stored key is invalid (401: e.g. Jim replaced the class key), it's forgotten and
+// onKeyLost's listeners are told, so the page can ask for the new one. (Running out of budget or the
+// network doesn't count: the key itself is still good.)
+const lostListeners = new Set();
+export const onKeyLost = (f) => lostListeners.add(f);
+const LOST = "this key no longer works: enter the new one";
+function lose(key) {
+  if (savedKey() !== key) return;
+  forgetKey();
+  for (const f of lostListeners) f(LOST);
+}
 
 // checks that the key is active (and has budget left); stores it only if so
 export async function checkKey(key) {
@@ -42,6 +58,7 @@ export async function checkKey(key) {
   let res;
   try { res = await fetch(API + "/key", { headers: { Authorization: "Bearer " + key } }); }
   catch (e) { return { ok: false, why: "can't reach OpenRouter" }; }
+  if (res.status === 401) lose(key);
   if (res.status === 401 || res.status === 403) return { ok: false, why: "not a working key" };
   if (!res.ok) return { ok: false, why: "OpenRouter error " + res.status };
   const d = (await res.json()).data || {};
@@ -72,6 +89,10 @@ export async function complete({ prompt, model, temperature, stop, signal, onTex
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
+    if (res.status === 401) {
+      lose(key);
+      throw Object.assign(new Error(LOST), { keyLost: true });
+    }
     if (!res.ok) {
       let msg = res.status + "";
       try { const j = await res.json(); msg = (j.error && j.error.message) || msg; } catch (e) { /* not JSON */ }
@@ -96,7 +117,7 @@ export async function complete({ prompt, model, temperature, stop, signal, onTex
         if (c && c.finish_reason) finish = c.finish_reason;
         const t = c ? c.text || "" : "";
         if (!t) continue;
-        text += t;
+        text += route.specials ? fromModel(t) : t;
         const f = stopAt(stop, text);
         if (f != null) { text = text.slice(0, f); stopped = true; if (onText) onText(text); ctl.abort(); if (onFinish) onFinish("stop-match"); return text; }
         if (onText) onText(text);

@@ -6,15 +6,14 @@
 <title>Day 1: completion</title>
 <link rel="stylesheet" href="../common/stage.css">
 <style>
-  #text {
+  .text {
     position: absolute; box-sizing: border-box; padding: 22px 26px;
     font-family: var(--font); font-size: 28px; line-height: 1.45; color: var(--ink);
     border: 1.5px solid #bbb; border-radius: 10px; outline: none;
     white-space: pre-wrap; overflow-y: auto; user-select: text; -webkit-user-select: text;
   }
-  #text:focus { border-color: var(--accent); }
-  #text .completion { color: var(--accent); }
-  #text.instruct .completion { color: inherit; }   /* instruct mode colors by the chat tokens instead */
+  .text:focus { border-color: var(--accent); }
+  ::highlight(gen) { color: var(--accent); }   /* base mode: what the model wrote */
   ::highlight(tok) { color: var(--grey); background-color: #e8e8e8; }
   ::highlight(role) { color: var(--grey); }
   ::highlight(asst) { color: var(--accent); }
@@ -53,7 +52,7 @@
 //
 // If the base model can't run in this browser (no WebGPU), a llama-server at localhost:8080
 // (../serve-llm.sh) is used if there is one; ?endpoint=URL names another OpenAI-compatible server.
-import { savedKey, checkKey, complete as openRouterComplete } from "../bot/openrouter.js";
+import { savedKey, checkKey, onKeyLost, complete as openRouterComplete } from "../bot/openrouter.js";
 
 const INSTRUCT_MODEL = "meta-llama/llama-3.3-70b-instruct";
 const LOCAL_SERVER = "http://localhost:8080";
@@ -64,8 +63,20 @@ const save = () => localStorage.setItem(SETTINGS, JSON.stringify(cfg));
 let endpoint = new URLSearchParams(location.search).get("endpoint") || "";   // base model on a server instead
 
 // ---------------------------------------------------------------- layout
-const text = Stage.el("div", { id: "text", contenteditable: "plaintext-only", spellcheck: "false" });
-Stage.place(text, { x: 20, y: 20, w: 1560, h: 755 });
+// two text boxes in the same place, one per mode, each keeping its own text
+function makeBox(mode) {
+  const el = Stage.el("div", { class: "text", contenteditable: "plaintext-only", spellcheck: "false" });
+  Stage.place(el, { x: 20, y: 20, w: 1560, h: 755 });
+  el.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); complete(); }
+    if (e.key === "Escape") stop();
+  });
+  const b = { mode, el, gen: [], prev: "" };
+  el.addEventListener("input", () => (mode === "base" ? edited(b, caretOffset(el)) : paintTokens(b)));
+  return b;
+}
+const boxes = { base: makeBox("base"), instruct: makeBox("instruct") };
+const box = () => boxes[cfg.mode];
 
 const ROW = 795, ROW_H = 85;
 const go = Stage.button("complete", () => complete(), null, { cls: "primary" });
@@ -144,7 +155,7 @@ const fmtTime = (s) => s == null ? "" : s < 90 ? Math.ceil(s) + " s left" : Ma
 function showDialog(kind) {
   shade.classList.toggle("on", !!kind);
   // what's behind the dialog can't be used, not even from the keyboard
-  for (const e of [text, go, temp, maxTok]) e.inert = !!kind;
+  for (const e of [boxes.base.el, boxes.instruct.el, go, temp, maxTok]) e.inert = !!kind;
   for (const b of tokBtns) b.disabled = !!kind;
   if (!kind) return;
   dBar.style.display = kind === "load" ? "" : "none";
@@ -155,8 +166,7 @@ function showDialog(kind) {
 function refresh() {
   for (const [m, b] of Object.entries(modeBtns)) b.classList.toggle("on", m === cfg.mode);
   for (const b of tokBtns) b.style.display = cfg.mode === "instruct" ? "" : "none";
-  text.classList.toggle("instruct", cfg.mode === "instruct");
-  highlight();
+  for (const b of Object.values(boxes)) b.el.style.display = b === box() ? "" : "none";
   if (cfg.mode === "instruct") {
     if (savedKey()) return showDialog(null);
     if (!shade.classList.contains("on") || dKey.style.display === "none") {
@@ -191,6 +201,8 @@ async function tryKey() {
   else { dNote.textContent = r.why; dKey.focus(); dKey.select(); }
 }
 dKey.addEventListener("keydown", (e) => { if (e.key === "Enter") tryKey(); });
+// the stored key stopped working (checked when the page opens, and by every completion): ask again
+onKeyLost((why) => { refresh(); if (cfg.mode === "instruct") dNote.textContent = why; });
 dKey.addEventListener("paste", () => setTimeout(tryKey, 0));
 
 function setMode(m) {
@@ -206,53 +218,96 @@ function setMode(m) {
 // ---------------------------------------------------------------- the chat tokens
 // typed at the caret as if from the keyboard (so undo works)
 function insertAtCaret(t) {
-  const sel = getSelection();
-  if (!sel.rangeCount || !text.contains(sel.anchorNode)) { text.focus(); placeCaret(); }
+  const el = box().el, sel = getSelection();
+  if (!sel.rangeCount || !el.contains(sel.anchorNode)) { el.focus(); placeCaret(); }
   document.execCommand("insertText", false, t);
-  highlight();
 }
 
-// Instruct mode colors the text by its structure, not by who wrote it: the tokens and role names in
-// grey, an assistant turn (after «assistant», up to ∎ or the next «) in blue. The CSS Custom
-// Highlight API paints ranges without touching the DOM, so the caret and undo are unaffected.
+// ---------------------------------------------------------------- coloring
+// The CSS Custom Highlight API paints ranges of text without touching the DOM, so the caret, typing,
+// and undo are unaffected. (Without it, there are no colors.)
 const HL = typeof CSS !== "undefined" && CSS.highlights && typeof Highlight !== "undefined";
-function highlight() {
-  if (!HL) return;
-  for (const n of ["tok", "role", "asst"]) CSS.highlights.delete(n);
-  if (cfg.mode !== "instruct") return;
-  const nodes = [], walk = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+function textNodes(el) {
+  const nodes = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   let s = "";
-  for (let n; (n = walk.nextNode());) { nodes.push([n, s.length]); s += n.data; }
-  if (!/[\u00ab\u00bb\u220e]/.test(s)) return;
+  for (let n; (n = w.nextNode());) { nodes.push([n, s.length]); s += n.data; }
   const at = (i) => {   // a character offset in s → [node, offset]
     let lo = 0, hi = nodes.length - 1;
     while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (nodes[mid][1] <= i) lo = mid; else hi = mid - 1; }
     return [nodes[lo][0], i - nodes[lo][1]];
   };
   const range = (a, b) => { const r = new Range(); r.setStart(...at(a)); r.setEnd(...at(b)); return r; };
+  return { nodes, s, range };
+}
+function caretOffset(el) {
+  const sel = getSelection();
+  if (!sel.rangeCount || !el.contains(sel.focusNode)) return null;
+  const r = document.createRange(); r.setStart(el, 0); r.setEnd(sel.focusNode, sel.focusOffset);
+  return r.toString().length;
+}
+
+// Base mode: blue is exactly what the model wrote, black what the student typed. b.gen lists the
+// model's [start, end) character ranges; any edit (typing, pasting, deleting, undo) is found by
+// comparing the text with what it was, and whatever it inserted counts as typed.
+function edited(b, caret) {
+  const old = b.prev, s = textNodes(b.el).s, grow = s.length - old.length;
+  let i = 0, j = 0;
+  // the change ends at the caret, which settles where it is in a run of equal characters
+  const iMax = caret == null ? Infinity : Math.max(0, caret - Math.max(0, grow));
+  const jMax = caret == null ? Infinity : s.length - caret;
+  while (i < old.length && i < s.length && i < iMax && old[i] === s[i]) i++;
+  while (j < old.length - i && j < s.length - i && j < jMax && old[old.length - 1 - j] === s[s.length - 1 - j]) j++;
+  const oldEnd = old.length - j, gen = [];
+  for (const [x, y] of b.gen) {   // [i, oldEnd) was replaced by [i, s.length - j)
+    if (x < i) gen.push([x, Math.min(y, i)]);
+    if (y > oldEnd) gen.push([Math.max(x, oldEnd) + grow, y + grow]);
+  }
+  b.gen = gen.filter(([x, y]) => y > x);
+  b.prev = s;
+  paintGen(b);
+}
+function modelWrote(b, t) {   // appended at the end
+  const last = b.gen[b.gen.length - 1], a = b.prev.length;
+  if (last && last[1] === a) last[1] += t.length; else b.gen.push([a, a + t.length]);
+  b.prev += t;
+  paintGen(b);
+}
+function paintGen(b) {
+  if (!HL) return;
+  const { nodes, range } = textNodes(b.el);
+  if (!nodes.length || !b.gen.length) { CSS.highlights.delete("gen"); return; }
+  CSS.highlights.set("gen", new Highlight(...b.gen.map(([x, y]) => range(x, y))));
+}
+
+// Instruct mode: colored by the text's structure, not by who wrote it: the tokens and role names in
+// grey, an assistant turn (after «assistant», up to ∎ or the next «) in blue.
+function paintTokens(b) {
+  if (!HL) return;
+  for (const n of ["tok", "role", "asst"]) CSS.highlights.delete(n);
+  const { s, range } = textNodes(b.el);
+  if (!/[\u00ab\u00bb\u220e]/.test(s)) return;
   const hl = { tok: [], role: [], asst: [] };
   for (let i = 0; i < s.length; i++) if ("\u00ab\u00bb\u220e".includes(s[i])) hl.tok.push(range(i, i + 1));
   for (const m of s.matchAll(/\u00ab([^\u00ab\u00bb\u220e]*)\u00bb([^\u00ab\u220e]*)/g)) {
-    const a = m.index + 1, b = a + m[1].length;
-    if (b > a) hl.role.push(range(a, b));
-    if (m[1].trim().toLowerCase() === "assistant" && m[2]) hl.asst.push(range(b + 1, b + 1 + m[2].length));
+    const a = m.index + 1, e = a + m[1].length;
+    if (e > a) hl.role.push(range(a, e));
+    if (m[1].trim().toLowerCase() === "assistant" && m[2]) hl.asst.push(range(e + 1, e + 1 + m[2].length));
   }
   for (const [n, rs] of Object.entries(hl)) if (rs.length) CSS.highlights.set(n, new Highlight(...rs));
 }
-text.addEventListener("input", highlight);
 
 // ---------------------------------------------------------------- completing
 let abort = null, generating = null;
 // the caret at the end of the text, or `back` characters before it
-function placeCaret(back = 0) {
-  const r = document.createRange(), n = lastTextNode();
+function placeCaret(back = 0, el = box().el) {
+  const r = document.createRange(), n = lastTextNode(el);
   if (n && back && n.data.length >= back) r.setStart(n, n.data.length - back);
-  else { r.selectNodeContents(text); r.collapse(false); }
+  else { r.selectNodeContents(el); r.collapse(false); }
   const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
-  text.scrollTop = text.scrollHeight;
+  el.scrollTop = el.scrollHeight;
 }
-function lastTextNode() {
-  const w = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+function lastTextNode(el) {
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   let n = null;
   for (let m; (m = w.nextNode());) n = m;
   return n;
@@ -265,7 +320,7 @@ const cleanMarkers = (t) => t.replace(/<\|end_of_text\|>/g, "\n\n").replace(/<\|
 
 // the base model in this browser: as with llama-server, temperature alone decides how random it is
 // (top-p 1, no penalties), and with no max tokens it goes on past the end of a "document", until
-// stop (or the end of its 4096-token memory)
+// stop (or until its 4096-token context window is full)
 async function completeInBrowser(prompt, append, signal) {
   const host = await getLLM();
   const engine = await host.ready;
@@ -339,51 +394,51 @@ async function complete() {
   if (abort) { stop(); return; }
   if (shade.classList.contains("on")) return;
   status("");
+  const b = box(), el = b.el, base = b.mode === "base";
   // A final "\n" in the box isn't displayed (Chrome adds one after Enter so that the new line shows), so
   // it isn't part of the text the student sees: drop it, both from the prompt and before the completion.
-  const lastNode = lastTextNode();
-  if (lastNode && lastNode.data.endsWith("\n")) lastNode.data = lastNode.data.slice(0, -1);
-  const prompt = text.textContent;
-  // the base model's text goes in a blue span; the instruct model's is plain text, colored by highlight()
-  const span = cfg.mode === "instruct" ? document.createTextNode("") : document.createElement("span");
-  if (cfg.mode !== "instruct") span.className = "completion";
-  text.appendChild(span);
+  const lastNode = lastTextNode(el);
+  if (lastNode && lastNode.data.endsWith("\n")) { lastNode.data = lastNode.data.slice(0, -1); if (base) edited(b, null); }
+  const prompt = el.textContent;
+  // the completion goes into a plain text node at the end; the colors come from paintGen/paintTokens
+  const node = document.createTextNode("");
+  el.appendChild(node);
   abort = new AbortController();
   const signal = abort.signal;
   go.textContent = "stop";
   go.classList.add("on");
   let caretBack = 0;   // characters to leave after the caret at the end
-  const append = (t) => { span.textContent += t; if (cfg.mode === "instruct") highlight(); text.scrollTop = text.scrollHeight; };
+  const append = (t) => {
+    node.data += t;
+    if (base) modelWrote(b, t); else paintTokens(b);
+    el.scrollTop = el.scrollHeight;
+  };
   try {
-    if (cfg.mode === "instruct") caretBack = (await completeInstruct(prompt, append, signal)) || 0;
+    if (!base) caretBack = (await completeInstruct(prompt, append, signal)) || 0;
     else if (endpoint) await completeOnServer(prompt, append, signal);
     else await completeInBrowser(prompt, append, signal);
   } catch (e) {
     const msg = e && e.message ? e.message : String(e);
     if (e.name === "AbortError" || signal.aborted) { /* stopped */ }
-    else if (/ContextWindowSizeExceeded|context window/i.test(msg + (e && e.name))) status("the text is too long for the model's memory (4096 tokens)");
-    else if (cfg.mode === "base" && endpoint) status("can't reach the model at " + endpoint + " (" + msg + ")");
+    else if (e.keyLost) { /* the key dialog says so */ }
+    else if (/ContextWindowSizeExceeded|context window/i.test(msg + (e && e.name))) status("the text is longer than the model's context window (4096 tokens)");
+    else if (base && endpoint) status("can't reach the model at " + endpoint + " (" + msg + ")");
     else status(msg);
   } finally {
     abort = null;
     go.textContent = "complete";
     go.classList.remove("on");
-    if (!span.textContent) span.remove();
-    highlight();
-    placeCaret(caretBack);
+    if (!node.data) node.remove();
+    placeCaret(caretBack, el);
   }
 }
-
-text.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); complete(); }
-  if (e.key === "Escape") stop();
-});
 
 // the base model loads from the start, whichever mode is chosen (the download takes a while)
 if (!endpoint) getLLM().then((h) => { h.preload(); });
 refresh();
-text.focus();
-window.day1 = { complete, cfg, getLLM, onBaseState, refresh, setMode };
+box().el.focus();
+if (savedKey()) checkKey(savedKey());   // if it's no longer valid, onKeyLost asks for the new one
+window.day1 = { complete, cfg, getLLM, onBaseState, refresh, setMode, boxes, box };
 </script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 // run/stop, examples, saving and loading, and the OpenRouter key.
 import { defineBlocks, toolbox, theme } from "./blocks.js";
 import { Interpreter } from "./interp.js";
-import { savedKey, checkKey, forgetKey } from "./openrouter.js";
+import { savedKey, checkKey, forgetKey, onKeyLost } from "./openrouter.js";
 
 const B = window.Blockly;
 const $ = (id) => document.getElementById(id);
@@ -86,9 +86,10 @@ export function start(opts) {
     inp.addEventListener("paste", () => setTimeout(go, 0));
     if (state === "checking") { inp.disabled = true; inp.placeholder = "checking…"; }
   }
+  onKeyLost((why) => showKey("bad", why));   // e.g. the class key was replaced
   if (savedKey()) {
     showKey("ok");
-    checkKey(savedKey()).then((r) => { if (!r.ok) showKey("bad", r.why); });
+    checkKey(savedKey()).then((r) => { if (!r.ok && savedKey()) showKey("bad", r.why); });
   } else showKey("none");
 
   // ---------------------------------------------------------------- watching values
