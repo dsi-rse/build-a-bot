@@ -5,7 +5,7 @@ import { definePieces, toolbox, theme, newProgram } from "./pieces.js";
 import { Machine, Cancelled } from "./machine.js";
 import { renderTranscript } from "./transcript.js";
 import { savedKey, checkKey, onKeyLost } from "./openrouter.js";
-import "./render.js";
+import { GEOMETRY } from "./render.js";
 
 const B = window.Blockly;
 const $ = (id) => document.getElementById(id);
@@ -94,7 +94,7 @@ export function start(opts) {
     trashcan: true,
     zoom: { controls: false, wheel: true, startScale: 0.8, maxScale: 2.5, minScale: 0.05, scaleSpeed: 1.1, pinch: true },
     move: { scrollbars: false, drag: true, wheel: false },   // the wheel zooms; dragging the background pans
-    plugins: { flyoutsVerticalToolbox: "botFlyout", metricsManager: "botMetrics" },
+    plugins: { flyoutsVerticalToolbox: "botFlyout", metricsManager: "botMetrics", connectionChecker: "botChecker" },
   });
   ws.options.moveOptions.drag = true;   // Blockly turns dragging off when there are no scrollbars
   ws.MAX_UNDO = MAX_UNDO;
@@ -212,7 +212,8 @@ export function start(opts) {
     B.Events.disable();
     try {
       ws.clear();
-      B.serialization.workspaces.load(programOf(t), ws);
+      try { B.serialization.workspaces.load(programOf(t), ws); }
+      catch (e) { console.error(e); setTimeout(() => status("couldn't load all of this program: " + e.message), 0); }
       oneStart();
     } finally { B.Events.enable(); }
     const m = memory.get(t.id), undo = ws.getUndoStack(), redo = ws.getRedoStack();
@@ -490,6 +491,66 @@ export function start(opts) {
   sendBtn.addEventListener("click", send);
   endAsk();
 
+  // ---------------------------------------------------------------- the error balloon
+  // A jagged speech balloon pointing right at what's wrong: a slot (named), a slot fed from above
+  // ("fromAbove"), a C's mouth (named), or the piece. It follows the view and goes away with any change.
+  const oopsEl = $("oops");
+  let oops = null;   // { block, site, message }
+  function showOops(block, site, message) { oops = { block, site, message }; placeOops(); }
+  function hideOops() { oops = null; oopsEl.textContent = ""; oopsEl.style.display = "none"; }
+  function sitePoint(block, site) {
+    const xy = block.getRelativeToSurfaceXY(), G = GEOMETRY;
+    let x = xy.x + block.width, y = xy.y + 12;   // (the piece: its top right)
+    if (site === "fromAbove") { x = xy.x + G.SQX + G.SQW / 2; y = xy.y + G.SQH / 2; }
+    else if (site && block.getInput(site) && block.getInput(site).connection) {
+      const o = block.getInput(site).connection.getOffsetInBlock();
+      x = xy.x + o.x + G.NW / 2; y = xy.y + o.y + G.NH / 2;
+    }
+    const p = B.utils.svgMath.wsToScreenCoordinates(ws, new B.utils.Coordinate(x, y)), r = $("blockly").getBoundingClientRect();
+    return { x: p.x - r.left, y: p.y - r.top };
+  }
+  function placeOops() {
+    if (!oops || oops.block.isDisposed()) { hideOops(); return; }
+    const t = sitePoint(oops.block, oops.site), box = $("blockly").getBoundingClientRect();
+    oopsEl.style.display = "block";
+    oopsEl.innerHTML = "";
+    // (it's as big as the pieces are: everything here scales with the zoom)
+    const z = ws.scale;
+    const label = el("span", { class: "oopsText", text: oops.message }, oopsEl);
+    label.style.fontSize = 14 * z + "px";
+    const tw = label.offsetWidth, th = label.offsetHeight;
+    const rx = tw / 2 + 26 * z, ry = th / 2 + 18 * z;
+    // the balloon's center: above the site and to its right (or left, near the right edge), so that
+    // the tail comes out of its bottom
+    const side = t.x + 2 * rx + 40 * z > box.width - 60 ? -1 : 1;
+    const cx = t.x + side * (rx * 0.6 + 10 * z), cy = t.y - 52 * z - ry;
+    // jagged: points around an ellipse, alternately out and in (the spikes); the tail is the outward
+    // spike on the bottom halfway between the bottom middle and the direction of the site, stretched
+    // out to the site
+    const N = 44, pts = [];
+    const toward = Math.min(5 * Math.PI / 6, Math.max(Math.PI / 6, Math.atan2(t.y - cy, t.x - cx)));
+    const aim = (Math.PI / 2 + toward) / 2;
+    let tipAt = 0, best = Infinity;
+    for (let k = 0; k < N; k++) {
+      const a = Math.PI / 2 + (2 * Math.PI * k) / N, r = k % 2 ? 0.84 : 1.06;   // (spikes as long as before, twice as many)
+      pts.push([cx + r * rx * Math.cos(a), cy + r * ry * Math.sin(a)]);
+      const da = Math.abs(Math.atan2(Math.sin(a - aim), Math.cos(a - aim)));
+      if (k % 2 === 0 && da < best) { best = da; tipAt = k; }
+    }
+    pts[tipAt] = [t.x, t.y];
+    const svgNS = "http://www.w3.org/2000/svg";
+    const s = document.createElementNS(svgNS, "svg");
+    s.setAttribute("width", box.width); s.setAttribute("height", box.height);
+    const path = document.createElementNS(svgNS, "path");
+    path.setAttribute("d", "M " + pts.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" L ") + " Z");
+    path.style.strokeWidth = 2 * z;
+    s.appendChild(path);
+    oopsEl.insertBefore(s, label);
+    label.style.left = cx - tw / 2 + "px";
+    label.style.top = cy - th / 2 + "px";
+  }
+  new ResizeObserver(() => { if (oops) placeOops(); }).observe($("blockly"));
+
   // ---------------------------------------------------------------- running
   // idle → running ⇄ paused → done (or error). ▶ runs (or goes on; at the end, starts over), ⏸ pauses
   // after the current piece, ▶| does one piece and pauses (at the end, nothing), ↺ clears everything
@@ -498,8 +559,7 @@ export function start(opts) {
   const playBtn = $("run"), stepBtn = $("step"), restartBtn = $("restart");
   stepBtn.innerHTML = ICONS.step;
   restartBtn.innerHTML = ICONS.restart;
-  let machine = null, state = "idle", current = null, pending = null, driving = false, quiet = false, aborter = null;
-  const warn = (b, text) => { quiet = true; try { b.setWarningText(text); } finally { quiet = false; } };
+  let machine = null, state = "idle", current = null, pending = null, driving = false, aborter = null;
   function status(t, quiet) { const s = $("status"); s.textContent = t || ""; s.className = quiet ? "quiet" : ""; s.title = t || ""; }
   const glow = (b) => {
     if (current && !current.isDisposed() && current.getSvgRoot()) current.getSvgRoot().classList.remove("bot-current");
@@ -517,14 +577,14 @@ export function start(opts) {
     clearRun();
     setState("idle");
   }
-  function clearRun() {   // forget the last run: its machine, glow, transcript view, warnings, and question
+  function clearRun() {   // forget the last run: its machine, glow, transcript view, error, and question
     machine = null;
     if (aborter) { aborter.abort(); aborter = null; }   // (e.g. an LLM call under way)
     if (asking) endAsk().reject(new Cancelled());
     glow(null);
     renderTranscript(feed, []);
     status("");
-    for (const b of ws.getAllBlocks(false)) warn(b, null);
+    hideOops();
   }
   function begin() {   // a new run, from START; false if there's nothing to run
     clearRun();
@@ -555,9 +615,9 @@ export function start(opts) {
   }
   function fail(e) {
     setState("error");
-    status(e.message);
-    if (e.block && !e.block.isDisposed()) { warn(e.block, e.message); glow(e.block); }
-    else console.error(e);
+    // (the piece is selected, not glowing: it's where the error is, not where the program is)
+    if (e.block && !e.block.isDisposed()) { glow(null); B.getFocusManager().focusNode(e.block); showOops(e.block, e.site, e.message); }
+    else { status(e.message); console.error(e); }
   }
   // runs pieces while the state is "running" (finishing a piece that's under way first)
   async function drive() {
@@ -593,7 +653,11 @@ export function start(opts) {
   stepBtn.addEventListener("click", step);
   restartBtn.addEventListener("click", restart);
   // changing the program while it's running (or paused) starts it over
-  ws.addChangeListener((e) => { if (!e.isUiEvent && !quiet && state !== "idle") restart(); });
+  ws.addChangeListener((e) => {
+    if (e.isUiEvent) { if (oops) placeOops(); return; }   // (panning and zooming: the balloon follows)
+    hideOops();   // any real change takes the error away
+    if (state !== "idle") restart();
+  });
   setState("idle");
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") pause();

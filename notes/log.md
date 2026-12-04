@@ -140,3 +140,27 @@
 ## 2026-12-03 — "until" styled like "repeat"
 
 - The "until" label now uses Blockly's `blocklyText` class (same font, size 11pt, and color as the piece's own label "repeat"), vertically centered on the notch. Checked: both compute to 14.67 px Helvetica Neue, white.
+
+## 2026-12-03 — last message, contains, repeat until; wrapping text boxes
+
+- Types are shapes: Transcript trapezoid, Message square, Boolean left-pointing triangle (renderer rewritten around `notch(type)` / `plug(type)`).
+- New pieces: `last_message` (Transcript through, plus a second square Message output: the last message of a persona), `contains` (Message slot fed from above, textbox, "word" / "case-sensitive" checkboxes; Boolean out on its left).
+- repeat's "until" is now a real Boolean input; the condition's Message comes from the body's last piece (a binding: Blockly's tree can't give that piece a second parent); the C's width is set so the square slot meets the square plug. With a condition the repeat gets an output (check "Transcript" vs "Nothing"; saved in extraState for loading).
+- Machine: frames are main / body / cond; second outputs are kept per node (`extra`); fromAbove slots read them.
+- Textboxes: "add system prompt" grows to 320 px, then wraps (display and editor); "contains" is at least as wide as its checkbox row and never wraps.
+- Bugs found and fixed while testing: loading a saved "repeat until … → piece below" failed (output check "Nothing" during load; now from extraState), and a load failure now shows a message instead of an empty workspace; `updateStop` read `piece.stop.name` on pieces without one.
+- Verified (MCP Chrome, mocked fetch): save + reload of the program; plug/slot aligned exactly; checkbox 18 px with a 17 px ×; contains' box = width of its checkbox row (179 px), a long match text stays one line (616 px); the system prompt wraps at 320 px; START → system → repeat { user input → LLM → last message (assistant) } until contains "bye" (word) → system "(after the loop)": the chat ended when the model said "Bye, matey!" and the program went on to the last piece and finished.
+- (same day) `last_message`'s persona drop-down is on the label's row (`inline: true` on a first param now joins the label row). Still aligned with `contains` after reload.
+
+## 2026-12-03 — errors: checked up front, shown in a jagged balloon
+
+- Missing inputs (empty slots, empty repeat mouths, a fromAbove slot with no second output above it) are found by `check()` when the Machine is made, so ▶ and ▶| stop before running anything. The message is just "missing input!".
+- Errors are a jagged speech balloon pointing at the site (slot / square slot / mouth / piece), not red status text or Blockly's warning triangle; it follows pan and zoom and goes away on any change.
+- Fixed on the way: a duplicated `else` in `fail()`; `style.display = ""` fell back to the CSS `display: none` (now "block").
+- Verified (MCP Chrome): contains in "until" under a body ending in "add LLM completion" → ▶ stops at once (feed empty, state error), balloon at the square slot, no warning icon, no status text; it moved with a pan; moving a piece removed it; ▶| also stops before starting; an empty repeat mouth gets a balloon pointing into the mouth.
+
+## 2026-12-03 — until without a condition, balloon and contains tweaks
+
+- Taking a repeat's condition out: what was below comes off and moves clearly away (60 px down, 30 right), in the same event group. The first version (output check "Nothing") made undo fail (the replay reconnected before the condition came back), so now the output is always "Transcript" and a `DragChecker` refuses only *drags* below a repeat with no condition. Verified: one undo brings back the condition and the piece below; redo takes both off; a drag below a forever repeat doesn't connect; with a condition it does; the saved program loads.
+- Balloon: 44 spikes (same length), tail from the bottom (between the bottom middle and the site's direction), scales with the zoom (at ×0.5 it's half the size, 7 px text). The erroneous piece is selected (focus manager), not glowing.
+- contains: textbox right of "contains" (min: its row as wide as the checkbox rows; max 320 px, wrapping), "whole word" and "case-sensitive" on two rows.

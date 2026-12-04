@@ -63,6 +63,12 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 #status { position: absolute; bottom: 12px; right: 190px; z-index: 4; font-size: 13px; color: var(--red);
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 #status.quiet { color: var(--grey); }
+/* the error balloon: jagged, pointing at what's wrong (bot/ui.js) */
+#oops { position: absolute; inset: 0; z-index: 7; pointer-events: none; display: none; }
+#oops svg { position: absolute; left: 0; top: 0; overflow: visible; }
+#oops path { fill: #fff4f1; stroke: var(--red); stroke-width: 2; stroke-linejoin: round;
+             filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2)); }
+#oops .oopsText { position: absolute; white-space: nowrap; font: bold 14px var(--font); color: var(--red); }
 
 /* the left panel's bottom part: the transcript view and the user's input box, under a divider */
 #divider { position: absolute; left: 0; height: 7px; z-index: 31;   /* above #vdivider */ cursor: row-resize; background: #e2e2e2;
@@ -111,6 +117,11 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .dfLabel { fill: rgba(255, 255, 255, 0.85); font: 10px "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .blocklySelected > .blocklyPath { stroke: #fc3; stroke-width: 3px; }
 .dataflow-renderer .blocklyFieldRect { fill: #fff !important; fill-opacity: 1 !important; stroke: rgba(0, 0, 0, 0.15); }
+/* checkboxes: a lighter shade of the piece's color, with a big, dark × */
+.dataflow-renderer .blocklyCheckboxField .blocklyFieldRect { fill: rgba(255, 255, 255, 0.4) !important; stroke: rgba(255, 255, 255, 0.75); }
+.dataflow-renderer .blocklyCheckboxField text { fill: #1c1c1c !important; font-weight: bold !important; font-size: 17px !important; }
+/* the text box's editor wraps as the box does */
+.blocklyHtmlTextAreaInput { white-space: pre-wrap !important; overflow-wrap: anywhere; }
 
 /* the key dialog, as on Day 1 */
 #shade { position: fixed; inset: 0; background: rgba(255, 255, 255, 0.7); z-index: 100; display: none; align-items: center; justify-content: center; }

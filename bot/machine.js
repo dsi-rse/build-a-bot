@@ -9,23 +9,27 @@
 // compiled into a schedule of its own, whose first slot (at the top of the mouth) is bound to the
 // transcript going in. Running it pushes a frame; when the body is done, its result goes around
 // again in a new frame that *replaces* the old one (a tail call), so repeating forever takes constant
-// memory. Schedules are built with explicit stacks and step() evaluates one piece, so nothing here
+// memory. With a condition in its "until" notch, each time around ends by evaluating the condition
+// (its own frame; a slot of it that's fed from above gets the second output, e.g. the Message, of the
+// body's last piece), and when it's true, the repeat is done: its output is that time's transcript. Schedules are built with explicit stacks and step() evaluates one piece, so nothing here
 // uses JavaScript's own stack in proportion to how long or deep a program runs.
 import { paramsOf } from "./pieces.js";
 
-const B = window.Blockly;
-const BOUND = -1;   // in a body's schedule: this input is the transcript going into the body
+const BOUND = -1;       // in a body's schedule: this input is the transcript going into the body
+const FROM_ABOVE = -2;  // in a condition's schedule: this input is the second output of the piece above
 
+// an error at a piece; site is where on it: the name of a slot (or of a C's mouth), "fromAbove" (a slot
+// fed by the piece above), or nothing (the piece)
 export class ProgramError extends Error {
-  constructor(message, block) { super(message); this.block = block; }
+  constructor(message, block, site) { super(message); this.block = block; this.site = site; }
 }
+const MISSING = "missing input!";
 // thrown into a piece that's waiting (e.g. for the user) when the program is started over
 export class Cancelled extends Error {}
 
 export const findStart = (ws) => ws.getAllBlocks(false).find((b) => b.isStart_);
-const valueInputs = (block) => block.inputList.filter((i) => i.connection && i.connection.type === B.ConnectionType.INPUT_VALUE);
-// the inputs that feed a piece (not its body)
-const feeding = (block) => valueInputs(block).filter((i) => !(block.piece.body && i.name === block.piece.body.name));
+// the inputs that plug into a piece (not its body, nor its stop condition)
+const feeding = (block) => block.piece.inputs.filter((d) => !d.fromAbove).map((d) => block.getInput(d.name));
 
 // A schedule: the pieces that `root` needs, in order. With `bind`, the first slot at the top of the
 // chain (following first inputs up from the root) is the body's input.
@@ -43,16 +47,22 @@ function compile(root, bind) {
       index.set(block.id, order.length);
       const node = {
         block, piece: block.piece, params: paramsOf(block),
-        inputs: inputs.map((inp) => { const c = inp.connection.targetBlock(); return c ? c.id : null; }),
+        inputs: block.piece.inputs.map((d) => {
+          if (d.fromAbove) return FROM_ABOVE;
+          const c = block.getInputTargetBlock(d.name);
+          return c ? c.id : null;
+        }),
       };
       if (block.piece.body) {
         const inner = block.getInputTargetBlock(block.piece.body.name);
         node.body = inner ? compile(inner, true) : null;
+        const cond = block.piece.stop && block.getInputTargetBlock(block.piece.stop.name);
+        node.until = cond ? compile(cond, false) : null;
       }
       order.push(node);
     }
   }
-  for (const node of order) node.inputs = node.inputs.map((id) => (id == null ? null : index.get(id)));
+  for (const node of order) node.inputs = node.inputs.map((id) => (id == null ? null : id === FROM_ABOVE ? FROM_ABOVE : index.get(id)));
   if (bind) {
     // up the chain's first inputs to the top: an empty first slot there is the body's input
     let node = order[order.length - 1];
@@ -62,7 +72,27 @@ function compile(root, bind) {
   return order;
 }
 
-const frame = (order, bound, repeat) => ({ order, values: new Array(order.length), next: 0, bound, repeat });
+// The first thing missing in a schedule, in running order (bodies and conditions included), as a
+// ProgramError. fromAbove: whether a fromAbove slot gets something (a condition whose repeat's body
+// ends in a piece with a second output).
+function check(order, fromAbove) {
+  for (const node of order) {
+    const i = node.inputs.findIndex((x) => x == null || (x === FROM_ABOVE && !fromAbove));
+    if (i >= 0) {
+      const d = node.piece.inputs[i];
+      throw new ProgramError(MISSING, node.block, d.fromAbove ? "fromAbove" : d.name);
+    }
+    if (node.piece.control === "repeat") {
+      if (!node.body) throw new ProgramError(MISSING, node.block, node.piece.body.name);
+      check(node.body, false);
+      if (node.until) check(node.until, !!node.body[node.body.length - 1].piece.secondary);
+    }
+  }
+}
+
+// kind: "main" (the program), "body" (a time around a repeat), or "cond" (its stop condition)
+const frame = (kind, order, repeat, bound, fromAbove) =>
+  ({ kind, order, repeat, bound, fromAbove, values: new Array(order.length), extra: new Array(order.length), next: 0 });
 
 export class Machine {
   // takes a snapshot of the program that START feeds; `outside` is passed to the pieces (see pieces.js)
@@ -70,7 +100,9 @@ export class Machine {
     this.outside = outside;
     const start = findStart(ws);
     if (!start) throw new ProgramError("there's no START");
-    this.frames = [frame(compile(start.getRootBlock(), false))];
+    const main = compile(start.getRootBlock(), false);
+    check(main, false);   // what's missing stops the program before it starts (the first, in running order)
+    this.frames = [frame("main", main)];
   }
   get done() {
     const f = this.frames[0];
@@ -78,30 +110,49 @@ export class Machine {
   }
   // the value the program ended with (or the latest one in the main line)
   get result() { const f = this.frames[0]; return f.values[f.next - 1]; }
-  // one step: evaluates the next piece, enters a body, or goes around again; returns
-  // { block, value, type }. begin(block) is called first.
+  // one step: evaluates the next piece, enters a body, goes around again, or finishes a repeat;
+  // returns { block, value, type }. begin(block) is called first.
   async step(begin) {
-    const f = this.frames[this.frames.length - 1];
-    if (f.next >= f.order.length) {
-      // a body is done: its result goes around again, in a frame that replaces this one
-      const result = f.values[f.order.length - 1], r = f.repeat;
-      if (begin) begin(r.block);
-      this.frames[this.frames.length - 1] = frame(f.order, result, r);
-      return { block: r.block, value: result, type: r.piece.body.type };
+    let f;
+    for (;;) {
+      f = this.frames[this.frames.length - 1];
+      if (f.next < f.order.length) break;   // a piece to evaluate
+      const last = f.order.length - 1;
+      if (f.kind === "body") {
+        const node = f.repeat, result = f.values[last];
+        if (node.until && !f.checked) {   // evaluate the stop condition (its pieces are the next steps)
+          f.checked = true;
+          this.frames.push(frame("cond", node.until, node, undefined, f.extra[last]));
+          continue;
+        }
+        if (begin) begin(node.block);   // around again, in a frame that replaces this one
+        this.frames[this.frames.length - 1] = frame("body", node.body, node, result);
+        return { block: node.block, value: result, type: node.piece.body.type };
+      }
+      if (f.kind === "cond") {
+        const yes = f.values[last] === true;
+        this.frames.pop();
+        const bf = this.frames[this.frames.length - 1], node = bf.repeat, result = bf.values[bf.order.length - 1];
+        if (begin) begin(node.block);
+        if (yes) {   // done: the repeat's output is this time's transcript
+          this.frames.pop();
+          const pf = this.frames[this.frames.length - 1];
+          pf.values[pf.next++] = result;
+        } else this.frames[this.frames.length - 1] = frame("body", node.body, node, result);
+        return { block: node.block, value: result, type: node.piece.body.type };
+      }
+      throw new ProgramError("the program is done");
     }
     const node = f.order[f.next];
     if (begin) begin(node.block);
+    // (check() has found these before the program started; they're here in case)
     const missing = node.inputs.findIndex((i) => i == null);
-    if (missing >= 0) {
-      const inputs = feeding(node.block), inp = inputs[missing];
-      const def = node.piece.inputs.find((p) => p.name === inp.name) || {};
-      throw new ProgramError(inputs.length > 1 ? `nothing is plugged into “${def.label || inp.name}”` : "nothing is plugged in on top", node.block);
-    }
-    const args = node.inputs.map((i) => (i === BOUND ? f.bound : f.values[i]));
-    if (node.piece.control === "repeat") {
-      if (!node.body) throw new ProgramError("there's nothing in the repeat", node.block);
-      f.values[f.next++] = undefined;   // (forever: nothing comes out)
-      this.frames.push(frame(node.body, args[0], node));
+    if (missing >= 0) throw new ProgramError(MISSING, node.block, node.piece.inputs[missing].name);
+    if (node.inputs.includes(FROM_ABOVE) && f.fromAbove === undefined) throw new ProgramError(MISSING, node.block, "fromAbove");
+    const args = node.inputs.map((i) => (i === BOUND ? f.bound : i === FROM_ABOVE ? f.fromAbove : f.values[i]));
+    if (node.piece.control === "repeat") {   // (its output comes when its condition is true; see above)
+      if (!node.body) throw new ProgramError(MISSING, node.block, node.piece.body.name);
+      this.frames.push(frame("body", node.body, node, args[0]));
       return { block: node.block, value: args[0], type: node.piece.body.type };
     }
     let value;
@@ -110,6 +161,7 @@ export class Machine {
     } catch (e) {
       throw e instanceof ProgramError || e instanceof Cancelled ? e : new ProgramError(e.message, node.block);
     }
+    if (node.piece.secondary) f.extra[f.next] = node.piece.secondary.of(value, node.params);
     f.values[f.next++] = value;
     return { block: node.block, value, type: node.piece.output.type };
   }

@@ -8,16 +8,30 @@
 //   label    the piece's name, drawn in its body
 //   shape    "rect", "oval" (no inputs), or "c" (with a body)
 //   color    its fill
-//   inputs   [{ name, type, label? }]: the slots on top, left to right. A label is only for when
-//            there's more than one (a lone input's meaning is obvious).
-//   output   { type, label? }: the plug on the bottom (none: the piece is where a program ends)
+//   inputs   [{ name, type, label?, fromAbove? }]: the slots on top, left to right. A label is only
+//            for when there's more than one (a lone input's meaning is obvious). A fromAbove slot has
+//            no plug in it: it gets the second output of the piece just above it (a stop condition
+//            in a repeat's "until" reads the message of the last piece in the repeat's mouth).
+//   output   { type, label?, side? }: the plug on the bottom (none: the piece is where a program
+//            ends). side: "left" for a Boolean, a triangle pointing left (into an "until" notch).
+//   secondary { name, type, of(output, params) }: a second output, as a plug on the far right of the
+//            bottom, computed from the piece's output
+//   minWidth so that a second plug is far enough right
 //   body     { name, type }: a function from type to type, given as a chain of pieces in the
 //            piece's C-shaped mouth (the C's top feeds the chain's first slot; its last piece plugs
 //            into the C's bottom). Such a piece is control: the machine runs it (machine.js), not run.
-//   stop     { label }: a C's notch for a stop condition, on the right of its bottom bar
-//   params   [{ name, kind, label?, ... }]: constants set in the body, top to bottom, left-aligned; a
-//            label goes before its widget. Kinds (see WIDGETS): "textbox"; "dropdown" with
-//            options: [[shown, value], …]; "number" with value, min, max, precision.
+//   stop     { name, type, label }: a C's notch for a stop condition (a Boolean), on the right of its
+//            bottom bar. Until it's filled, the C repeats forever and has no output.
+//   params   [{ name, kind, label?, suffix?, inline?, ... }]: constants set in the body, top to
+//            bottom, left-aligned; a label goes before its widget and a suffix after it; inline puts
+//            it on the same row as the one before (for the first one: right of the piece's label). Kinds (see WIDGETS): "textbox"; "dropdown" with
+//            options: [[shown, value], …]; "number" with value, min, max, precision; "checkbox".
+//            A textbox grows with its text and wraps it past maxWidth (default TEXTBOX_MAX_W;
+//            Infinity: never); with fitBelow, it's at least wide enough that its row is as wide as
+//            the rows of controls below it.
+//
+// Types are shapes: a Transcript is a trapezoid, a Message a square, and a Boolean a triangle on the
+// left (see render.js).
 //   run      (inputs, params, outside) => output, or a promise of it. `outside` is what comes from
 //            outside the program: outside.askUser() is a promise of what the user types,
 //            outside.signal aborts when the program is started over, and outside.preview(value)
@@ -25,7 +39,8 @@
 //   canStart a piece that can be the program's START (there's exactly one in each program)
 //
 // Types are Blockly connection checks: an output only plugs into a slot of the same type.
-import { emptyTranscript, addMessage } from "./transcript.js";
+import { emptyTranscript, addMessage, PERSONAS } from "./transcript.js";
+import { findFirst } from "./text.js";
 import { MODELS, chat, chatMessages } from "./openrouter.js";
 
 const B = window.Blockly;
@@ -34,6 +49,7 @@ export const COLORS = {
   control: "#d9a02b",
   system: "#607d8b",
   llm: "#8a63d2",
+  test: "#3e9bb8",
 };
 
 export const PIECES = {
@@ -54,14 +70,34 @@ export const PIECES = {
     inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" }, params: [],
     run: async ([transcript], params, outside) => addMessage(transcript, "user", await outside.askUser()),
   },
-  // f applied again and again: x, f(x), f(f(x)), … forever (until pause). (A stop condition, later,
-  // will plug into the notch on the right of its bottom, and then it will have an output.)
+  // f applied again and again: x, f(x), f(f(x)), … until the condition in its "until" notch is true
+  // (after a time around), and then that transcript is its output. With no condition, forever.
   repeat: {
     label: "repeat", shape: "c", color: COLORS.control,
-    inputs: [{ name: "IN", type: "Transcript" }], output: null, params: [],
+    inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" }, params: [],
     body: { name: "BODY", type: "Transcript" },
-    stop: { label: "until" },   // the stop condition's notch (nothing plugs into it yet)
+    stop: { name: "UNTIL", type: "Boolean", label: "until" },
     control: "repeat",
+  },
+  // the same transcript, and (on the far right) its last message from a persona (or any)
+  last_message: {
+    label: "last message", shape: "rect", color: COLORS.system,
+    inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" },
+    params: [{ name: "PERSONA", kind: "dropdown", inline: true, options: [["any", "any"], ...PERSONAS.map((p) => [p, p])] }],
+    secondary: { name: "MSG", type: "Message", of: (t, { PERSONA }) => [...t].reverse().find((m) => PERSONA === "any" || m.persona === PERSONA) || null },
+    minWidth: 184,   // (so that its square plug is right of a repeat's "until" label and notch: see render.js)
+    run: ([transcript]) => transcript,
+  },
+  // whether a message contains the text (no message: false)
+  contains: {
+    label: "contains", shape: "rect", color: COLORS.test,
+    inputs: [{ name: "MSG", type: "Message", fromAbove: true }], output: { type: "Boolean", side: "left" },
+    params: [
+      { name: "TEXT", kind: "textbox", inline: true, fitBelow: true },
+      { name: "WORD", kind: "checkbox", suffix: "whole word" },
+      { name: "CASE", kind: "checkbox", suffix: "case-sensitive" },
+    ],
+    run: ([message], { TEXT, WORD, CASE }) => !!message && !!findFirst({ str: TEXT, word: WORD === "TRUE", cs: CASE === "TRUE" }, message.text),
   },
   add_llm_completion: {
     label: "add LLM completion", shape: "rect", color: COLORS.llm,
@@ -95,16 +131,53 @@ function completionsSinceUser(transcript) {
 
 // The widgets for constant parameters.
 let TextBox = null;   // (made in definePieces, once the multiline field is loaded)
+let CheckBox = null;
+const CHECKBOX = 18;  // a checkbox's size: big enough for an easy-to-see ×
 const WIDGETS = {
-  textbox: () => {
+  textbox: (p) => {
     const f = new TextBox("");
     f.maxDisplayLength = Infinity;   // the piece grows to show all of it
+    f.maxWidth = p.maxWidth || TEXTBOX_MAX_W;
+    f.fitBelow = !!p.fitBelow;
     return f;
   },
   dropdown: (p) => new B.FieldDropdown(p.options),
   number: (p) => new B.FieldNumber(p.value, p.min, p.max, p.precision),
+  checkbox: (p) => new CheckBox(p.value ? "TRUE" : "FALSE", undefined, { checkCharacter: "\u00d7" }),
 };
 const TEXTBOX_MIN_W = 140;   // so that an empty one is still a box to click in
+const TEXTBOX_MAX_W = 320;   // wider than this, its text wraps (at spaces, or anywhere in a long word)
+
+// Dragging won't connect a piece below a C whose "until" is empty (it would never get anything).
+// Only drags are checked, so loading and undo connect whatever was connected.
+export class DragChecker extends B.ConnectionChecker {
+  doDragChecks(a, b, distance) {
+    if (!super.doDragChecks(a, b, distance)) return false;
+    const out = a.type === B.ConnectionType.OUTPUT_VALUE ? a : b.type === B.ConnectionType.OUTPUT_VALUE ? b : null;
+    const block = out && out.getSourceBlock();
+    return !(block && block.piece && block.piece.stop && !block.getInputTargetBlock(block.piece.stop.name));
+  }
+}
+B.registry.register(B.registry.Type.CONNECTION_CHECKER, "botChecker", DragChecker, true);
+
+// a line of text broken into lines no wider than max: at spaces, or anywhere in a word too long
+function wrap(line, max, width) {
+  if (width(line) <= max) return [line];
+  const out = [];
+  let cur = "";
+  for (const word of line.split(/(?<= )/)) {   // (each word keeps its trailing space)
+    if (width(cur + word) <= max || !cur) cur += word;
+    else { out.push(cur); cur = word; }
+    while (width(cur) > max && cur.length > 1) {   // a word too long for a line
+      let k = cur.length - 1;
+      while (k > 1 && width(cur.slice(0, k)) > max) k--;
+      out.push(cur.slice(0, k));
+      cur = cur.slice(k);
+    }
+  }
+  out.push(cur);
+  return out;
+}
 
 // Blockly block types, made from PIECES.
 export function definePieces() {
@@ -113,13 +186,57 @@ export function definePieces() {
   B.FieldMultilineInput = BlocklyMultiline.FieldMultilineInput;
   B.FieldMultilineInput.showHint = false;      // no "⏎ newline / ⇧⏎ commit" bar
   B.FieldMultilineInput.enterCommits = false;  // Enter makes a new line
-  TextBox = class extends B.FieldMultilineInput {
+  // a checkbox with a bigger box and its × centered in it (the box's color is in bot.css)
+  CheckBox = class extends B.FieldCheckbox {
     updateSize_() {
       super.updateSize_();
-      if (this.size_.width < TEXTBOX_MIN_W) {
-        this.size_.width = TEXTBOX_MIN_W;
-        if (this.borderRect_) this.borderRect_.setAttribute("width", String(TEXTBOX_MIN_W));
+      this.size_.width = this.size_.height = CHECKBOX;
+      if (this.borderRect_) { this.borderRect_.setAttribute("width", CHECKBOX); this.borderRect_.setAttribute("height", CHECKBOX); }
+      if (this.textElement_) {
+        this.textElement_.setAttribute("x", CHECKBOX / 2);
+        this.textElement_.setAttribute("y", CHECKBOX / 2 + 1);
+        this.textElement_.setAttribute("text-anchor", "middle");
       }
+    }
+  };
+  // the textbox: grows with its text, up to TEXTBOX_MAX_W, and then wraps it
+  const measure = document.createElement("canvas").getContext("2d");
+  TextBox = class extends B.FieldMultilineInput {
+    // the text as shown: each line wrapped to fit (spaces shown as non-breaking, as Blockly does)
+    getDisplayText_() {
+      const text = this.getText();
+      if (!text) return B.Field.NBSP;
+      const c = this.getConstants();
+      measure.font = `${c.FIELD_TEXT_FONTWEIGHT} ${c.FIELD_TEXT_FONTSIZE}pt ${c.FIELD_TEXT_FONTFAMILY}`;
+      const max = this.maxWidth - 2 * c.FIELD_BORDER_RECT_X_PADDING;
+      return text.split("\n").flatMap((line) => wrap(line, max, (t) => measure.measureText(t).width))
+        .map((l) => l.replace(/\s/g, B.Field.NBSP)).join("\n");
+    }
+    // how wide this has to be for its row to be as wide as the rows of controls below it
+    widthBelow() {
+      const block = this.getSourceBlock(), rows = block ? block.inputList : [];
+      const i = rows.findIndex((inp) => inp.fieldRow.includes(this));
+      if (i < 0) return 0;
+      const rowWidth = (fields) => fields.reduce((s, f) => s + f.getSize().width, 0) + Math.max(0, fields.length - 1) * 6;
+      let w = 0;
+      for (const inp of rows.slice(i + 1)) if (!inp.connection) w = Math.max(w, rowWidth(inp.fieldRow.filter((f) => f.isVisible())));
+      const others = rows[i].fieldRow.filter((f) => f !== this && f.isVisible());
+      return w - rowWidth(others) - (others.length ? 6 : 0);
+    }
+    updateSize_() {
+      super.updateSize_();
+      this.setWidth_(Math.min(this.maxWidth, Math.max(this.fitBelow ? 0 : TEXTBOX_MIN_W, this.size_.width)));
+    }
+    // (measured each time the piece is laid out: the controls below may be measured after this)
+    getSize() {
+      const size = super.getSize();
+      if (this.fitBelow) this.setWidth_(Math.max(size.width, this.widthBelow()));
+      return this.size_;
+    }
+    setWidth_(w) {
+      if (w === this.size_.width) return;
+      this.size_.width = w;
+      if (this.borderRect_) this.borderRect_.setAttribute("width", String(w));
     }
   };
 
@@ -128,16 +245,34 @@ export function definePieces() {
       piece,
       isStart_: false,
       init() {
-        for (const inp of piece.inputs) this.appendValueInput(inp.name).setCheck(inp.type);
-        this.appendDummyInput("LABEL").appendField(piece.label);
-        if (piece.body) this.appendValueInput(piece.body.name).setCheck(piece.body.type);
+        for (const inp of piece.inputs) if (!inp.fromAbove) this.appendValueInput(inp.name).setCheck(inp.type);
+        let row = this.appendDummyInput("LABEL").appendField(piece.label);   // (an inline first param goes right of the label)
+        if (piece.body) { this.appendValueInput(piece.body.name).setCheck(piece.body.type); row = null; }
         for (const p of piece.params) {
-          const row = this.appendDummyInput("P_" + p.name);
+          if (!p.inline || !row) row = this.appendDummyInput("P_" + p.name);
           if (p.label) row.appendField(p.label);
           row.appendField(WIDGETS[p.kind](p), p.name);
+          if (p.suffix) row.appendField(p.suffix);
         }
+        if (piece.stop) this.appendValueInput(piece.stop.name).setCheck(piece.stop.type);
         if (piece.output) this.setOutput(true, piece.output.type);
         this.setStyle(type);
+      },
+      // A C with an empty "until" repeats forever, so nothing goes below it: dragging a piece there
+      // won't connect (DragChecker), and what was there comes off when the condition is taken out,
+      // moving clearly away with everything attached to it, as part of the same change (so one undo
+      // puts it all back; undo and redo themselves are left alone).
+      onchange(e) {
+        if (!piece.stop || this.isInFlyout || !e || e.isUiEvent || !e.recordUndo) return;
+        const below = this.outputConnection && this.outputConnection.targetBlock();
+        if (!below || this.getInputTargetBlock(piece.stop.name)) return;
+        const old = B.Events.getGroup();
+        if (e.group) B.Events.setGroup(e.group);
+        try {
+          const lower = below.getRootBlock();
+          this.outputConnection.disconnect();
+          lower.moveBy(30, 60);
+        } finally { B.Events.setGroup(old); }
       },
       // the START piece (see canStart)
       setStart(on) {
