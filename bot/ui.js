@@ -2,7 +2,7 @@
 // and, under it, the transcript view and the user's input box; the run controls (play/pause, step,
 // restart); and the OpenRouter key dialog. Programs are saved in localStorage as they change.
 import { definePieces, toolbox, theme, newProgram } from "./pieces.js";
-import { Machine } from "./machine.js";
+import { Machine, Cancelled } from "./machine.js";
 import { renderTranscript } from "./transcript.js";
 import { savedKey, checkKey, onKeyLost } from "./openrouter.js";
 import "./render.js";
@@ -68,6 +68,9 @@ const ICONS = {
            '<path d="M5.5 12a6.5 6.5 0 1 0 2-4.7"/><path d="M5 4v4h4"/></svg>',
   dup: '<svg viewBox="0 0 16 16"><rect x="5" y="1.5" width="9.5" height="9.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/>' +
        '<rect class="front" x="1.5" y="5" width="9.5" height="9.5" rx="1.5" stroke="currentColor" stroke-width="1.3"/></svg>',
+  // (Jim's paper plane)
+  send: '<svg viewBox="0 0 111.02 111.48"><path transform="translate(-38.425,-84.136)" stroke-width="10" stroke-linejoin="round" ' +
+        'd="M 52.567223,151.75928 43.425096,190.61331 144.44559,139.87452 43.425096,89.135727 l 9.142127,38.854033 91.878367,11.88476 z"/></svg>',
   fit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
        '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
 };
@@ -91,13 +94,33 @@ export function start(opts) {
   window.workspace = ws;
 
   // ---------------------------------------------------------------- the left panel
-  // the toolbox (one tab for now), then a divider, then the transcript view and the input box
-  const panelW = (Flyout.minWidth = Math.max(PANEL_W, Math.ceil(ws.getFlyout().getWidth())));
-  const tooltabs = $("tooltabs"), convo = $("convo"), divider = $("divider");
-  tooltabs.style.width = convo.style.width = divider.style.width = panelW + "px";
+  // the toolbox (one tab for now), then a divider, then the transcript view and the input box; another
+  // divider on its right edge makes the whole panel wider or narrower
+  const tooltabs = $("tooltabs"), convo = $("convo"), divider = $("divider"), vdivider = $("vdivider");
   el("button", { class: "tooltab on", text: "Pieces" }, tooltabs);
-  $("status").style.left = panelW + 14 + "px";
-  ws.getFlyout().reflow();
+  const WIDTH = opts.storageKey + ":width", minPanelW = Math.ceil(ws.getFlyout().getWidth());
+  let panelW = +localStorage.getItem(WIDTH) || Math.max(PANEL_W, minPanelW);
+  function placeWidth() {
+    panelW = Math.round(Math.max(minPanelW, 200, Math.min(panelW, 0.6 * window.innerWidth)));
+    Flyout.minWidth = panelW;
+    tooltabs.style.width = convo.style.width = divider.style.width = panelW + "px";
+    vdivider.style.left = panelW - 3 + "px";
+    $("status").style.left = panelW + 14 + "px";
+    ws.getFlyout().reflow();
+  }
+  placeWidth();
+  vdivider.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    try { vdivider.setPointerCapture(e.pointerId); } catch (err) { /* not a real pointer */ }
+    const move = (ev) => { panelW = ev.clientX - $("blockly").getBoundingClientRect().left; placeWidth(); };
+    const up = () => {
+      vdivider.removeEventListener("pointermove", move);
+      vdivider.removeEventListener("pointerup", up);
+      localStorage.setItem(WIDTH, String(panelW));
+    };
+    vdivider.addEventListener("pointermove", move);
+    vdivider.addEventListener("pointerup", up);
+  });
   const SPLIT = opts.storageKey + ":split";
   let split = Math.min(0.85, Math.max(0.15, +localStorage.getItem(SPLIT) || 0.5));
   function placeSplit() {
@@ -422,18 +445,47 @@ export function start(opts) {
 
   // ---------------------------------------------------------------- the transcript view and the input box
   // The view is a probe: it shows whichever transcript a piece returned most recently. The input box
-  // only works while the program is at a piece that asks the user something (none yet).
-  const feed = $("feed"), reply = $("reply");
-  reply.disabled = true;
+  // only works (and glows) while the program is at a piece that asks the user something: Enter or the
+  // send button sends, Shift+Enter makes a new line.
+  const feed = $("feed"), reply = $("reply"), sendBtn = $("send");
+  sendBtn.innerHTML = ICONS.send;
+  let asking = null;   // { resolve, reject } while a piece waits for the user
+  function askUser() {
+    return new Promise((resolve, reject) => {
+      asking = { resolve, reject };
+      reply.disabled = sendBtn.disabled = false;
+      reply.classList.add("bot-current");
+      reply.focus();
+    });
+  }
+  function endAsk() {
+    const a = asking;
+    asking = null;
+    reply.disabled = sendBtn.disabled = true;
+    reply.classList.remove("bot-current");
+    return a;
+  }
+  function send() {
+    if (!asking || !reply.value.trim()) return;
+    const text = reply.value;
+    reply.value = "";
+    endAsk().resolve(text);
+  }
+  reply.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+  });
+  sendBtn.addEventListener("click", send);
+  endAsk();
 
   // ---------------------------------------------------------------- running
   // idle → running ⇄ paused → done (or error). ▶ runs (or goes on; at the end, starts over), ⏸ pauses
   // after the current piece, ▶| does one piece and pauses (at the end, nothing), ↺ clears everything
-  // and waits at the beginning.
+  // and waits at the beginning. A piece can take a while (waiting for the user): pausing then lets it
+  // finish and stops after it, so sending a message while paused (or stepping) is one step.
   const playBtn = $("run"), stepBtn = $("step"), restartBtn = $("restart");
   stepBtn.innerHTML = ICONS.step;
   restartBtn.innerHTML = ICONS.restart;
-  let machine = null, state = "idle", current = null, busy = false, quiet = false;
+  let machine = null, state = "idle", current = null, pending = null, driving = false, quiet = false;
   const warn = (b, text) => { quiet = true; try { b.setWarningText(text); } finally { quiet = false; } };
   function status(t, quiet) { const s = $("status"); s.textContent = t || ""; s.className = quiet ? "quiet" : ""; s.title = t || ""; }
   const glow = (b) => {
@@ -452,29 +504,36 @@ export function start(opts) {
     clearRun();
     setState("idle");
   }
-  function clearRun() {   // forget the last run: its machine, glow, transcript view, and warnings
+  function clearRun() {   // forget the last run: its machine, glow, transcript view, warnings, and question
     machine = null;
+    if (asking) endAsk().reject(new Cancelled());
     glow(null);
     renderTranscript(feed, []);
     status("");
     for (const b of ws.getAllBlocks(false)) warn(b, null);
   }
+  function begin() {   // a new run, from START; false if there's nothing to run
+    clearRun();
+    try { machine = new Machine(ws, { askUser }); return true; } catch (e) { fail(e); return false; }
+  }
   // one piece; false if the program can't go on
-  async function stepOnce() {
-    if (!machine || machine.done) {
-      clearRun();
-      try { machine = new Machine(ws); } catch (e) { fail(e); return false; }
-    }
-    busy = true;
-    try {
-      const r = await machine.step();
-      if (!machine) return false;   // restarted meanwhile
-      glow(r.block);
-      if (r.type === "Transcript") renderTranscript(feed, r.value);
-      if (machine.done) setState("done");
-      return !machine.done;
-    } catch (e) { fail(e); return false; }
-    finally { busy = false; }
+  function stepOnce() {
+    if (!machine || machine.done) return Promise.resolve(false);
+    const m = machine;
+    pending = (async () => {
+      try {
+        const r = await m.step(glow);
+        if (machine !== m) return false;   // started over meanwhile
+        glow(r.block);
+        if (r.type === "Transcript") renderTranscript(feed, r.value);
+        if (m.done) setState("done");
+        return !m.done;
+      } catch (e) {
+        if (!(e instanceof Cancelled) && machine === m) fail(e);
+        return false;
+      } finally { pending = null; }
+    })();
+    return pending;
   }
   function fail(e) {
     setState("error");
@@ -482,26 +541,35 @@ export function start(opts) {
     if (e.block && !e.block.isDisposed()) { warn(e.block, e.message); glow(e.block); }
     else console.error(e);
   }
-  async function play() {
+  // runs pieces while the state is "running" (finishing a piece that's under way first)
+  async function drive() {
+    if (driving) return;
+    driving = true;
+    try {
+      if (pending && !(await pending)) return;
+      while (state === "running") {
+        const t0 = performance.now();
+        if (!(await stepOnce())) break;
+        const wait = STEP_MS - (performance.now() - t0);
+        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      }
+    } finally { driving = false; }
+  }
+  function play() {
     if (state === "running") { pause(); return; }
-    if (busy) return;
-    if (state === "done" || state === "error") clearRun();
+    if (state === "idle" || state === "done" || state === "error") { if (pending || !begin()) return; }
     setState("running");
-    while (state === "running") {
-      const t0 = performance.now();
-      const more = await stepOnce();
-      const wait = STEP_MS - (performance.now() - t0);
-      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      if (!more) break;
-    }
+    drive();
   }
   function pause() { if (state === "running") setState("paused"); }
   // (at the end, or stopped at an error, step does nothing: it can be pressed many times to walk
   // through a program without starting it over; ▶ starts it over)
   async function step() {
     if (state === "running") { pause(); return; }
-    if (busy || state === "done" || state === "error") return;
-    if (await stepOnce()) setState("paused");
+    if (pending || state === "done" || state === "error") return;
+    if (state === "idle" && !begin()) return;
+    setState("paused");
+    if ((await stepOnce()) && state === "running") drive();   // (▶ was pressed while the piece was under way)
   }
   playBtn.addEventListener("click", play);
   stepBtn.addEventListener("click", step);

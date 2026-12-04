@@ -94,3 +94,10 @@
   - The machine now uses `block.piece`.
   - The divider's `setPointerCapture` was guarded.
   - Blockly's field-rect CSS outranked ours (`!important`).
+
+## 2026-12-03 — "add user input"; resizable panel width
+
+- New piece `add_user_input` (system color): `run` awaits `outside.askUser()`. The input box glows like the pieces while waiting; the state stays "running"; Enter / send button sends; Shift+Enter is a new line; when paused or stepping, sending is one step. Send button: Jim's paper-plane path only (not the stop circle).
+- Runner restructured: explicit `begin()`, `stepOnce()` keeps `pending`, `drive()` waits for a step under way before running more, `clearRun()` cancels a waiting question (`Cancelled`). The machine calls `begin(block)` before each piece so the waiting piece glows.
+- Left panel is horizontally resizable (`#vdivider`, saved width).
+- Verified (MCP Chrome): play waits at the user input (running, ⏸ shown, box + piece glowing), Enter sends and finishes; stepping onto it and sending (Shift+Enter kept the box open, send button sent two lines) is one step; pausing while waiting then sending stops after that piece, and ▶ goes on to the next; ↺ while waiting cancels and disables the box; width 300 → 420 px moved the flyout, feed, and tab together and was saved.

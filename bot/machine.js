@@ -16,11 +16,15 @@ export class ProgramError extends Error {
   constructor(message, block) { super(message); this.block = block; }
 }
 
+// thrown into a piece that's waiting (e.g. for the user) when the program is started over
+export class Cancelled extends Error {}
+
 export const findStart = (ws) => ws.getAllBlocks(false).find((b) => b.isStart_);
 
 export class Machine {
-  // takes a snapshot of the program that START feeds
-  constructor(ws) {
+  // takes a snapshot of the program that START feeds; `outside` is passed to the pieces (see pieces.js)
+  constructor(ws, outside) {
+    this.outside = outside;
     const start = findStart(ws);
     if (!start) throw new ProgramError("there's no START");
     const root = start.getRootBlock();
@@ -47,9 +51,10 @@ export class Machine {
     this.next = 0;
   }
   get done() { return this.next >= this.order.length; }
-  // evaluates the next piece: { block, value, type }
-  async step() {
+  // evaluates the next piece: { block, value, type }; begin(block) is called first
+  async step(begin) {
     const node = this.order[this.next];
+    if (begin) begin(node.block);
     const missing = node.inputs.findIndex((i) => i == null);
     if (missing >= 0) {
       const inp = node.piece.inputs[missing];
@@ -57,9 +62,9 @@ export class Machine {
     }
     let value;
     try {
-      value = await node.piece.run(node.inputs.map((i) => this.values[i]), node.params);
+      value = await node.piece.run(node.inputs.map((i) => this.values[i]), node.params, this.outside);
     } catch (e) {
-      throw e instanceof ProgramError ? e : new ProgramError(e.message, node.block);
+      throw e instanceof ProgramError || e instanceof Cancelled ? e : new ProgramError(e.message, node.block);
     }
     this.values[this.next++] = value;
     return { block: node.block, value, type: node.piece.output.type };

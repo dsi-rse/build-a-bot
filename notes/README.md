@@ -73,7 +73,8 @@ serve-llm.sh             local llama.cpp fallback for day1 (no WebGPU → localh
 - **Pieces** (`bot/pieces.js`, the only place pieces are defined): `{ label, shape: rect|oval, color, inputs: [{ name, type, label? }], output: { type, label? }, params: [{ name, kind }], run(inputs, params), canStart? }`.
   - `definePieces()` makes the Blockly blocks: value inputs with `setCheck(type)`, `setOutput(true, type)`, params in dummy inputs.
   - A type is a Blockly connection check.
-  - Now: `new_transcript` (orange oval, no inputs) and `add_system_prompt` (one Transcript input, a textbox).
+  - Now: `new_transcript` (orange oval, no inputs), `add_system_prompt` (one Transcript input, a textbox), and `add_user_input` (same color; waits for the user and appends a `user` message).
+  - `run(inputs, params, outside)`: `outside.askUser()` is a promise of what the user sends (Jim: user input is a function whose input comes from outside the system).
   - The textbox is a `FieldMultilineInput` subclass: `showHint = false`, `enterCommits = false` (Enter = new line), `maxDisplayLength = Infinity` (the piece grows; nothing is hidden), min width 140. It's saved by the autosave on change and blur.
 - **START:** a `new_transcript` with extraState `{ start: true }`, with "START" on a `textPath` along its dome. There's exactly one per program:
   - added if missing (new tabs, old saves);
@@ -86,7 +87,7 @@ serve-llm.sh             local llama.cpp fallback for day1 (no WebGPU → localh
   - Blockly's own `getBlocksBoundingBox` misses pieces stacked above, so `fit()` unions every block.
 - **Machine** (`bot/machine.js`):
   - The root is `START.getRootBlock()`. The schedule is post-order, inputs left to right (= top to bottom), memoized per block (DAG-ready). It's built with an explicit stack, with no JS recursion, so depth never uses up the JS stack.
-  - `step()` runs one piece (`run` may be async). An empty slot → `ProgramError` with the block.
+  - `step(begin)` runs one piece (`run` may be async); `begin(block)` is called first, so a piece glows while it waits. An empty slot → `ProgramError` with the block. Starting over while a piece waits rejects it with `Cancelled`.
   - Pieces not under START's root don't run.
 - **Controls:**
   - ▶/⏸ (in the bar), ▶| step, ↺ clear everything and wait (Jim's choice: it doesn't run). At the end (or at an error), ▶ starts over and runs, but ▶| does nothing, so it can be pressed many times to walk through a program (Jim);
@@ -95,11 +96,14 @@ serve-llm.sh             local llama.cpp fallback for day1 (no WebGPU → localh
   - Each step takes ≥ 50 ms while running.
   - The computed piece glows (`.bot-current`: a drop-shadow on its path). If it returned a Transcript, the view shows it.
   - Editing the program while it's not idle resets it to idle.
+  - **Waiting for the user** (`add_user_input`): the input box (and the piece) glow, and the state stays "running" (⏸ stays ⏸). Enter or the send button sends; Shift+Enter makes a new line (Jim's hidden feature). If the user paused, or is stepping, sending finishes that one step and stays paused. Runs are driven by one loop (`drive()`), which first waits for a step that's under way, so ▶ / ⏸ / ▶| can be pressed while a piece waits.
+  - The send button is Jim's paper-plane shape (not his stop circle), blue when it can send, sticking out of the input box's right edge the way ▶/⏸ sticks out of the bar; the text never runs under it (padding).
   - Ctrl/⌘+Enter = play/pause, Esc = pause.
 - **Layout:**
   - No right panel.
   - The left panel (≥ 300 px) has one gray toolbox tab "Pieces". The toolbox flyout fills only its top part (the `Flyout.position()` override; the trash can's flyout is untouched).
-  - A draggable divider (ratio saved in `…:split`), then the transcript feed and the input box, which is disabled unless the program is at a piece that asks the user (none yet).
+  - A draggable divider (ratio saved in `…:split`), then the transcript feed and the input box, which is disabled unless the program is at a piece that asks the user.
+  - The whole panel's width is draggable too (a divider on its right edge; saved in `…:width`; at least the toolbox's natural width and 200 px, at most 60% of the window).
 - **Kept from before:** program tabs (+, ⧉, × undoable, rename, drag to reorder; no example tabs now), autosave (new prefix `build-a-bot-dev-test-v2`; old saves ignored, not deleted), undo/redo, the trash can, the unbounded workspace, pan / wheel zoom, fit, the fixed-scale toolbox, and the key dialog.
 - **Open issues:**
   - Fan-out (one output feeding several slots) and pieces with several outputs: Jim wants branching-rejoining DAGs, but Blockly's tree gives each output exactly one slot. This needs a design; the machine already evaluates a DAG node once.

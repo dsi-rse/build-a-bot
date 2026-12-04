@@ -12,7 +12,8 @@
 //            there's more than one (a lone input's meaning is obvious).
 //   output   { type, label? }: the plug on the bottom
 //   params   [{ name, kind: "textbox" }]: constants set in the body, top to bottom
-//   run      (inputs, params) => output, or a promise of it
+//   run      (inputs, params, outside) => output, or a promise of it. `outside` is what comes from
+//            outside the program: outside.askUser() is a promise of what the user types.
 //   canStart a piece that can be the program's START (there's exactly one in each program)
 //
 // Types are Blockly connection checks: an output only plugs into a slot of the same type.
@@ -37,6 +38,11 @@ export const PIECES = {
     inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" },
     params: [{ name: "TEXT", kind: "textbox" }],
     run: ([transcript], { TEXT }) => addMessage(transcript, "system", TEXT),
+  },
+  add_user_input: {
+    label: "add user input", shape: "rect", color: COLORS.system,
+    inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" }, params: [],
+    run: async ([transcript], params, outside) => addMessage(transcript, "user", await outside.askUser()),
   },
 };
 
