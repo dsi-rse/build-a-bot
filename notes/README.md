@@ -25,9 +25,12 @@ common/llm-worker.js     WebLLM worker
 lib/web-llm/             WebLLM 0.2.89 + Llama-3.2-3B-Instruct GPU libs (same architecture as base)
 lib/blockly/             Blockly 13.5.0 + multiline field (see VERSION)
 bot/                     the block language, shared by dev-test and (later) days 2–4
-  blocks.js  definitions, theme, toolbox    interp.js   interpreter
-  text.js    match/part/test/template       tools.js    time, calculator
-  openrouter.js  key + raw completions      ui.js       page wiring    examples.js
+  pieces.js      the piece registry (the only place pieces are defined), theme, toolbox
+  render.js      the "dataflow" Blockly renderer (slots on top, plug on the bottom, staircase)
+  machine.js     the step-able evaluator         transcript.js  the transcript type + its view
+  ui.js          page wiring                     openrouter.js  key + raw completions
+  text.js        string matching (used by openrouter.js's stop matching)
+  tools.js       time, calculator (not used yet; for Day 3)
 serve-llm.sh             local llama.cpp fallback for day1 (no WebGPU → localhost:8080)
 ```
 
@@ -55,22 +58,53 @@ serve-llm.sh             local llama.cpp fallback for day1 (no WebGPU → localh
 
 ## The block language (dev-test)
 
-Decided with Jim: **stack + threaded value** (Scratch-like, on Blockly, zelos renderer), not a wired node graph.
+**Redesigned 2026-12-03 (Jim): a purely functional dataflow language**, replacing the Scratch-like single-transcript language. That one (stack + threaded transcript, `input` reporter, examples) is gone; it's in git history (Jim commits it himself).
 
-- One string, the transcript, flows down a stack from the `start with` hat. Stack blocks map it to a new one (`append`, `replace with`); C-blocks carry it (`forever`, `repeat until`, `if`, `if/else`); `stop` ends the run. No variables.
-- Reporters (round): text literal (multiline), `input` (the value arriving at the enclosing stack block), `join`, `template` (inputs grow from `{name}`; `{{`/`}}` literal), `text [after last|before last|after first|before first] <match> in (text)` (not found: "before" → whole text, "after" → ""), `trim`, `complete`, `ask user`, `time`, `calculate`.
-- Matches (square): `[str] word ☐ Aa ☐` (`\n`, `\t` escapes; whole word only constrains a side that is a word character), `<a> or <b>`. Conditions (hexagon): `(text) [ends with|contains|starts with] <match>`, `not`.
-- `complete (text) model temperature stop at <match>`: raw `POST https://openrouter.ai/api/v1/completions`, streamed; the client checks the stop match on the accumulated text and aborts the stream; **the returned text includes the stop text** (so `ends with` can tell which stop fired, e.g. `User:` vs a tool call). Hidden cap: max_tokens 1000. **Open question for Jim:** include or exclude the stop text? Including it makes tools easy and keeps the transcript a playscript that always ends in `User:` before asking; but showing the reply needs a nested `text before last <User:> in (text after last <Assistant:> in input)`.
-- `ask user (prompt)`: the prompt appears as a chat bubble (trimmed; empty → none), and the reply is returned.
-- UI (Jim's layout, 2026-12-03), all in `bot/ui.js` + `bot/bot.css`:
-  - No header. One white bar: toolbox tabs **Control / Text / AI** (solid in their block colors, white text; Text = text + match blocks, AI = complete + ask user + tools) over the toolbox, then program tabs (browser-like: `+` new, ⧉ duplicate, × delete without asking (undo brings it back: deletions are stamped with the same sequence numbers as undoable Blockly events, and undo restores the latest deleted tab when nothing on the shown tab's undo stack is newer; in memory only, not across reloads), double-click to rename, drag sideways to reorder (examples too); the order is saved), then a round run/stop button (green ▶ / red ■) a little bigger than the bar.
-  - The toolbox is a `flyoutToolbox` per tab (`toolboxes()` in blocks.js) swapped with `updateToolbox`. A `VerticalFlyout` subclass fixes its scale (0.75, not the workspace's zoom) and its width (the widest tab's, measured at startup) so the tabs don't move. The three widest Text blocks are two rows (`input_end_row`).
-  - Workspace: white, no scrollbars and no edges (a `MetricsManager` subclass returns huge scroll bounds; Blockly turns `moveOptions.drag` off without scrollbars, so it's set back to true after inject). Dragging the background pans, the wheel zooms. Top right: fit (shows everything, at most full size), +, −. Bottom right: trash can, lifted 44 px (its `position` is wrapped), with "⌘Z undo" and "⌘Y redo" buttons side by side below it (redo right under the can), out of the way of the lid opening; each is greyed out when there's nothing to undo/redo.
-  - Undo: Blockly's own undo/redo shortcuts are unregistered; ⌘/Ctrl+Z undo, ⌘/Ctrl+Y or ⌘/Ctrl+Shift+Z redo (not while typing in a field). `MAX_UNDO` 10000 events per program; each tab keeps its own undo/redo stacks and view (in memory) across tab switches.
-  - Programs: examples are tabs that can't be deleted or changed (`setIsReadOnly`; "example: duplicate it to edit"), only duplicated. Everything else autosaves to localStorage (`build-a-bot-dev-test:tabs` = order, names, active tab; `build-a-bot-dev-test:prog:<id>` = each program's Blockly JSON); localStorage rather than IndexedDB because programs are small and it's synchronous. The earlier one-program save (`build-a-bot-dev-test`) is imported once as "bot 1" (the same naming as new programs). Switching tabs stops a run and clears the transcript, chat, and watches.
-  - Key: a modal dialog (as on Day 1) when there's no key, or when the stored one stops working (`onKeyLost`).
-  - Right panel unchanged: transcript, pinned watches (right-click → watch), chat. Status/errors: small text at the bottom of the workspace.
-- Examples: chatbot, chatbot + time (`[time]`), chatbot + calculator (`[calculate …]` → ` RESULT: …`).
+- **Values flow between pieces.**
+  - A piece is a function: its inputs arrive in female slots on its top, its output leaves through a male plug on its bottom, and its constant parameters are widgets in its body.
+  - Linear sequences are vertical, like control flow. Nothing nests horizontally.
+  - Slot labels are optional, only for pieces with more than one input or output.
+- **The transcript view** (bottom-left) is a probe, not a side effect: it shows whichever transcript was returned most recently, so a bot's private deliberations show while stepping and disappear when the main transcript is returned again.
+- **User input** is a function whose input comes from outside (the user). There will be no "update" effects.
+- **Repetition** will be formally recursive.
+- **Types** (`bot/transcript.js`):
+  - Transcript = frozen list of frozen `{ persona, text }`, with persona ∈ system / assistant / user / tool.
+  - Pieces return new transcripts (`addMessage`); they never change one.
+- **Pieces** (`bot/pieces.js`, the only place pieces are defined): `{ label, shape: rect|oval, color, inputs: [{ name, type, label? }], output: { type, label? }, params: [{ name, kind }], run(inputs, params), canStart? }`.
+  - `definePieces()` makes the Blockly blocks: value inputs with `setCheck(type)`, `setOutput(true, type)`, params in dummy inputs.
+  - A type is a Blockly connection check.
+  - Now: `new_transcript` (orange oval, no inputs) and `add_system_prompt` (one Transcript input, a textbox).
+  - The textbox is a `FieldMultilineInput` subclass: `showHint = false`, `enterCommits = false` (Enter = new line), `maxDisplayLength = Infinity` (the piece grows; nothing is hidden), min width 140. It's saved by the autosave on change and blur.
+- **START:** a `new_transcript` with extraState `{ start: true }`, with "START" on a `textPath` along its dome. There's exactly one per program:
+  - added if missing (new tabs, old saves);
+  - pasted or duplicated copies lose the flag;
+  - `isDeletable()` is false for START and for any piece it feeds (deleting that would take START along).
+- **Renderer** (`bot/render.js`): a `Blockly.blockRendering.Renderer` subclass that overrides `render(block)` with its own layout and draw.
+  - Value connections go on the top and bottom edges (`setOffsetInBlock`), so Blockly's `tighten` puts producers above consumers, and dragging a piece carries everything that feeds it.
+  - **Several inputs:** a staircase descending left to right. The rightmost slot is on the body; slot *i* is on an arm that clears everything feeding the slots to its right (`dfExtentAbove` = what's stacked above a piece). Children render before parents.
+  - Verified with a console-defined two-input piece: it matches Jim's diagram.
+  - Blockly's own `getBlocksBoundingBox` misses pieces stacked above, so `fit()` unions every block.
+- **Machine** (`bot/machine.js`):
+  - The root is `START.getRootBlock()`. The schedule is post-order, inputs left to right (= top to bottom), memoized per block (DAG-ready). It's built with an explicit stack, with no JS recursion, so depth never uses up the JS stack.
+  - `step()` runs one piece (`run` may be async). An empty slot → `ProgramError` with the block.
+  - Pieces not under START's root don't run.
+- **Controls:**
+  - ▶/⏸ (in the bar), ▶| step, ↺ clear everything and wait (Jim's choice: it doesn't run). At the end (or at an error), ▶ starts over and runs, but ▶| does nothing, so it can be pressed many times to walk through a program (Jim);
+  - then fit, +, −, in one column at top right.
+  - States: idle → running ⇄ paused → done / error. Finishing shows nothing but ⏸ turning back into ▶ (no "done" message, Jim).
+  - Each step takes ≥ 50 ms while running.
+  - The computed piece glows (`.bot-current`: a drop-shadow on its path). If it returned a Transcript, the view shows it.
+  - Editing the program while it's not idle resets it to idle.
+  - Ctrl/⌘+Enter = play/pause, Esc = pause.
+- **Layout:**
+  - No right panel.
+  - The left panel (≥ 300 px) has one gray toolbox tab "Pieces". The toolbox flyout fills only its top part (the `Flyout.position()` override; the trash can's flyout is untouched).
+  - A draggable divider (ratio saved in `…:split`), then the transcript feed and the input box, which is disabled unless the program is at a piece that asks the user (none yet).
+- **Kept from before:** program tabs (+, ⧉, × undoable, rename, drag to reorder; no example tabs now), autosave (new prefix `build-a-bot-dev-test-v2`; old saves ignored, not deleted), undo/redo, the trash can, the unbounded workspace, pan / wheel zoom, fit, the fixed-scale toolbox, and the key dialog.
+- **Open issues:**
+  - Fan-out (one output feeding several slots) and pieces with several outputs: Jim wants branching-rejoining DAGs, but Blockly's tree gives each output exactly one slot. This needs a design; the machine already evaluates a DAG node once.
+  - Constant-space repetition needs recursive pieces to be tail calls that replace work on the machine.
+  - Order in a DAG isn't unique; any reasonable order is fine (Jim), and the glow shows it.
 
 ## OpenRouter findings
 

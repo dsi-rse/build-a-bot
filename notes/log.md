@@ -74,3 +74,23 @@
 ## 2026-12-03 — undo/redo buttons
 
 - The single "⌘Z" button became "⌘Z undo" + "⌘Y redo" side by side under the trash can (redo right-aligned with the can), each disabled when its stack is empty; the status line keeps clear of them. Verified: add a block → undo enabled, redo disabled; undo → the reverse; redo → back; screenshot.
+
+## 2026-12-03 — new functional dataflow language (MVP)
+
+- Jim's redesign: purely functional; inputs as female slots on top, output plug on the bottom, params in the body; multiple inputs staggered; no horizontal nesting; the transcript view as a probe; step-through instead of value histories.
+- Removed `bot/blocks.js`, `bot/interp.js`, `bot/examples.js`, the right panel, watches, tooltips, examples. New: `bot/pieces.js` (registry), `bot/render.js` (renderer), `bot/machine.js` (evaluator), `bot/transcript.js` (type + view). Reworked `bot/ui.js`, `bot/bot.css`, `dev-test/index.html`. Two pieces: START/new transcript, add system prompt.
+- Verified in MCP Chrome:
+  - Producers render above consumers; dragging the bottom piece carries the column; dragging START out disconnects it.
+  - START and the pieces it feeds can't be deleted; a pasted START is plain; a new tab gets START.
+  - Textbox: no hint bar, Enter = newline, the piece grows.
+  - Step, step, play: ≥ 50 ms per piece; pause; ↺ clears; feed shows centered system boxes.
+  - A console-only two-input piece renders the staircase as in Jim's diagram, and an empty slot gives a warning and an error stop.
+  - Editing while paused resets.
+  - The divider resizes the flyout and the feed and is saved; undo/redo; deleting a tab.
+  - No console errors.
+- Bugs fixed on the way:
+  - The trash flyout called `position()` before having a target workspace.
+  - Starting a run reset the state to idle (split `clearRun` from `restart`).
+  - The machine now uses `block.piece`.
+  - The divider's `setPointerCapture` was guarded.
+  - Blockly's field-rect CSS outranked ours (`!important`).

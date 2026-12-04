@@ -9,8 +9,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--font)
 body { display: flex; flex-direction: column; }
 
 button { font-family: var(--font); }
-main { flex: 1; display: flex; min-height: 0; }
-#work { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 #blockly { flex: 1; min-height: 0; position: relative; }
 
 /* the bar over the toolbox (its tabs) and the workspace (the programs' tabs, run) */
@@ -18,7 +17,7 @@ main { flex: 1; display: flex; min-height: 0; }
        background: #fff; border-bottom: 1px solid #ccc; font-size: 13px; }
 #tooltabs { display: flex; flex-shrink: 0; height: 30px; gap: 2px; padding: 0 4px; box-sizing: border-box; }
 /* each toolbox tab in its blocks' color; the chosen one is taller and joins the toolbox */
-.tooltab { flex: 1; align-self: flex-end; height: 26px; border: none; border-radius: 7px 7px 0 0; background: var(--c); color: #fff;
+.tooltab { --c: #9a9a9a; flex: 1; align-self: flex-end; height: 26px; border: none; border-radius: 7px 7px 0 0; background: var(--c); color: #fff;
            font-size: 13px; cursor: pointer; padding: 0 4px; position: relative; top: 1px; }
 .tooltab:hover { filter: brightness(1.08); }
 .tooltab.on { height: 31px; font-weight: bold; }
@@ -32,7 +31,6 @@ main { flex: 1; display: flex; min-height: 0; }
 .tab.dragging { z-index: 2; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); }
 .tab.on { --bg: #fff; border-color: #ccc; color: var(--ink); height: 31px; }
 .tab .name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.tab.example .name { font-style: italic; }
 .tab button { flex-shrink: 0; width: 20px; height: 20px; padding: 0; border: none; border-radius: 4px; background: none; color: #777;
               cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1; }
 .tab button:hover { background: rgba(0, 0, 0, 0.1); color: var(--ink); }
@@ -42,7 +40,7 @@ main { flex: 1; display: flex; min-height: 0; }
 #progtabs .add { flex-shrink: 0; align-self: center; width: 26px; height: 26px; border: none; border-radius: 50%; background: none;
                  font-size: 20px; color: #666; cursor: pointer; padding: 0; line-height: 1; }
 #progtabs .add:hover { background: rgba(0, 0, 0, 0.1); color: var(--ink); }
-/* run/stop: a circle a little bigger than the bar */
+/* play/pause: a circle a little bigger than the bar; step and restart are under it (in #view) */
 #run { position: absolute; right: 10px; top: 2px; width: 42px; height: 42px; border-radius: 50%; padding: 0;
        border: 1px solid #bbb; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); cursor: pointer; display: flex;
        align-items: center; justify-content: center; }
@@ -50,8 +48,10 @@ main { flex: 1; display: flex; min-height: 0; }
 #run svg { width: 26px; height: 26px; }
 #run.on svg { width: 24px; height: 24px; }
 
-/* on the workspace: view controls (top right), undo (over the trash can), status (bottom left) */
+/* on the workspace: step, restart, and the view controls (top right), undo/redo (under the trash
+   can), status (bottom) */
 #view { position: absolute; top: 14px; right: 14px; display: flex; flex-direction: column; gap: 6px; z-index: 4; }
+#view .gap { height: 8px; }
 #view button, #history button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #ccc; background: #fff; color: #666; padding: 0;
                       font-size: 20px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center;
                       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
@@ -63,32 +63,40 @@ main { flex: 1; display: flex; min-height: 0; }
 #status { position: absolute; bottom: 12px; right: 190px; z-index: 4; font-size: 13px; color: var(--red);
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 #status.quiet { color: var(--grey); }
-#readonly { position: absolute; top: 12px; z-index: 4; font-size: 13px; color: var(--grey); pointer-events: none; }
-aside { width: 400px; display: flex; flex-direction: column; border-left: 1px solid var(--light); min-height: 0; }
-aside h3 { margin: 0; padding: 6px 10px 2px; font-size: 12px; font-weight: normal; color: var(--grey); }
-#watch { flex: 1; min-height: 0; display: flex; flex-direction: column; border-bottom: 1px solid var(--light); }
-#watch .scroll { flex: 1; overflow-y: auto; }
-pre.value { margin: 0; padding: 4px 10px 8px; font: 12px/1.4 var(--mono); white-space: pre-wrap; word-break: break-word; }
-pre.value .stream { color: var(--accent); }
-#pins { max-height: 45%; overflow-y: auto; flex-shrink: 0; }
-.pin { border-top: 1px solid var(--light); }
-.pin h3 { cursor: pointer; display: flex; gap: 6px; }
-.pin h3 span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.pin h3 b { font-weight: normal; color: #bbb; }
-.pin h3 b:hover { color: var(--ink); }
-.pin pre.value { max-height: 10em; overflow-y: auto; }
 
-#chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-#msgs { flex: 1; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
-.msg { max-width: 85%; padding: 6px 10px; border-radius: 10px; font-size: 14px; line-height: 1.35; white-space: pre-wrap; word-break: break-word; }
-.msg.bot { align-self: flex-start; background: var(--faint); }
-.msg.user { align-self: flex-end; background: var(--accent); color: #fff; }
-#reply { margin: 6px 10px 10px; font: 14px var(--font); padding: 6px 8px; border: 1px solid #bbb; border-radius: 8px; resize: none; outline: none; height: 3.2em; }
+/* the left panel's bottom part: the transcript view and the user's input box, under a divider */
+#divider { position: absolute; left: 0; height: 7px; z-index: 6; cursor: row-resize; background: #e2e2e2;
+           border-top: 1px solid #d0d0d0; border-bottom: 1px solid #d0d0d0; box-sizing: border-box; }
+#divider:hover { background: #d4d4d4; }
+#convo { position: absolute; left: 0; bottom: 0; z-index: 5; display: flex; flex-direction: column; background: #f0f0f0; }
+#feed { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+#reply { margin: 0 10px 10px; font: 14px var(--font); padding: 6px 8px; border: 1px solid #bbb; border-radius: 8px; resize: none;
+         outline: none; height: 3.2em; flex-shrink: 0; }
 #reply:focus { border-color: var(--accent); }
-#reply:disabled { background: var(--faint); border-color: var(--light); }
+#reply:disabled { background: #e8e8e8; border-color: var(--light); }
 
-/* the block that's running right now */
-.bot-running > .blocklyPath { stroke: var(--orange); stroke-width: 3px; }
+/* messages: user and tool on the right, assistant on the left (speech balloons), system in a box */
+.msg { position: relative; max-width: 80%; padding: 6px 11px; border-radius: 14px; font-size: 13px; line-height: 1.35;
+       white-space: pre-wrap; word-break: break-word; }
+.msg.user, .msg.tool { align-self: flex-end; color: #fff; }
+.msg.user { --c: #1f7aec; background: var(--c); }
+.msg.tool { --c: #11a383; background: var(--c); }
+.msg.assistant { --c: #e2e2e6; align-self: flex-start; background: var(--c); color: var(--ink); }
+.msg.user::after, .msg.tool::after, .msg.assistant::after { content: ""; position: absolute; bottom: 0; width: 12px; height: 14px; background: var(--c); }
+.msg.user::after, .msg.tool::after { right: -5px; clip-path: path("M0 0 C 1 8, 4 12, 12 14 L 0 14 Z"); }
+.msg.assistant::after { left: -5px; clip-path: path("M12 0 C 11 8, 8 12, 0 14 L 12 14 Z"); }
+.msg.system { align-self: center; max-width: 90%; border-radius: 4px; background: #eceff1; border: 1px solid #607d8b; color: #37474f; }
+
+/* the piece the program is at: a glowing outline */
+.bot-current > .blocklyPath { filter: drop-shadow(0 0 3px #ffb300) drop-shadow(0 0 7px #ffb300); }
+
+/* pieces (bot/render.js) */
+.dataflow-renderer .blocklyText { fill: #fff; font-size: 11pt; }
+.dataflow-renderer .blocklyEditableText > text, .dataflow-renderer .blocklyEditableField > text { fill: #333; }
+.dfStart { fill: rgba(255, 255, 255, 0.9); font: bold 9px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 2px; }
+.dfLabel { fill: rgba(255, 255, 255, 0.85); font: 10px "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.blocklySelected > .blocklyPath { stroke: #fc3; stroke-width: 3px; }
+.dataflow-renderer .blocklyFieldRect { fill: #fff !important; fill-opacity: 1 !important; stroke: rgba(0, 0, 0, 0.15); }
 
 /* the key dialog, as on Day 1 */
 #shade { position: fixed; inset: 0; background: rgba(255, 255, 255, 0.7); z-index: 100; display: none; align-items: center; justify-content: center; }

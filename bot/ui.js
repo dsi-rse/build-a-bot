@@ -1,9 +1,11 @@
-// The block environment's page: program tabs over the workspace (Blockly), toolbox tabs over the
-// toolbox, the watch panel and the chat panel on the right, run/stop, and the OpenRouter key dialog.
-// Programs are saved in localStorage as they change.
-import { defineBlocks, toolboxes, theme, TOOL_TABS, STYLES, EMPTY_PROGRAM } from "./blocks.js";
-import { Interpreter } from "./interp.js";
+// The block environment's page: program tabs over the workspace (Blockly); on the left, the toolbox
+// and, under it, the transcript view and the user's input box; the run controls (play/pause, step,
+// restart); and the OpenRouter key dialog. Programs are saved in localStorage as they change.
+import { definePieces, toolbox, theme, newProgram } from "./pieces.js";
+import { Machine } from "./machine.js";
+import { renderTranscript } from "./transcript.js";
 import { savedKey, checkKey, onKeyLost } from "./openrouter.js";
+import "./render.js";
 
 const B = window.Blockly;
 const $ = (id) => document.getElementById(id);
@@ -19,11 +21,22 @@ const el = (tag, attrs, parent) => {
 
 const FLYOUT_SCALE = 0.75;   // the toolbox's blocks stay this size, however the workspace is zoomed
 const MAX_UNDO = 10000;      // undo steps (Blockly events) kept per program: hours of work, a few MB at most
+const PANEL_W = 300;         // the left panel's width (at least)
+const STEP_MS = 50;          // a running program takes at least this long per piece, so that it can be seen
 
-// The toolbox doesn't zoom with the workspace, and it's as wide as its widest tab (so the tabs above
-// it don't move).
+// The toolbox doesn't zoom with the workspace, it's as wide as the left panel, and it only fills the
+// panel's top part (Flyout.height): the transcript view is under it.
 class Flyout extends B.VerticalFlyout {
   getFlyoutScale() { return FLYOUT_SCALE; }
+  position() {
+    const tw = this.targetWorkspace;
+    const isToolbox = tw && tw.getFlyout(true) === this;   // (not the trash can's)
+    if (!isToolbox || !Flyout.height || !this.isVisible() || !tw.isVisible()) return super.position();
+    const h = Math.min(Flyout.height, this.targetWorkspace.getMetricsManager().getViewMetrics().height);
+    this.height_ = h;
+    this.setBackgroundPath(this.getWidth() - this.CORNER_RADIUS, h - 2 * this.CORNER_RADIUS);
+    this.positionAt_(this.getWidth(), this.getHeight(), this.getX(), this.getY());
+  }
   reflowInternal_() {
     super.reflowInternal_();
     if (Flyout.minWidth && this.width_ < Flyout.minWidth) {
@@ -48,22 +61,23 @@ B.registry.register(B.registry.Type.FLYOUTS_VERTICAL_TOOLBOX, "botFlyout", Flyou
 B.registry.register(B.registry.Type.METRICS_MANAGER, "botMetrics", Metrics, true);
 
 const ICONS = {
-  run: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#2a9d57"/></svg>',
-  stop: '<svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="#c0392b"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#2a9d57"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><rect x="6.5" y="6" width="4" height="12" rx="1" fill="#d9822b"/><rect x="13.5" y="6" width="4" height="12" rx="1" fill="#d9822b"/></svg>',
+  step: '<svg viewBox="0 0 24 24"><path d="M6 6.5v11l9-5.5z" fill="currentColor"/><rect x="15.5" y="6.5" width="2.5" height="11" rx="1" fill="currentColor"/></svg>',
+  restart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+           '<path d="M5.5 12a6.5 6.5 0 1 0 2-4.7"/><path d="M5 4v4h4"/></svg>',
   dup: '<svg viewBox="0 0 16 16"><rect x="5" y="1.5" width="9.5" height="9.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/>' +
        '<rect class="front" x="1.5" y="5" width="9.5" height="9.5" rx="1.5" stroke="currentColor" stroke-width="1.3"/></svg>',
   fit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
        '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
 };
 
-// opts: { storageKey, examples: { name: workspace JSON } }
+// opts: { storageKey }
 export function start(opts) {
-  defineBlocks();
-  const TOOLS = toolboxes();
-  let toolTab = Object.keys(TOOLS)[0];
+  definePieces();
   const ws = B.inject($("blockly"), {
-    toolbox: TOOLS[toolTab],
-    renderer: "zelos",
+    toolbox: toolbox(),
+    renderer: "dataflow",
     theme: theme(),
     media: new URL("../lib/blockly/media/", import.meta.url).href,
     sounds: false,
@@ -76,52 +90,55 @@ export function start(opts) {
   ws.MAX_UNDO = MAX_UNDO;
   window.workspace = ws;
 
-  // ---------------------------------------------------------------- toolbox tabs
-  // as wide as the widest tab's flyout
-  let flyW = 0;
-  for (const name of Object.keys(TOOLS)) { ws.updateToolbox(TOOLS[name]); flyW = Math.max(flyW, ws.getFlyout().getWidth()); }
-  Flyout.minWidth = Math.ceil(flyW);
-  const tooltabs = $("tooltabs");
-  tooltabs.style.width = Flyout.minWidth + "px";
-  $("status").style.left = $("readonly").style.left = Flyout.minWidth + 14 + "px";
-  function showTools(name) {
-    toolTab = name;
-    ws.updateToolbox(TOOLS[name]);
-    for (const t of tooltabs.children) t.classList.toggle("on", t.dataset.name === name);
+  // ---------------------------------------------------------------- the left panel
+  // the toolbox (one tab for now), then a divider, then the transcript view and the input box
+  const panelW = (Flyout.minWidth = Math.max(PANEL_W, Math.ceil(ws.getFlyout().getWidth())));
+  const tooltabs = $("tooltabs"), convo = $("convo"), divider = $("divider");
+  tooltabs.style.width = convo.style.width = divider.style.width = panelW + "px";
+  el("button", { class: "tooltab on", text: "Pieces" }, tooltabs);
+  $("status").style.left = panelW + 14 + "px";
+  ws.getFlyout().reflow();
+  const SPLIT = opts.storageKey + ":split";
+  let split = Math.min(0.85, Math.max(0.15, +localStorage.getItem(SPLIT) || 0.5));
+  function placeSplit() {
+    const h = $("blockly").clientHeight, y = Math.round(split * h);
+    Flyout.height = y;
+    divider.style.top = y + "px";
+    convo.style.top = y + divider.offsetHeight + "px";
+    ws.getFlyout().position();
   }
-  for (const [name, style] of Object.entries(TOOL_TABS)) {
-    const t = el("button", { class: "tooltab", text: name, "data-name": name, onclick: () => showTools(name) }, tooltabs);
-    t.style.setProperty("--c", STYLES[style]);
-  }
-  showTools(toolTab);
+  divider.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    try { divider.setPointerCapture(e.pointerId); } catch (err) { /* not a real pointer */ }
+    const move = (ev) => {
+      const r = $("blockly").getBoundingClientRect();
+      split = Math.min(0.85, Math.max(0.15, (ev.clientY - r.top) / r.height));
+      placeSplit();
+    };
+    const up = () => {
+      divider.removeEventListener("pointermove", move);
+      divider.removeEventListener("pointerup", up);
+      localStorage.setItem(SPLIT, String(split));
+    };
+    divider.addEventListener("pointermove", move);
+    divider.addEventListener("pointerup", up);
+  });
 
   // ---------------------------------------------------------------- program tabs, saved in localStorage
   const P = opts.storageKey, STATE = P + ":tabs", PROG = (id) => P + ":prog:" + id;
-  const examples = opts.examples, exampleNames = Object.keys(examples);
-  const exId = (name) => "ex:" + name;
   let tabs, active;
   try { ({ tabs, active } = JSON.parse(localStorage.getItem(STATE)) || {}); } catch (e) { tabs = null; }
-  if (!Array.isArray(tabs)) {
-    tabs = [];
-    // a program saved by the earlier, one-program version of this page
-    const old = localStorage.getItem(P);
-    if (old) {
-      const id = newId();
-      localStorage.setItem(PROG(id), old);
-      localStorage.removeItem(P);
-      tabs.push({ id, name: "bot 1" });
-      active = id;
-    }
+  if (!Array.isArray(tabs) || !tabs.length) {
+    const id = newId();
+    localStorage.setItem(PROG(id), JSON.stringify(newProgram()));
+    tabs = [{ id, name: "bot 1" }];
+    active = id;
   }
-  // the examples come from the code: always all of them, first, and never stored
-  tabs = tabs.filter((t) => !t.example || exampleNames.includes(t.example));
-  exampleNames.slice().reverse().forEach((name) => { if (!tabs.some((t) => t.example === name)) tabs.unshift({ id: exId(name), name, example: name }); });
   const saveState = () => localStorage.setItem(STATE, JSON.stringify({ tabs, active }));
   function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   const tabOf = (id) => tabs.find((t) => t.id === id);
   const programOf = (t) => {
-    if (t.example) return examples[t.example];
-    try { return JSON.parse(localStorage.getItem(PROG(t.id))) || EMPTY_PROGRAM; } catch (e) { return EMPTY_PROGRAM; }
+    try { return JSON.parse(localStorage.getItem(PROG(t.id))) || newProgram(); } catch (e) { return newProgram(); }
   };
   const unique = (base, from) => {   // "bot 1", "bot 2", …; a copy of "chatbot" is "chatbot 2"
     const names = new Set(tabs.map((t) => t.name));
@@ -135,12 +152,12 @@ export function start(opts) {
   function saveNow() {
     clearTimeout(saveTimer);
     saveTimer = null;
-    if (cur && !cur.example) localStorage.setItem(PROG(cur.id), JSON.stringify(B.serialization.workspaces.save(ws)));
+    if (cur) localStorage.setItem(PROG(cur.id), JSON.stringify(B.serialization.workspaces.save(ws)));
   }
   // seq orders the undoable edits and the tab deletions, so that undo knows which came last
   let seq = 0;
   ws.addChangeListener((e) => {
-    if (e.isUiEvent || !cur || cur.example) return;
+    if (e.isUiEvent || !cur) return;
     if (e.recordUndo) e.botSeq = ++seq;   // the same event object goes on the undo stack
     clearTimeout(saveTimer);
     saveTimer = setTimeout(saveNow, 300);
@@ -149,27 +166,23 @@ export function start(opts) {
 
   function activate(id) {
     const t = tabOf(id) || tabs[0];
-    stopRun();
     if (cur) {
       saveNow();
       memory.set(cur.id, { undo: ws.getUndoStack().slice(), redo: ws.getRedoStack().slice(), view: { x: ws.scrollX, y: ws.scrollY, scale: ws.scale } });
     }
     cur = t;
     active = t.id;
-    clearRun();
+    restart();
     B.Events.disable();
     try {
-      ws.setIsReadOnly(false);
       ws.clear();
       B.serialization.workspaces.load(programOf(t), ws);
+      oneStart();
     } finally { B.Events.enable(); }
-    ws.setIsReadOnly(!!t.example);
-    $("readonly").style.display = t.example ? "" : "none";
     const m = memory.get(t.id), undo = ws.getUndoStack(), redo = ws.getRedoStack();
     undo.length = redo.length = 0;
     if (m) { undo.push(...m.undo); redo.push(...m.redo); }
     if (m) { ws.setScale(m.view.scale); ws.scroll(m.view.x, m.view.y); } else fit();
-    addTips();
     renderTabs();
     saveState();
     updateUndo();
@@ -184,7 +197,6 @@ export function start(opts) {
   // Deleting a tab asks nothing: undo brings it back.
   const deleted = [];
   function close(t) {
-    if (t.example) return;
     if (t === cur) saveNow();
     const i = tabs.indexOf(t);
     const m = t === cur ? { undo: ws.getUndoStack().slice(), redo: ws.getRedoStack().slice(), view: { x: ws.scrollX, y: ws.scrollY, scale: ws.scale } } : memory.get(t.id);
@@ -210,12 +222,11 @@ export function start(opts) {
   }
   function add() {
     const t = { id: newId(), name: unique("bot", 1) };
-    localStorage.setItem(PROG(t.id), JSON.stringify(EMPTY_PROGRAM));
+    localStorage.setItem(PROG(t.id), JSON.stringify(newProgram()));
     tabs.push(t);
     activate(t.id);
   }
   function rename(t, nameEl) {
-    if (t.example) return;
     const inp = el("input", { class: "rename", value: t.name, spellcheck: "false" });
     nameEl.replaceWith(inp);
     inp.focus();
@@ -235,13 +246,12 @@ export function start(opts) {
   function renderTabs() {
     progtabs.textContent = "";
     for (const t of tabs) {
-      el("div", { class: "tab" + (t === cur ? " on" : "") + (t.example ? " example" : ""), "data-id": t.id,
-                  title: t.example ? "example" : "double-click to rename" }, progtabs);
+      el("div", { class: "tab" + (t === cur ? " on" : ""), "data-id": t.id, title: "double-click to rename" }, progtabs);
       const tab = progtabs.lastChild;
       const name = el("span", { class: "name", text: t.name }, tab);
       name.addEventListener("dblclick", () => rename(t, name));
       el("button", { class: "dup", title: "duplicate", html: ICONS.dup, onclick: () => duplicate(t) }, tab);
-      if (!t.example) el("button", { class: "close", title: "delete", text: "×", onclick: () => close(t) }, tab);
+      if (tabs.length > 1) el("button", { class: "close", title: "delete", text: "×", onclick: () => close(t) }, tab);
     }
     el("button", { class: "add", title: "new program", text: "+", onclick: add }, progtabs);
     const on = progtabs.querySelector(".tab.on");
@@ -300,15 +310,44 @@ export function start(opts) {
   progtabs.addEventListener("pointerup", endDrag);
   progtabs.addEventListener("pointercancel", endDrag);
 
+  // ---------------------------------------------------------------- exactly one START
+  // A program missing its START (e.g. an old save) gets one; extra ones (pasted copies) are plain.
+  function oneStart() {
+    const starts = ws.getAllBlocks(true).filter((b) => b.isStart_);
+    for (const b of starts.slice(1)) b.setStart(false);
+    if (starts.length) return;
+    const b = ws.newBlock("new_transcript");
+    b.setStart(true);
+    b.initSvg();
+    b.render();
+    b.moveBy(40, 40);
+  }
+  ws.addChangeListener((e) => {
+    if (e.type !== B.Events.BLOCK_CREATE) return;
+    const created = new Set(e.ids || []);
+    const starts = ws.getAllBlocks(true).filter((b) => b.isStart_);
+    if (starts.length > 1) for (const b of starts) if (created.has(b.id) && starts.some((o) => o !== b && !created.has(o.id))) b.setStart(false);
+  });
+
   // ---------------------------------------------------------------- view: fit, zoom, undo
   // show every block, as big as fits (but no bigger than full size)
   function fit() {
     const v = ws.getMetricsManager().getViewMetrics(false);
     if (!ws.getTopBlocks(false).length) { lookAt(0, 0, 0.8); return; }
-    const bb = ws.getBlocksBoundingBox(), margin = 40;
+    const bb = blocksBox(), margin = 40;
     const w = bb.right - bb.left, h = bb.bottom - bb.top;
     const s = Math.max(0.05, Math.min(1, (v.width - 2 * margin) / w, (v.height - 2 * margin) / h));
     lookAt((bb.left + bb.right) / 2, (bb.top + bb.bottom) / 2, s);
+  }
+  // every piece's box (Blockly's own bounding box leaves out the pieces stacked above a piece)
+  function blocksBox() {
+    const bb = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+    for (const b of ws.getAllBlocks(false)) {
+      const xy = b.getRelativeToSurfaceXY();
+      bb.left = Math.min(bb.left, xy.x); bb.top = Math.min(bb.top, xy.y);
+      bb.right = Math.max(bb.right, xy.x + b.width); bb.bottom = Math.max(bb.bottom, xy.y + b.height);
+    }
+    return bb;
   }
   function lookAt(x, y, s) {   // put workspace point (x, y) in the middle of the view, at scale s
     ws.setScale(s);
@@ -346,7 +385,7 @@ export function start(opts) {
     history.style.right = box.right - r.right + "px";
     history.style.top = r.bottom - box.top + 10 + "px";
   }
-  new ResizeObserver(() => { B.svgResize(ws); requestAnimationFrame(placeUndo); }).observe($("blockly"));
+  new ResizeObserver(() => { B.svgResize(ws); placeSplit(); requestAnimationFrame(placeUndo); }).observe($("blockly"));
   // ⌘Z / Ctrl+Z undo, ⌘Y / Ctrl+Y (or with Shift+Z) redo, except while typing in a text field
   for (const name of ["undo", "redo"]) B.ShortcutRegistry.registry.unregister(name);
   document.addEventListener("keydown", (e) => {
@@ -377,132 +416,106 @@ export function start(opts) {
   }
   keyInput.addEventListener("keydown", (e) => { if (e.key === "Enter") tryKey(); });
   keyInput.addEventListener("paste", () => setTimeout(tryKey, 0));
-  onKeyLost((why) => { stopRun(); askKey(why); });   // e.g. the class key was replaced
+  onKeyLost((why) => { pause(); askKey(why); });   // e.g. the class key was replaced
   if (!savedKey()) askKey();
   else checkKey(savedKey());   // if it no longer works, onKeyLost asks for the new one
 
-  // ---------------------------------------------------------------- watching values
-  const transcript = $("transcript"), pins = $("pins");
-  const watched = new Map();   // block id -> pre
-  let interp = null;
-  const show = (v) => (v == null ? "" : String(v));
-  function setTranscript(v, stream) {
-    transcript.textContent = show(v);
-    if (stream != null) el("span", { class: "stream", text: stream }, transcript);
-    const sc = transcript.parentNode;
-    sc.scrollTop = sc.scrollHeight;
-  }
-  function watch(block) {
-    if (watched.has(block.id)) { watched.get(block.id).parentNode.remove(); watched.delete(block.id); return; }
-    const box = el("div", { class: "pin" }, pins);
-    const h = el("h3", { title: "show the block" }, box);
-    el("span", { text: block.toString(40) }, h);
-    el("b", { text: "×", title: "stop watching", onclick: (e) => { e.stopPropagation(); watch(block); } }, h);
-    h.addEventListener("click", () => { if (!block.isDisposed()) { ws.centerOnBlock(block.id); block.select(); } });
-    const pre = el("pre", { class: "value", text: interp && interp.last.has(block.id) ? show(interp.last.get(block.id)) : "" }, box);
-    watched.set(block.id, pre);
-  }
-  B.ContextMenuRegistry.registry.register({
-    id: "bot_watch", weight: -1, scopeType: B.ContextMenuRegistry.ScopeType.BLOCK,
-    displayText: (s) => (watched.has(s.block.id) ? "unwatch" : "watch"),
-    preconditionFn: (s) => (s.block.isInFlyout ? "hidden" : "enabled"),
-    callback: (s) => watch(s.block),
-  });
-  ws.addChangeListener((e) => {
-    if (e.type === B.Events.BLOCK_DELETE) for (const id of e.ids || []) if (watched.has(id)) { watched.get(id).parentNode.remove(); watched.delete(id); }
-  });
-  // hovering over a block shows what it last produced
-  const tip = (block) => () => {
-    if (!interp || !interp.last.has(block.id)) return "";
-    const v = show(interp.last.get(block.id));
-    return v.length > 600 ? "…" + v.slice(-600) : v || "(empty)";
-  };
-  function addTips() { for (const b of ws.getAllBlocks(false)) if (!b._tipped) { b._tipped = true; b.setTooltip(tip(b)); } }
-  ws.addChangeListener((e) => { if (e.type === B.Events.BLOCK_CREATE || e.type === B.Events.FINISHED_LOADING) addTips(); });
-
-  // ---------------------------------------------------------------- the chat
-  const msgs = $("msgs"), reply = $("reply");
-  const say = (who, t) => { el("div", { class: "msg " + who, text: t }, msgs); msgs.scrollTop = msgs.scrollHeight; };
-  let answer = null;
-  function ask(prompt, signal) {
-    if (prompt.trim()) say("bot", prompt.trim());
-    reply.disabled = false;
-    reply.focus();
-    return new Promise((resolve, reject) => {
-      answer = (t) => { answer = null; reply.disabled = true; say("user", t); resolve(t); };
-      signal.addEventListener("abort", () => { answer = null; reply.disabled = true; reject(new DOMException("stopped", "AbortError")); }, { once: true });
-    });
-  }
-  reply.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      if (answer && reply.value.trim()) { const t = reply.value; reply.value = ""; answer(t); }
-    }
-  });
+  // ---------------------------------------------------------------- the transcript view and the input box
+  // The view is a probe: it shows whichever transcript a piece returned most recently. The input box
+  // only works while the program is at a piece that asks the user something (none yet).
+  const feed = $("feed"), reply = $("reply");
+  reply.disabled = true;
 
   // ---------------------------------------------------------------- running
-  const run = $("run");
-  let abort = null;
+  // idle → running ⇄ paused → done (or error). ▶ runs (or goes on; at the end, starts over), ⏸ pauses
+  // after the current piece, ▶| does one piece and pauses (at the end, nothing), ↺ clears everything
+  // and waits at the beginning.
+  const playBtn = $("run"), stepBtn = $("step"), restartBtn = $("restart");
+  stepBtn.innerHTML = ICONS.step;
+  restartBtn.innerHTML = ICONS.restart;
+  let machine = null, state = "idle", current = null, busy = false, quiet = false;
+  const warn = (b, text) => { quiet = true; try { b.setWarningText(text); } finally { quiet = false; } };
   function status(t, quiet) { const s = $("status"); s.textContent = t || ""; s.className = quiet ? "quiet" : ""; s.title = t || ""; }
-  // a running block gets an outline (see bot.css)
-  const running = (b, on) => { const g = b.getSvgRoot && b.getSvgRoot(); if (g) g.classList.toggle("bot-running", on); };
-  const showRun = (on) => { run.innerHTML = on ? ICONS.stop : ICONS.run; run.title = on ? "stop (Esc)" : "run (Ctrl+Enter)"; run.classList.toggle("on", on); };
-  function stopRun() { if (abort) abort.abort(); }
-  function clearRun() {   // a different program: forget the last run's values
-    for (const pre of watched.values()) pre.parentNode.remove();
-    watched.clear();
-    interp = null;
-    setTranscript("");
-    msgs.textContent = "";
-    status("");
+  const glow = (b) => {
+    if (current && !current.isDisposed() && current.getSvgRoot()) current.getSvgRoot().classList.remove("bot-current");
+    current = b;
+    if (b && b.getSvgRoot()) b.getSvgRoot().classList.add("bot-current");
+  };
+  function setState(s) {
+    state = s;
+    const running = s === "running";
+    playBtn.innerHTML = running ? ICONS.pause : ICONS.play;
+    playBtn.title = running ? "pause (Ctrl+Enter)" : "run (Ctrl+Enter)";
+    playBtn.classList.toggle("on", running);
   }
-  async function go() {
-    if (abort) { abort.abort(); return; }
-    if (!savedKey()) { askKey(); return; }
-    const starts = ws.getTopBlocks(true).filter((b) => b.type === "bot_start" && b.isEnabled());
-    if (!starts.length) { status("nothing to run: add a “start with” block"); return; }
-    for (const b of ws.getAllBlocks(false)) { b.setWarningText(null); running(b, false); }
+  function restart() {
+    clearRun();
+    setState("idle");
+  }
+  function clearRun() {   // forget the last run: its machine, glow, transcript view, and warnings
+    machine = null;
+    glow(null);
+    renderTranscript(feed, []);
     status("");
-    msgs.textContent = "";
-    abort = new AbortController();
-    showRun(true);
-    const active = new Set();
-    let value = "";
-    interp = new Interpreter({
-      signal: abort.signal,
-      ask: (p) => ask(p, abort.signal),
-      onValue: (v) => { value = v; setTranscript(v); },
-      onStream: (b, t) => { setTranscript(value, t); const pre = watched.get(b.id); if (pre) { pre.textContent = t; pre.scrollTop = pre.scrollHeight; } },
-      onResult: (b, v) => { const pre = watched.get(b.id); if (pre) { pre.textContent = show(v); pre.scrollTop = pre.scrollHeight; } },
-      onActive: (b, on) => { if (b.isDisposed()) return; running(b, on); if (on) active.add(b); else active.delete(b); },
-    });
-    for (const pre of watched.values()) pre.textContent = "";
-    setTranscript("");
+    for (const b of ws.getAllBlocks(false)) warn(b, null);
+  }
+  // one piece; false if the program can't go on
+  async function stepOnce() {
+    if (!machine || machine.done) {
+      clearRun();
+      try { machine = new Machine(ws); } catch (e) { fail(e); return false; }
+    }
+    busy = true;
     try {
-      await interp.run(starts[0]);
-      status("done", true);
-    } catch (e) {
-      if (e.name === "AbortError") status("stopped", true);
-      else if (e.keyLost) status("");
-      else {
-        console.error(e);
-        status(e.message);
-        if (e.block && !e.block.isDisposed()) { e.block.setWarningText(e.message); e.block.select(); }
-      }
-    } finally {
-      for (const b of active) if (!b.isDisposed()) running(b, false);
-      abort = null;
-      showRun(false);
+      const r = await machine.step();
+      if (!machine) return false;   // restarted meanwhile
+      glow(r.block);
+      if (r.type === "Transcript") renderTranscript(feed, r.value);
+      if (machine.done) setState("done");
+      return !machine.done;
+    } catch (e) { fail(e); return false; }
+    finally { busy = false; }
+  }
+  function fail(e) {
+    setState("error");
+    status(e.message);
+    if (e.block && !e.block.isDisposed()) { warn(e.block, e.message); glow(e.block); }
+    else console.error(e);
+  }
+  async function play() {
+    if (state === "running") { pause(); return; }
+    if (busy) return;
+    if (state === "done" || state === "error") clearRun();
+    setState("running");
+    while (state === "running") {
+      const t0 = performance.now();
+      const more = await stepOnce();
+      const wait = STEP_MS - (performance.now() - t0);
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      if (!more) break;
     }
   }
-  showRun(false);
-  run.addEventListener("click", go);
+  function pause() { if (state === "running") setState("paused"); }
+  // (at the end, or stopped at an error, step does nothing: it can be pressed many times to walk
+  // through a program without starting it over; ▶ starts it over)
+  async function step() {
+    if (state === "running") { pause(); return; }
+    if (busy || state === "done" || state === "error") return;
+    if (await stepOnce()) setState("paused");
+  }
+  playBtn.addEventListener("click", play);
+  stepBtn.addEventListener("click", step);
+  restartBtn.addEventListener("click", restart);
+  // changing the program while it's running (or paused) starts it over
+  ws.addChangeListener((e) => { if (!e.isUiEvent && !quiet && state !== "idle") restart(); });
+  setState("idle");
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && abort) abort.abort();
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); go(); }
+    if (e.key === "Escape") pause();
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); play(); }
   });
 
   activate(tabOf(active) ? active : tabs[0].id);
+  placeSplit();
   placeUndo();
-  window.bot = { ws, go, watch, fit, activate, get tabs() { return tabs; }, get interp() { return interp; }, examples };
+  window.bot = { ws, fit, activate, play, pause, step, restart, get tabs() { return tabs; }, get machine() { return machine; }, get state() { return state; } };
 }
