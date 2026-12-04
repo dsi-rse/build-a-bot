@@ -119,7 +119,7 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .msg.user::after { right: -6px; clip-path: path("M 0 0 C 1 6, 4 10, 11 12 L 0 12 Z"); }
 .msg.assistant::after, .msg.ipython::after { left: -6px; clip-path: path("M 11 0 C 10 6, 7 10, 0 12 L 11 12 Z"); }
 .msg .cut { margin-top: 6px; padding-top: 4px; border-top: 1px dashed rgba(255, 255, 255, 0.6); font-size: 11px; font-style: italic; opacity: 0.9; }
-.msg.system { align-self: center; max-width: 90%; border-radius: 4px; background: #fbe68a; border: 1px solid #c9b14a; color: #333; }
+.msg.system { align-self: center; max-width: 90%; border-radius: 4px; background: #fff3cc; border: 1px solid #d8c68c; color: #333; }
 
 /* the piece the program is at: a glowing outline */
 /* highlights, drawn in front of every piece (bot/ui.js drawHighlights): the running piece in white

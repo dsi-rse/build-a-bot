@@ -326,3 +326,28 @@
   - Most short ones collapse into one message, or write END REASONING right after the first step.
   - The shortest that works is F (143 + 112 characters). Over 14 runs: always several steps, never cut off, 12 ended, 12 correct.
 - F is now the default text of "begin reasoning" and "continue reasoning". The table is in README "Reasoning". Programs saved earlier keep the text they have.
+
+## 2026-12-04 — a line across last message's stem (after clicking a piece)
+
+- Jim saw a line across the stem from "last message" to "contains": the bottom edge of the plug. Cause: clicking a piece brings it to the front. Blockly's `moveSvgRootToFront`, a frame later, moves it and each piece containing it to the end of their parents' SVG children, so the clicked piece and what's inside it ended up over the repeat's decorations.
+- Fix: render.js wraps `moveSvgRootToFront`; a frame after it, each containing piece's `dfDecor` goes back to the end. Verified: clicking each piece in turn leaves the decorations last, and no line in the stem, pixel by pixel.
+
+## 2026-12-04 — control pieces pink
+
+- new transcript (START), repeat, times, and only last message are light pink (#f5cbe6), like append tool result, with dark labels (START and "until" too, through `dfDark`). They were orange (#d9a02b), and the grey outlines between nested orange pieces were hard to see.
+
+## 2026-12-04 — light orange, not pink
+
+- Jim preferred orange. The control pieces (START, repeat, times, only last message) and append tool result are now light orange (#fdd09a) with dark labels. Its contrast with the grey outlines is 2.35:1 (the old orange's was 1.44:1, the pink's 2.33:1); dark text on it is 14.7:1.
+
+## 2026-12-04 — a purer yellow for system prompts
+
+- "append system prompt" and the transcript's system box are #f8f8a0, hue 60° (they were #fbe68a, hue 49°, which leaned orange). The box's edge is #c4c45a.
+
+## 2026-12-04 — system prompts #fff3cc
+
+- #f8f8a0 looked greenish. "append system prompt" and the transcript's system box are now #fff3cc (Jim's choice), and the box's edge is #d8c68c.
+
+## 2026-12-04 — last message and contains: light cyan
+
+- `COLORS.message` is #d0eff6 (hue about 191°). It was #d4e9fb (about 207°), too close to the blue of the user's messages. This colors last message (and its stems) and contains.

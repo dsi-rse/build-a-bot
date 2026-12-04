@@ -489,6 +489,21 @@ function drawDecorations(block, piece, L) {
   }
 }
 
+// A piece's decorations (stems, a hook, "until") are drawn in front of the pieces inside it. Clicking
+// a piece brings it to the front (Blockly moves it, and each piece it's in, to the end of its
+// parent's children, a frame later), which would put it in front of them, so afterwards they go back
+// in front.
+const moveToFront = B.BlockSvg.prototype.moveSvgRootToFront;
+B.BlockSvg.prototype.moveSvgRootToFront = function (...args) {
+  moveToFront.apply(this, args);
+  requestAnimationFrame(() => {   // (after Blockly's own, which is also a frame later)
+    for (let b = this; b && !b.isDisposed(); b = b.getParent()) {
+      const g = b.dfDecor;
+      if (g && g.parentNode && g.parentNode.lastChild !== g) g.parentNode.appendChild(g);
+    }
+  });
+};
+
 // called with each piece after it's drawn (e.g. to keep a highlight drawn elsewhere in step)
 export const afterRender = new Set();
 

@@ -66,20 +66,20 @@ const B = window.Blockly;
 
 // (the pieces that add messages have the colors of those messages in the transcript view: see bot.css)
 export const COLORS = {
-  control: "#d9a02b",   // new transcript, repeat
-  system: "#fbe68a",    // append system prompt: light, so its label is dark (dark: true)
+  control: "#fdd09a",   // new transcript, repeat, times, only last message: light orange, so that the grey outlines between nested ones show (the old orange, #d9a02b, hid them), with dark labels
+  system: "#fff3cc",    // append system prompt: a pale yellow (Jim), so its label is dark (dark: true)
   user: "#1f7aec",      // append user input
   llm: "#8a63d2",       // append LLM completion
-  message: "#d4e9fb",   // messages: taking one out of a transcript (last message) and testing it (contains): very light blue, so their labels are dark
+  message: "#d0eff6",   // messages: taking one out of a transcript (last message) and testing it (contains): very light cyan (farther from the user's blue), so their labels are dark
   tools: "#4fa84f",     // the tools (their results are ipython messages, in the same green)
   logic: "#dcdcdc",     // Boolean operators (not, and, or): light grey, with dark labels (dark: true)
-  dispatch: "#f5cbe6",  // append tool result: light pink, so its label is dark
+  dispatch: "#fdd09a",  // append tool result: the same light orange, with a dark label
   outline: "#8c8c8c",   // every piece's outline, so that connected pieces don't blend together
 };
 
 export const PIECES = {
   new_transcript: {
-    label: "new transcript", shape: "oval", color: COLORS.control,
+    label: "new transcript", shape: "oval", color: COLORS.control, dark: true,
     inputs: [], output: { type: "Transcript" }, params: [],
     canStart: true,
     run: () => emptyTranscript(),
@@ -108,7 +108,7 @@ export const PIECES = {
   // f applied again and again: x, f(x), f(f(x)), … until the condition in its "until" notch is true
   // (after a time around), and then that transcript is its output. With no condition, forever.
   repeat: {
-    label: "repeat", shape: "c", color: COLORS.control,
+    label: "repeat", shape: "c", color: COLORS.control, dark: true,
     inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" }, params: [],
     body: { name: "BODY", type: "Transcript" },
     stop: { name: "UNTIL", type: "Boolean", label: "until" },
@@ -118,7 +118,7 @@ export const PIECES = {
   // has gone around N times, and then true. Alone in the notch, the repeat goes around exactly N
   // times; with "or", at most N; with "and", at least N. The machine counts (machine.js).
   times: {
-    label: "", shape: "rect", color: COLORS.control,
+    label: "", shape: "rect", color: COLORS.control, dark: true,
     inputs: [], output: { type: "Boolean", side: "left" },
     params: [{ name: "N", kind: "counter", inline: true, suffix: "times", value: 1, min: 1, max: 1000000 }],
     control: "count",
@@ -128,7 +128,7 @@ export const PIECES = {
   // as reasoning or tool calls, doesn't stay in the conversation, just what it led to). The machine
   // runs it (machine.js).
   only_last: {
-    label: "only last message", shape: "c", color: COLORS.control,
+    label: "only last message", shape: "c", color: COLORS.control, dark: true,
     inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" }, params: [],
     body: { name: "BODY", type: "Transcript" },
     control: "only_last",
