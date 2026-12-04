@@ -11,19 +11,25 @@
 //   inputs   [{ name, type, label? }]: the slots on top, left to right. A label is only for when
 //            there's more than one (a lone input's meaning is obvious).
 //   output   { type, label? }: the plug on the bottom
-//   params   [{ name, kind: "textbox" }]: constants set in the body, top to bottom
+//   params   [{ name, kind, label?, ... }]: constants set in the body, top to bottom, left-aligned; a
+//            label goes before its widget. Kinds (see WIDGETS): "textbox"; "dropdown" with
+//            options: [[shown, value], …]; "number" with value, min, max, precision.
 //   run      (inputs, params, outside) => output, or a promise of it. `outside` is what comes from
-//            outside the program: outside.askUser() is a promise of what the user types.
+//            outside the program: outside.askUser() is a promise of what the user types,
+//            outside.signal aborts when the program is started over, and outside.preview(value)
+//            shows a value that's still being made (a message as it streams in).
 //   canStart a piece that can be the program's START (there's exactly one in each program)
 //
 // Types are Blockly connection checks: an output only plugs into a slot of the same type.
 import { emptyTranscript, addMessage } from "./transcript.js";
+import { MODELS, chat, chatMessages } from "./openrouter.js";
 
 const B = window.Blockly;
 
 export const COLORS = {
   control: "#d9a02b",
   system: "#607d8b",
+  llm: "#8a63d2",
 };
 
 export const PIECES = {
@@ -44,6 +50,22 @@ export const PIECES = {
     inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" }, params: [],
     run: async ([transcript], params, outside) => addMessage(transcript, "user", await outside.askUser()),
   },
+  add_llm_completion: {
+    label: "add LLM completion", shape: "rect", color: COLORS.llm,
+    inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" },
+    params: [
+      { name: "MODEL", kind: "dropdown", options: MODELS.map((m) => [m.replace(/^[^/]*\//, ""), m]) },
+      { name: "TEMP", kind: "number", label: "temperature", value: 0.7, min: 0, max: 2, precision: 0.1 },
+    ],
+    // one whole message (the model's next turn); the view shows it as it streams in
+    run: async ([transcript], { MODEL, TEMP }, outside) => {
+      const text = await chat({
+        messages: chatMessages(transcript), model: MODEL, temperature: TEMP, signal: outside.signal,
+        onText: (t) => outside.preview(addMessage(transcript, "assistant", t)),
+      });
+      return addMessage(transcript, "assistant", text);
+    },
+  },
 };
 
 // The widgets for constant parameters.
@@ -54,6 +76,8 @@ const WIDGETS = {
     f.maxDisplayLength = Infinity;   // the piece grows to show all of it
     return f;
   },
+  dropdown: (p) => new B.FieldDropdown(p.options),
+  number: (p) => new B.FieldNumber(p.value, p.min, p.max, p.precision),
 };
 const TEXTBOX_MIN_W = 140;   // so that an empty one is still a box to click in
 
@@ -81,7 +105,11 @@ export function definePieces() {
       init() {
         for (const inp of piece.inputs) this.appendValueInput(inp.name).setCheck(inp.type);
         this.appendDummyInput("LABEL").appendField(piece.label);
-        for (const p of piece.params) this.appendDummyInput("P_" + p.name).appendField(WIDGETS[p.kind](), p.name);
+        for (const p of piece.params) {
+          const row = this.appendDummyInput("P_" + p.name);
+          if (p.label) row.appendField(p.label);
+          row.appendField(WIDGETS[p.kind](p), p.name);
+        }
         this.setOutput(true, piece.output.type);
         this.setStyle(type);
       },

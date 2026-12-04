@@ -37,6 +37,13 @@ class Flyout extends B.VerticalFlyout {
     this.setBackgroundPath(this.getWidth() - this.CORNER_RADIUS, h - 2 * this.CORNER_RADIUS);
     this.positionAt_(this.getWidth(), this.getHeight(), this.getX(), this.getY());
   }
+  // a plain rectangle (Blockly rounds the toolbox's outer corners; here it's a panel)
+  setBackgroundPath(w, h) {
+    const tw = this.targetWorkspace;
+    if (!tw || tw.getFlyout(true) !== this) return super.setBackgroundPath(w, h);
+    const W = w + this.CORNER_RADIUS, H = h + 2 * this.CORNER_RADIUS;
+    this.svgBackground_.setAttribute("d", `M 0,0 h ${W} v ${H} h ${-W} z`);
+  }
   reflowInternal_() {
     super.reflowInternal_();
     if (Flyout.minWidth && this.width_ < Flyout.minWidth) {
@@ -100,19 +107,25 @@ export function start(opts) {
   el("button", { class: "tooltab on", text: "Pieces" }, tooltabs);
   const WIDTH = opts.storageKey + ":width", minPanelW = Math.ceil(ws.getFlyout().getWidth());
   let panelW = +localStorage.getItem(WIDTH) || Math.max(PANEL_W, minPanelW);
+  // (the vertical divider is part of the panel: the toolbox goes under it, the workspace starts after it)
+  const VD = 7;
   function placeWidth() {
     panelW = Math.round(Math.max(minPanelW, 200, Math.min(panelW, 0.6 * window.innerWidth)));
-    Flyout.minWidth = panelW;
-    tooltabs.style.width = convo.style.width = divider.style.width = panelW + "px";
-    vdivider.style.left = panelW - 3 + "px";
-    $("status").style.left = panelW + 14 + "px";
+    Flyout.minWidth = panelW + VD;
+    tooltabs.style.width = panelW + VD + "px";
+    convo.style.width = panelW + "px";
+    divider.style.width = panelW + 1 + "px";   // (over the vertical divider's left border: a clean T where they meet)
+    vdivider.style.left = panelW + "px";
+    vdivider.style.width = VD + "px";
+    $("status").style.left = panelW + VD + 14 + "px";
     ws.getFlyout().reflow();
   }
   placeWidth();
   vdivider.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     try { vdivider.setPointerCapture(e.pointerId); } catch (err) { /* not a real pointer */ }
-    const move = (ev) => { panelW = ev.clientX - $("blockly").getBoundingClientRect().left; placeWidth(); };
+    const grab = e.clientX - $("blockly").getBoundingClientRect().left - panelW;   // (where in the divider it was grabbed)
+    const move = (ev) => { panelW = ev.clientX - $("blockly").getBoundingClientRect().left - grab; placeWidth(); };
     const up = () => {
       vdivider.removeEventListener("pointermove", move);
       vdivider.removeEventListener("pointerup", up);
@@ -485,7 +498,7 @@ export function start(opts) {
   const playBtn = $("run"), stepBtn = $("step"), restartBtn = $("restart");
   stepBtn.innerHTML = ICONS.step;
   restartBtn.innerHTML = ICONS.restart;
-  let machine = null, state = "idle", current = null, pending = null, driving = false, quiet = false;
+  let machine = null, state = "idle", current = null, pending = null, driving = false, quiet = false, aborter = null;
   const warn = (b, text) => { quiet = true; try { b.setWarningText(text); } finally { quiet = false; } };
   function status(t, quiet) { const s = $("status"); s.textContent = t || ""; s.className = quiet ? "quiet" : ""; s.title = t || ""; }
   const glow = (b) => {
@@ -506,6 +519,7 @@ export function start(opts) {
   }
   function clearRun() {   // forget the last run: its machine, glow, transcript view, warnings, and question
     machine = null;
+    if (aborter) { aborter.abort(); aborter = null; }   // (e.g. an LLM call under way)
     if (asking) endAsk().reject(new Cancelled());
     glow(null);
     renderTranscript(feed, []);
@@ -514,7 +528,11 @@ export function start(opts) {
   }
   function begin() {   // a new run, from START; false if there's nothing to run
     clearRun();
-    try { machine = new Machine(ws, { askUser }); return true; } catch (e) { fail(e); return false; }
+    aborter = new AbortController();
+    const signal = aborter.signal;
+    // what the pieces get from outside the program (see pieces.js)
+    const outside = { askUser, signal, preview: (v) => { if (!signal.aborted && Array.isArray(v)) renderTranscript(feed, v); } };
+    try { machine = new Machine(ws, outside); return true; } catch (e) { fail(e); return false; }
   }
   // one piece; false if the program can't go on
   function stepOnce() {

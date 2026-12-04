@@ -101,3 +101,18 @@
 - Runner restructured: explicit `begin()`, `stepOnce()` keeps `pending`, `drive()` waits for a step under way before running more, `clearRun()` cancels a waiting question (`Cancelled`). The machine calls `begin(block)` before each piece so the waiting piece glows.
 - Left panel is horizontally resizable (`#vdivider`, saved width).
 - Verified (MCP Chrome): play waits at the user input (running, ⏸ shown, box + piece glowing), Enter sends and finishes; stepping onto it and sending (Shift+Enter kept the box open, send button sent two lines) is one step; pausing while waiting then sending stops after that piece, and ▶ goes on to the next; ↺ while waiting cancels and disables the box; width 300 → 420 px moved the flyout, feed, and tab together and was saved.
+
+## 2026-12-03 — dividers and corners
+
+- The width divider now looks like the horizontal one (full height, same colors); it had been hidden under the flyout (Blockly 13's flyout is z-index 25, so the divider is 30). The divider is part of the panel; grabbing it no longer jumps by the grab offset.
+- Square toolbox background (no rounded corner at its bottom right); speech-balloon tails rebuilt (4 px corner on the tail side, tail overlapping it). Verified by screenshot (zoomed ×3 for the balloons) and a drag test.
+
+## 2026-12-03 — clean T between the dividers
+
+- The vertical divider's left border ran through the junction. The horizontal divider is now 1 px wider (over that border) and above the vertical one (z-index 31 vs 30), so the T has no extra line. Checked at ×8 zoom.
+
+## 2026-12-03 — "add LLM completion"
+
+- New piece `add_llm_completion`: one Transcript in and out; params: model drop-down (no label) and labeled "temperature" number box, left-aligned (the drop-down sets the width). One whole assistant message per call, via OpenRouter's chat API (new `chat()` + `chatMessages()`; `complete()` refactored onto shared `post()`/`events()` helpers, same behavior for Day 1). The reply streams into the transcript view (`outside.preview`); ↺ or an edit aborts the call (`outside.signal`).
+- New param kinds `dropdown` and `number`, and optional param labels.
+- Verified in MCP Chrome with a mocked `fetch` (no key here: `OPENROUTER_API_KEY.txt` is gone): request body = system + user messages, model, temperature 0.7, max_tokens 1000, stream; streaming shows a growing assistant balloon while the state stays "running"; the finished transcript has the full reply; ↺ mid-stream aborts and clears. **Not yet tried against the real API.**

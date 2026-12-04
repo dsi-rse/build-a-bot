@@ -74,7 +74,9 @@ serve-llm.sh             local llama.cpp fallback for day1 (no WebGPU → localh
   - `definePieces()` makes the Blockly blocks: value inputs with `setCheck(type)`, `setOutput(true, type)`, params in dummy inputs.
   - A type is a Blockly connection check.
   - Now: `new_transcript` (orange oval, no inputs), `add_system_prompt` (one Transcript input, a textbox), and `add_user_input` (same color; waits for the user and appends a `user` message).
-  - `run(inputs, params, outside)`: `outside.askUser()` is a promise of what the user sends (Jim: user input is a function whose input comes from outside the system).
+  - `add_llm_completion` (purple): params: a model drop-down (unlabeled; `MODELS` in openrouter.js, shown without the vendor) and "temperature" (labeled number box, 0–2, default 0.7). It asks for **one whole message** (Jim: message-level granularity, no stop condition) with OpenRouter's chat API (`chat()` in openrouter.js: `/chat/completions`, streamed; the provider applies the model's own chat template, so no provider pinning; capped at 1000 tokens). `chatMessages()` maps personas to roles; a `tool` message goes as a `user` message prefixed `[tool]` for now (the chat API's tool role needs a tool call to answer).
+  - Param kinds: `textbox`, `dropdown` (options), `number` (value, min, max, precision); an optional `label` goes before the widget. Rows are left-aligned, and the widest sets the piece's width.
+  - `run(inputs, params, outside)`: `outside.askUser()` is a promise of what the user sends (Jim: user input is a function whose input comes from outside the system); `outside.signal` aborts when the run is started over (↺, an edit); `outside.preview(transcript)` shows a value still being made (the reply as it streams in).
   - The textbox is a `FieldMultilineInput` subclass: `showHint = false`, `enterCommits = false` (Enter = new line), `maxDisplayLength = Infinity` (the piece grows; nothing is hidden), min width 140. It's saved by the autosave on change and blur.
 - **START:** a `new_transcript` with extraState `{ start: true }`, with "START" on a `textPath` along its dome. There's exactly one per program:
   - added if missing (new tabs, old saves);
@@ -103,7 +105,8 @@ serve-llm.sh             local llama.cpp fallback for day1 (no WebGPU → localh
   - No right panel.
   - The left panel (≥ 300 px) has one gray toolbox tab "Pieces". The toolbox flyout fills only its top part (the `Flyout.position()` override; the trash can's flyout is untouched).
   - A draggable divider (ratio saved in `…:split`), then the transcript feed and the input box, which is disabled unless the program is at a piece that asks the user.
-  - The whole panel's width is draggable too (a divider on its right edge; saved in `…:width`; at least the toolbox's natural width and 200 px, at most 60% of the window).
+  - The whole panel's width is draggable too: a 7 px divider on its right edge, styled like the horizontal one, is part of the panel (the flyout extends under it, so the workspace starts after it; `z-index` 30, above Blockly's flyout at 25). Saved in `…:width`; at least the toolbox's natural width and 200 px, at most 60% of the window.
+  - The toolbox's background is a plain rectangle (`setBackgroundPath` override; Blockly rounds its outer corners). Speech balloons have a small corner on the tail's side, and the tail overlaps it, so they join without a seam.
 - **Kept from before:** program tabs (+, ⧉, × undoable, rename, drag to reorder; no example tabs now), autosave (new prefix `build-a-bot-dev-test-v2`; old saves ignored, not deleted), undo/redo, the trash can, the unbounded workspace, pan / wheel zoom, fit, the fixed-scale toolbox, and the key dialog.
 - **Open issues:**
   - Fan-out (one output feeding several slots) and pieces with several outputs: Jim wants branching-rejoining DAGs, but Blockly's tree gives each output exactly one slot. This needs a design; the machine already evaluates a DAG node once.

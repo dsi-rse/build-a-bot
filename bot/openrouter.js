@@ -1,5 +1,6 @@
-// OpenRouter: the class's shared key, and raw text completion (no chat template on our side:
-// the prompt is the whole transcript, and the model continues it).
+// OpenRouter: the class's shared key; raw text completion (complete: no chat template on our side,
+// the prompt is the whole transcript and the model continues it); and message-level completion
+// (chat: the next message of a conversation, with the model's own chat template).
 import { findFirst, unescape } from "./text.js";
 
 const API = "https://openrouter.ai/api/v1";
@@ -67,61 +68,74 @@ export async function checkKey(key) {
   return { ok: true, info: d };
 }
 
+// POSTs to OpenRouter; a 401 means the stored key stopped working (see lose)
+async function post(path, body, signal) {
+  const key = savedKey();
+  if (!key) throw new Error("no OpenRouter key");
+  const res = await fetch(API + path, {
+    method: "POST", signal,
+    headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 401) {
+    lose(key);
+    throw Object.assign(new Error(LOST), { keyLost: true });
+  }
+  if (!res.ok) {
+    let msg = res.status + "";
+    try { const j = await res.json(); msg = (j.error && j.error.message) || msg; } catch (e) { /* not JSON */ }
+    throw new Error("OpenRouter: " + msg);
+  }
+  return res;
+}
+// the JSON objects in a streamed (server-sent events) response
+async function* events(res) {
+  const reader = res.body.getReader(), dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    buf += dec.decode(value, { stream: true });
+    let k;
+    while ((k = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, k).trim();
+      buf = buf.slice(k + 1);
+      if (!line.startsWith("data:")) continue;   // ": OPENROUTER PROCESSING" keep-alives
+      const data = line.slice(5).trim();
+      if (data === "[DONE]") continue;
+      const j = JSON.parse(data);
+      if (j.error) throw new Error("OpenRouter: " + (j.error.message || JSON.stringify(j.error)));
+      yield j;
+    }
+  }
+}
+const cap = (maxTokens) => Math.min(MAX_TOKENS, maxTokens || MAX_TOKENS);
+
 // Streams a completion of `prompt`. It ends when the model stops, at maxTokens (at most MAX_TOKENS), or as soon as
 // the text contains the `stop` match; then the text up to and including the match is returned.
 // onText(textSoFar) is called as it grows; onFinish(reason) at the end, with "stop" (the model ended its
 // turn), "length" (max tokens), or "stop-match".
 export async function complete({ prompt, model, temperature, stop, signal, onText, onFinish, maxTokens }) {
-  const key = savedKey();
-  if (!key) throw new Error("no OpenRouter key");
   const ctl = new AbortController();
   const onAbort = () => ctl.abort();
   if (signal) signal.addEventListener("abort", onAbort, { once: true });
   const route = ROUTES[model] || {};
   if (route.specials) prompt = toTokens(prompt);
   if (route.bos) prompt = route.bos + prompt;
-  const body = { model, prompt, temperature: +temperature, max_tokens: Math.min(MAX_TOKENS, maxTokens || MAX_TOKENS), stream: true };
+  const body = { model, prompt, temperature: +temperature, max_tokens: cap(maxTokens), stream: true };
   if (route.provider) body.provider = route.provider;
   let text = "", stopped = false, finish = null;
   try {
-    const res = await fetch(API + "/completions", {
-      method: "POST", signal: ctl.signal,
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (res.status === 401) {
-      lose(key);
-      throw Object.assign(new Error(LOST), { keyLost: true });
-    }
-    if (!res.ok) {
-      let msg = res.status + "";
-      try { const j = await res.json(); msg = (j.error && j.error.message) || msg; } catch (e) { /* not JSON */ }
-      throw new Error("OpenRouter: " + msg);
-    }
-    const reader = res.body.getReader(), dec = new TextDecoder();
-    let buf = "";
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let k;
-      while ((k = buf.indexOf("\n")) >= 0) {
-        const line = buf.slice(0, k).trim();
-        buf = buf.slice(k + 1);
-        if (!line.startsWith("data:")) continue;   // ": OPENROUTER PROCESSING" keep-alives
-        const data = line.slice(5).trim();
-        if (data === "[DONE]") continue;
-        const j = JSON.parse(data);
-        if (j.error) throw new Error("OpenRouter: " + (j.error.message || JSON.stringify(j.error)));
-        const c = j.choices && j.choices[0];
-        if (c && c.finish_reason) finish = c.finish_reason;
-        const t = c ? c.text || "" : "";
-        if (!t) continue;
-        text += route.specials ? fromModel(t) : t;
-        const f = stopAt(stop, text);
-        if (f != null) { text = text.slice(0, f); stopped = true; if (onText) onText(text); ctl.abort(); if (onFinish) onFinish("stop-match"); return text; }
-        if (onText) onText(text);
-      }
+    const res = await post("/completions", body, ctl.signal);
+    for await (const j of events(res)) {
+      const c = j.choices && j.choices[0];
+      if (c && c.finish_reason) finish = c.finish_reason;
+      const t = c ? c.text || "" : "";
+      if (!t) continue;
+      text += route.specials ? fromModel(t) : t;
+      const f = stopAt(stop, text);
+      if (f != null) { text = text.slice(0, f); stopped = true; if (onText) onText(text); ctl.abort(); if (onFinish) onFinish("stop-match"); return text; }
+      if (onText) onText(text);
     }
     if (onFinish) onFinish(finish);
     return text;
@@ -133,6 +147,28 @@ export async function complete({ prompt, model, temperature, stop, signal, onTex
     if (signal) signal.removeEventListener("abort", onAbort);
   }
 }
+
+// Streams the model's next message in a conversation, messages = [{ role, content }], with the
+// model's own chat template (applied by the provider). It ends when the model ends its turn, or at
+// maxTokens (at most MAX_TOKENS). onText(textSoFar) is called as it grows; the whole text is returned.
+export async function chat({ messages, model, temperature, signal, onText, maxTokens }) {
+  const body = { model, messages, temperature: +temperature, max_tokens: cap(maxTokens), stream: true };
+  let text = "";
+  const res = await post("/chat/completions", body, signal);
+  for await (const j of events(res)) {
+    const c = j.choices && j.choices[0];
+    const t = c && c.delta ? c.delta.content || "" : "";
+    if (!t) continue;
+    text += t;
+    if (onText) onText(text);
+  }
+  return text;
+}
+
+// A transcript as chat messages. (The chat API's "tool" role needs a tool call to answer, which
+// transcripts don't have yet, so for now a tool message goes to the model as a user message.)
+export const chatMessages = (transcript) => transcript.map((m) =>
+  m.persona === "tool" ? { role: "user", content: "[tool]\n" + m.text } : { role: m.persona, content: m.text });
 
 // where to cut the text: the end of the first match, unless that match touches the end of the text
 // and is a whole-word match that more letters could still turn into a longer word

@@ -65,13 +65,15 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 #status.quiet { color: var(--grey); }
 
 /* the left panel's bottom part: the transcript view and the user's input box, under a divider */
-#divider { position: absolute; left: 0; height: 7px; z-index: 6; cursor: row-resize; background: #e2e2e2;
+#divider { position: absolute; left: 0; height: 7px; z-index: 31;   /* above #vdivider */ cursor: row-resize; background: #e2e2e2;
            border-top: 1px solid #d0d0d0; border-bottom: 1px solid #d0d0d0; box-sizing: border-box; }
 #divider:hover { background: #d4d4d4; }
 #convo { position: absolute; left: 0; bottom: 0; z-index: 5; display: flex; flex-direction: column; background: #f0f0f0; }
 #feed { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-#vdivider { position: absolute; top: 0; bottom: 0; width: 7px; z-index: 6; cursor: col-resize; }
-#vdivider:hover { background: rgba(0, 0, 0, 0.08); }
+#vdivider { position: absolute; top: 0; bottom: 0; z-index: 30;   /* above Blockly's flyout (z-index 25) */
+            cursor: col-resize; background: #e2e2e2;
+            border-left: 1px solid #d0d0d0; border-right: 1px solid #d0d0d0; box-sizing: border-box; }
+#vdivider:hover { background: #d4d4d4; }
 /* the input box, with the send button sticking out of its right edge (as play/pause does from the bar) */
 #compose { position: relative; margin: 0 32px 10px 10px; flex-shrink: 0; }
 #reply { display: block; width: 100%; box-sizing: border-box; font: 14px var(--font); padding: 7px 26px 7px 9px; border: 1px solid #bbb;
@@ -89,13 +91,14 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 /* messages: user and tool on the right, assistant on the left (speech balloons), system in a box */
 .msg { position: relative; max-width: 80%; padding: 6px 11px; border-radius: 14px; font-size: 13px; line-height: 1.35;
        white-space: pre-wrap; word-break: break-word; }
-.msg.user, .msg.tool { align-self: flex-end; color: #fff; }
+.msg.user, .msg.tool { align-self: flex-end; color: #fff; margin-right: 6px; border-bottom-right-radius: 4px; }
 .msg.user { --c: #1f7aec; background: var(--c); }
 .msg.tool { --c: #11a383; background: var(--c); }
-.msg.assistant { --c: #e2e2e6; align-self: flex-start; background: var(--c); color: var(--ink); }
-.msg.user::after, .msg.tool::after, .msg.assistant::after { content: ""; position: absolute; bottom: 0; width: 12px; height: 14px; background: var(--c); }
-.msg.user::after, .msg.tool::after { right: -5px; clip-path: path("M0 0 C 1 8, 4 12, 12 14 L 0 14 Z"); }
-.msg.assistant::after { left: -5px; clip-path: path("M12 0 C 11 8, 8 12, 0 14 L 12 14 Z"); }
+.msg.assistant { --c: #e2e2e6; align-self: flex-start; background: var(--c); color: var(--ink); margin-left: 6px; border-bottom-left-radius: 4px; }
+/* the tail: it overlaps the balloon's (small) bottom corner, so the two join without a seam */
+.msg.user::after, .msg.tool::after, .msg.assistant::after { content: ""; position: absolute; bottom: 0; width: 11px; height: 12px; background: var(--c); }
+.msg.user::after, .msg.tool::after { right: -6px; clip-path: path("M 0 0 C 1 6, 4 10, 11 12 L 0 12 Z"); }
+.msg.assistant::after { left: -6px; clip-path: path("M 11 0 C 10 6, 7 10, 0 12 L 11 12 Z"); }
 .msg.system { align-self: center; max-width: 90%; border-radius: 4px; background: #eceff1; border: 1px solid #607d8b; color: #37474f; }
 
 /* the piece the program is at: a glowing outline */
