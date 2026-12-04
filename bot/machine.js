@@ -16,10 +16,14 @@
 import { paramsOf } from "./pieces.js";
 
 const BOUND = -1;       // in a body's schedule: this input is the transcript going into the body
-const FROM_ABOVE = -2;  // in a condition's schedule: this input is the second output of the piece above
+const FROM_ABOVE = -2;  // (while compiling) a slot fed from above
+// in a condition's schedule: the k-th slot fed from above (left to right) is input fromAbove(k); it
+// gets the second output of the k-th piece with one on the body's spine, from the bottom up
+const fromAbove = (k) => -100 - k, isFromAbove = (i) => i != null && i <= -100, fromAboveK = (i) => -100 - i;
+const firstTop = (piece) => piece.inputs.findIndex((d) => !d.side && !d.fromAbove);
 
 // an error at a piece; site is where on it: the name of a slot (or of a C's mouth), "fromAbove" (a slot
-// fed by the piece above), or nothing (the piece)
+// fed by the piece above), "field:NAME" (a parameter's widget), or nothing (the piece)
 export class ProgramError extends Error {
   constructor(message, block, site) { super(message); this.block = block; this.site = site; }
 }
@@ -62,30 +66,40 @@ function compile(root, bind) {
       order.push(node);
     }
   }
-  for (const node of order) node.inputs = node.inputs.map((id) => (id == null ? null : id === FROM_ABOVE ? FROM_ABOVE : index.get(id)));
+  let k = 0;
+  for (const node of order) node.inputs = node.inputs.map((id) => (id == null ? null : id === FROM_ABOVE ? fromAbove(k++) : index.get(id)));
   if (bind) {
-    // up the chain's first inputs to the top: an empty first slot there is the body's input
-    let node = order[order.length - 1];
-    while (node.inputs.length && node.inputs[0] != null) node = order[node.inputs[0]];
-    if (node.inputs.length) node.inputs[0] = BOUND;
+    // up the spine (first inputs on top) to its top: an empty first slot there is the body's input;
+    // on the way, the pieces with second outputs, from the bottom up
+    order.spine = [];
+    let i = order.length - 1;
+    for (;;) {
+      const node = order[i], f = firstTop(node.piece);
+      if (node.piece.secondary) order.spine.push(i);
+      if (f < 0) break;
+      if (node.inputs[f] == null) { node.inputs[f] = BOUND; break; }
+      i = node.inputs[f];
+    }
   }
   return order;
 }
 
 // The first thing missing in a schedule, in running order (bodies and conditions included), as a
-// ProgramError. fromAbove: whether a fromAbove slot gets something (a condition whose repeat's body
-// ends in a piece with a second output).
-function check(order, fromAbove) {
+// ProgramError. available: how many slots fed from above get something (a condition's: as many as
+// there are pieces with second outputs on its repeat's body's spine).
+function check(order, available) {
   for (const node of order) {
-    const i = node.inputs.findIndex((x) => x == null || (x === FROM_ABOVE && !fromAbove));
+    const empty = node.piece.params.find((p) => p.required && node.params[p.name] === "");
+    if (empty) throw new ProgramError(empty.required, node.block, "field:" + empty.name);
+    const i = node.inputs.findIndex((x) => x == null || (isFromAbove(x) && fromAboveK(x) >= available));
     if (i >= 0) {
       const d = node.piece.inputs[i];
       throw new ProgramError(MISSING, node.block, d.fromAbove ? "fromAbove" : d.name);
     }
     if (node.piece.control === "repeat") {
       if (!node.body) throw new ProgramError(MISSING, node.block, node.piece.body.name);
-      check(node.body, false);
-      if (node.until) check(node.until, !!node.body[node.body.length - 1].piece.secondary);
+      check(node.body, 0);
+      if (node.until) check(node.until, node.body.spine.length);
     }
   }
 }
@@ -101,7 +115,7 @@ export class Machine {
     const start = findStart(ws);
     if (!start) throw new ProgramError("there's no START");
     const main = compile(start.getRootBlock(), false);
-    check(main, false);   // what's missing stops the program before it starts (the first, in running order)
+    check(main, 0);   // what's missing stops the program before it starts (the first, in running order)
     this.frames = [frame("main", main)];
   }
   get done() {
@@ -122,7 +136,7 @@ export class Machine {
         const node = f.repeat, result = f.values[last];
         if (node.until && !f.checked) {   // evaluate the stop condition (its pieces are the next steps)
           f.checked = true;
-          this.frames.push(frame("cond", node.until, node, undefined, f.extra[last]));
+          this.frames.push(frame("cond", node.until, node, undefined, node.body.spine.map((i) => f.extra[i])));
           continue;
         }
         if (begin) begin(node.block);   // around again, in a frame that replaces this one
@@ -148,8 +162,9 @@ export class Machine {
     // (check() has found these before the program started; they're here in case)
     const missing = node.inputs.findIndex((i) => i == null);
     if (missing >= 0) throw new ProgramError(MISSING, node.block, node.piece.inputs[missing].name);
-    if (node.inputs.includes(FROM_ABOVE) && f.fromAbove === undefined) throw new ProgramError(MISSING, node.block, "fromAbove");
-    const args = node.inputs.map((i) => (i === BOUND ? f.bound : i === FROM_ABOVE ? f.fromAbove : f.values[i]));
+    const lacking = node.inputs.find((i) => isFromAbove(i) && !(f.fromAbove && fromAboveK(i) < f.fromAbove.length));
+    if (lacking !== undefined) throw new ProgramError(MISSING, node.block, "fromAbove");
+    const args = node.inputs.map((i) => (i === BOUND ? f.bound : isFromAbove(i) ? f.fromAbove[fromAboveK(i)] : f.values[i]));
     if (node.piece.control === "repeat") {   // (its output comes when its condition is true; see above)
       if (!node.body) throw new ProgramError(MISSING, node.block, node.piece.body.name);
       this.frames.push(frame("body", node.body, node, args[0]));

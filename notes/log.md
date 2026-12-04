@@ -174,3 +174,27 @@
 - Pieces that add messages match their messages: system prompt light yellow with a dark label (`dark: true`), user input blue, LLM purple (assistant balloons now purple, white text; system boxes the same yellow). Last message and contains green.
 - Selection and running highlights are drawn in the bubble layer (in front of every piece), as copies of the pieces' outlines, redrawn after renders and changes; Blockly's own selected stroke CSS is gone.
 - Verified (MCP Chrome, mocked fetch): system prompt label rgb(34,34,34), others white; selecting the repeat → one "dfSelected" path in the bubble layer; stepping adds "dfRunning"; feed colors system #fbe68a, user #1f7aec, assistant #8a63d2; the running LLM piece's highlight shows over the piece below it.
+
+## 2026-12-03 — not, and, or
+
+- `not` (input on its right edge), `and` / `or` ("w" shape: two upward gaps with notches on their left walls, label on the bottom bar). Gap right walls straight (Jim's correction).
+- Multiple square slots in a condition pair with the body spine's square-plug pieces, bottom up; the repeat widens itself and stretches those pieces so plugs sit over slots, with stems for the ones further up. Machine: numbered fromAbove slots, `order.spine` for bodies.
+- Bug on the way: stretched pieces didn't re-render (Blockly drops queueRender during a render pass) → deferred with requestAnimationFrame.
+- Verified (MCP Chrome, mocked fetch): Jim's diagram (two "last message" pieces, or(contains yes, contains no)): plugs over slots (190/190, 372/372; widths 200 and 382), one stem; the loop ended on "Hmm, yes!" ("Perhaps not." doesn't match "no" as a whole word) and went on to the piece below; with one "last message" the second slot gets "missing input!" (and the removed piece returns to its own width); until not(contains "yes") ran through two "yes" replies and stopped at "Nay.".
+
+## 2026-12-03 — snug gaps, white operators
+
+- and/or gaps are exactly as wide as what's in them (checked: gap 1 ends at its contains' right edge; or = prongs 52 + 141 + 141); not/and/or are white with dark labels (`dfDark` is now applied to "w" pieces too).
+
+## 2026-12-03 — light grey operators; stems without a seam
+
+- not/and/or are light grey (#dcdcdc). A stem is now a fill plus an outline of only its sides and end, so it continues its square plug with no line across where it starts (checked at ×2.5).
+
+## 2026-12-03 — "contains what?"; contains color
+
+- Params can be `required: message`: an empty one is an up-front error with that message, the balloon pointing at the widget (site "field:NAME"). contains' text: "contains what?". Verified: ▶ stops at once, balloon at the empty box, contains selected.
+- contains is #a3146a (Jim's suggestion; white text contrast ≈ 7:1, distinct from the orange repeat, green last message, and grey operators).
+
+## 2026-12-03 — last message very light blue
+
+- contains back to green; last message very light blue (#d4e9fb) with a dark label (Jim tried pink first). Drop-down arrows on light pieces are now dark (#555): Blockly fills them with the piece's color, invisible on a light piece.

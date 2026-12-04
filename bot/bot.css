@@ -120,8 +120,11 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .dataflow-renderer .blocklyText { fill: #fff; font-size: 11pt; }
 /* a light piece's own labels are dark (not those of the pieces stacked on it, which are inside it in the SVG) */
 .dataflow-renderer .dfDark > .blocklyLabelField > .blocklyText, .dataflow-renderer .dfDark > .dfDecor > text { fill: #222; }
+/* (a drop-down's arrow is drawn in the piece's color, which on a light piece doesn't show) */
+.dataflow-renderer .dfDark > .blocklyDropdownField tspan { fill: #555 !important; }
 .dataflow-renderer .blocklyEditableText > text, .dataflow-renderer .blocklyEditableField > text { fill: #333; }
 .dfStart { fill: rgba(255, 255, 255, 0.9); font: bold 9px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 2px; }
+.dfStem { stroke: #8c8c8c; stroke-width: 1px; }
 .dfLabel { fill: rgba(255, 255, 255, 0.85); font: 10px "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .dataflow-renderer .blocklyFieldRect { fill: #fff !important; fill-opacity: 1 !important; stroke: rgba(0, 0, 0, 0.15); }
 /* checkboxes: a lighter shade of the piece's color, with a big, dark × */

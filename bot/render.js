@@ -28,9 +28,13 @@
 // A "c" piece (repeat) wraps a body: a chain of pieces in its mouth. A plug points down from the
 // mouth's top, into the body's first slot (the transcript each time around), and the body's last
 // piece plugs into the slot in the mouth's bottom. The mouth grows to fit the body. On the right of
-// the bottom bar is the "until" notch, for a stop condition: a Boolean piece, which hangs to the right
-// of the bar. If that piece takes a Message from above (a square slot), the C is made just wide enough
-// that its slot meets the square plug of the body's last piece. With a condition, the C has an output.
+// the bottom bar is the "until" notch, for a stop condition: Boolean pieces, which hang to the right
+// of the bar. Booleans go right to left: "not" takes its input on its right edge, and "and" / "or"
+// ("w" pieces) on the left walls of their two gaps, which open upward. A condition's square (Message)
+// slots, left to right, get the messages of the pieces with square plugs on the body's spine (its
+// last piece, the one above it, …), from the bottom up: the C is made wide enough, and those pieces
+// are stretched, so that each plug is right above its slot, with a stem down past the pieces below
+// it when it isn't the last one. With a condition, the C has an output.
 
 const B = window.Blockly;
 const INPUT_VALUE = (B.inputs && B.inputs.inputTypes ? B.inputs.inputTypes : B.inputTypes).VALUE;
@@ -56,6 +60,9 @@ const G = {
   FOOT: 36,      // the C's bottom bar
   TD: 15, TH: 20, // a Boolean's triangle (and the "until" notch): depth, height
   CMINW: 156,    // a C's width (at least): room for the stop condition's label and notch
+  WLP: 20, WMP: 20, WRP: 12,  // a "w" piece's prongs: left, middle, right
+  WGAP: 44,      // an empty gap's width
+  BOOLH: 36,     // a Boolean piece's height, at least (its triangle, with corners)
 };
 G.ARMW = 2 * G.NX + G.NW;
 
@@ -86,10 +93,34 @@ B.blockRendering.register("dataflow", DataflowRenderer);
 // what's stacked above a piece (feeding it), measured up from its top edge
 const extentAbove = (block) => block.dfExtentAbove || 0;
 
+// the piece's first input on top (the one its spine goes up through)
+const firstTop = (piece) => piece.inputs.find((d) => !d.side && !d.fromAbove);
+
+// How wide a piece with a second (square) plug has to be: a repeat whose body's spine it's on may
+// stretch it, so that its plug is right above the square slot in the repeat's condition.
+function stretchOf(block) {
+  let c = block, p = block.getParent();
+  while (p && p.piece && !p.piece.body) {
+    const first = firstTop(p.piece);
+    if (!first || p.getInputTargetBlock(first.name) !== c) return 0;
+    c = p;
+    p = p.getParent();
+  }
+  if (p && p.piece && p.piece.body && p.getInputTargetBlock(p.piece.body.name) === c && p.dfStretch) return p.dfStretch.get(block.id) || 0;
+  return 0;
+}
+
+// a Boolean piece and everything plugged into it (to its right): its size, and where its square slots are
+const boolSize = (b) => (b ? { w: b.dfBoolW || b.width, h: b.dfBoolH || b.height, xs: b.dfFromAboveXs || [] } : null);
+
 function layout(block, piece) {
+  if (piece.shape === "w") return layoutW(block, piece);
   const bodyName = piece.body && piece.body.name, stopName = piece.stop && piece.stop.name;
   const defs = Object.fromEntries(piece.inputs.map((p) => [p.name, p]));
-  const inputs = block.inputList.filter((i) => i.type === INPUT_VALUE && i.name !== bodyName && i.name !== stopName);
+  const side = (i) => defs[i.name] && defs[i.name].side;
+  const inputs = block.inputList.filter((i) => i.type === INPUT_VALUE && i.name !== bodyName && i.name !== stopName && !side(i));
+  const rightInput = block.inputList.find((i) => i.type === INPUT_VALUE && side(i) === "right") || null;
+  const boolOut = piece.output && piece.output.side === "left";
   const bodyInput = bodyName ? block.getInput(bodyName) : null;
   const stopInput = stopName ? block.getInput(stopName) : null;
   const fromAbove = piece.inputs.find((p) => p.fromAbove);   // a slot fed by the piece above (no plug goes in it)
@@ -111,8 +142,10 @@ function layout(block, piece) {
   const contentW = rows.reduce((m, r) => Math.max(m, r.w), 0);
   const contentH = rows.reduce((s, r) => s + r.h, 0) + Math.max(0, rows.length - 1) * G.ROWGAP;
   const n = inputs.length;
-  let W = Math.max(G.MINW, piece.minWidth || 0, contentW + 2 * G.PADX, n * G.ARMW);
+  let W = Math.max(boolOut ? 0 : G.MINW, piece.minWidth || 0, contentW + 2 * G.PADX + (rightInput ? G.TD + 4 : 0), n * G.ARMW);
   if (oval) W = Math.max(W, contentW + 2 * G.PADX + 2 * G.ARC);
+  block.dfNaturalW = W;
+  if (piece.secondary) W = Math.max(W, stretchOf(block));
 
   // the staircase: slot i's height, measured from the top of the piece
   const clearance = inputs.map((inp) => {
@@ -125,7 +158,8 @@ function layout(block, piece) {
   const slots = inputs.map((inp, i) => ({ inp, x: i * G.ARMW, y: rel[i] + bodyTop, label: labels[i], type: defs[inp.name] ? defs[inp.name].type : "Transcript" }));
   if (fromAbove && !n) slots.push({ inp: null, x: G.SQX - G.NX, y: 0, label: "", type: fromAbove.type });
   const top = oval ? G.ARC : 0;
-  const bodyH = top + 2 * G.PADY + contentH + topLabelRow + bottomLabelRow;
+  let bodyH = top + 2 * G.PADY + contentH + topLabelRow + bottomLabelRow;
+  if (boolOut) bodyH = Math.max(bodyH, G.BOOLH);
   let H = bodyTop + bodyH;
   // a C: the mouth (as tall as the body in it), then the bottom bar (as tall as a stop condition)
   let mouth = null, stopped = !stopName;
@@ -133,13 +167,48 @@ function layout(block, piece) {
     const inner = bodyInput.connection && bodyInput.connection.targetBlock();
     const cond = stopInput && stopInput.connection && stopInput.connection.targetBlock();
     const mtop = H, h = inner ? inner.height + extentAbove(inner) : G.MOUTH;
-    mouth = { input: bodyInput, stop: stopInput, top: mtop, bottom: mtop + h };
-    H = mouth.bottom + Math.max(G.FOOT, cond ? cond.height : 0);
+    mouth = { input: bodyInput, stop: stopInput, top: mtop, bottom: mtop + h, stems: [] };
+    const cs = boolSize(cond);
+    H = mouth.bottom + Math.max(G.FOOT, cs ? cs.h : 0);
     W = Math.max(W, G.CMINW);
-    // line the condition's square slot up with the body's square plug
-    const takesMessage = cond && cond.piece && cond.piece.inputs.some((p) => p.fromAbove);
-    if (takesMessage && inner && inner.dfSecondaryX != null) W = Math.max(W, G.CARM + inner.dfSecondaryX - G.SQX);
     stopped = !!cond;
+    // the pieces with square plugs on the body's spine, from the bottom up, each with how far down it
+    // ends and how wide the pieces below it are
+    const spine = [];
+    let b = inner, bottomY = mouth.bottom, below = 0;
+    while (b && b.piece) {
+      if (b.piece.secondary) spine.push({ b, bottomY, below });
+      below = Math.max(below, b.dfNaturalW || b.width);
+      bottomY -= b.height;
+      const first = firstTop(b.piece);
+      b = first ? b.getInputTargetBlock(first.name) : null;
+    }
+    // the C wide enough that each square slot of the condition is right of its piece's natural plug
+    // (and a stem clears the pieces below its piece); then each piece stretched to put its plug there
+    const xs = cs ? cs.xs : [], pairs = Math.min(xs.length, spine.length);
+    for (let k = 0; k < pairs; k++) {
+      const sp = spine[k];
+      W = Math.max(W, G.CARM + sp.b.dfNaturalW - G.SQIN - G.SQW - xs[k]);
+      if (sp.bottomY < mouth.bottom) W = Math.max(W, G.CARM + sp.below + 6 - xs[k]);
+    }
+    const stretch = new Map();
+    for (let k = 0; k < pairs; k++) {
+      const sp = spine[k], plugX = W + xs[k];
+      stretch.set(sp.b.id, plugX - G.CARM + G.SQIN + G.SQW);
+      if (sp.bottomY < mouth.bottom) mouth.stems.push({ x: plugX, y1: sp.bottomY, y2: mouth.bottom + G.SQH, color: sp.b.piece.color });
+    }
+    const old = block.dfStretch;
+    block.dfStretch = stretch;
+    // (the stretched pieces are drawn again, after this rendering pass: Blockly ignores requests made
+    // during one; this piece then is drawn again too, and comes out the same)
+    for (const [id, w] of stretch) {
+      const sb = block.workspace.getBlockById(id);
+      if (sb && Math.abs(sb.width - w) > 0.5 && (!old || old.get(id) !== w)) requestAnimationFrame(() => { if (!sb.isDisposed()) sb.queueRender(); });
+    }
+    if (old) for (const id of old.keys()) {   // pieces no longer stretched go back to their own width
+      const sb = !stretch.has(id) && block.workspace.getBlockById(id);
+      if (sb) requestAnimationFrame(() => { if (!sb.isDisposed()) sb.queueRender(); });
+    }
   }
   const fed = n && inputs[0].connection && inputs[0].connection.targetBlock();
   block.dfExtentAbove = n ? (fed ? fed.height + extentAbove(fed) : 0) : 0;
@@ -147,10 +216,76 @@ function layout(block, piece) {
   block.dfSecondaryX = second ? second.x : null;
   const outType = piece.output && piece.output.type;
   const out = piece.output ? (piece.output.side === "left" ? "left" : stopped ? "bottom" : null) : null;
-  return { W, H, bodyTop, top, rows, slots, oval, topLabelRow, outLabel, contentW, mouth, second, out, outType };
+  if (boolOut) {   // this piece and what's plugged into its right
+    const rs = boolSize(rightInput && rightInput.connection && rightInput.connection.targetBlock());
+    block.dfBoolW = W + (rs ? rs.w : 0);
+    block.dfBoolH = Math.max(H, rs ? rs.h : 0);
+    block.dfFromAboveXs = [...(fromAbove ? [G.SQX] : []), ...(rs ? rs.xs.map((x) => x + W) : [])];
+  }
+  return { W, H, bodyTop, top, rows, slots, oval, topLabelRow, outLabel, contentW, mouth, second, out, outType, rightInput };
+}
+
+// A "w" piece (and, or): two gaps opening upward, each taking a Boolean on its left wall (its right
+// wall is straight), with the label on the bottom bar.
+function layoutW(block, piece) {
+  const gaps = piece.inputs.filter((d) => d.side === "gap").map((d) => block.getInput(d.name));
+  const sizes = gaps.map((g) => boolSize(g && g.connection && g.connection.targetBlock()));
+  const row = block.inputList.filter((i) => i.type !== INPUT_VALUE).flatMap((i) => i.fieldRow).filter((f) => f.isVisible()).map((f) => ({ f, size: f.getSize() }));
+  const labelW = row.reduce((s, x) => s + x.size.width, 0) + Math.max(0, row.length - 1) * 6;
+  const labelH = row.reduce((m, x) => Math.max(m, x.size.height), 0);
+  const gapW = sizes.map((s) => (s ? s.w : G.WGAP));   // (what's in a gap fits it snugly)
+  const GH = Math.max(G.BOOLH, ...sizes.map((s) => (s ? s.h : 0)));
+  const gapX = [G.WLP, G.WLP + gapW[0] + G.WMP];
+  const W = Math.max(gapX[1] + gapW[1] + G.WRP, labelW + 2 * G.PADX);
+  const H = GH + labelH + 2 * G.PADY;
+  block.dfBoolW = W;
+  block.dfBoolH = H;
+  block.dfFromAboveXs = sizes.flatMap((s, i) => (s ? s.xs.map((x) => x + gapX[i]) : []));
+  block.dfExtentAbove = 0;
+  block.dfNaturalW = W;
+  block.dfSecondaryX = null;
+  return { w: true, W, H, GH, gaps, gapX, gapW, rows: [{ fields: row, w: labelW, h: labelH }], out: "left", outType: piece.output.type, slots: [] };
+}
+
+function drawW(block, piece, L) {
+  const { R, TD, TH } = G;
+  const { W, H, GH, gaps, gapX, gapW } = L;
+  let d = `M 0,${R} a ${R},${R} 0 0 1 ${R},${-R}`;
+  for (let i = 0; i < 2; i++) {
+    const x0 = gapX[i], x1 = gapX[i] + gapW[i];
+    d += ` H ${x0} V ${R} l ${-TD},${TH / 2} l ${TD},${TH / 2} V ${GH}`;   // the gap's left wall, with its notch
+    d += ` H ${x1} V 0`;   // its right wall
+  }
+  d += ` H ${W - R} a ${R},${R} 0 0 1 ${R},${R} V ${H - R} a ${R},${R} 0 0 1 ${-R},${R} H ${R} a ${R},${R} 0 0 1 ${-R},${-R}`;
+  d += ` V ${R + TH} l ${-TD},${-TH / 2} l ${TD},${-TH / 2} Z`;   // the output, pointing left
+  block.pathObject.setPath(d);
+  block.getSvgRoot().classList.toggle("dfDark", !!piece.dark);
+  const row = L.rows[0];
+  let x = (W - row.w) / 2;
+  for (const { f, size } of row.fields) {
+    const g = f.getSvgRoot();
+    if (g) {
+      g.setAttribute("transform", `translate(${x},${GH + G.PADY + (row.h - size.height) / 2})`);
+      g.style.display = block.isInsertionMarker() ? "none" : "";
+    }
+    x += size.width + 6;
+  }
+  if (block.dfDecor) { block.dfDecor.remove(); block.dfDecor = null; }
+  gaps.forEach((g, i) => { if (g && g.connection) g.connection.setOffsetInBlock(gapX[i], R); });
+  if (block.outputConnection) block.outputConnection.setOffsetInBlock(0, R);
+  for (const c of [block.outputConnection, ...gaps.map((g) => g && g.connection)]) {
+    if (!c) continue;
+    const o = c.getOffsetInBlock();
+    if (c.isHighlighted && c.isHighlighted()) block.pathObject.addConnectionHighlight(c, HIGHLIGHT, new B.utils.Coordinate(o.x, o.y), false);
+    else block.pathObject.removeConnectionHighlight(c);
+  }
+  block.height = H;
+  block.width = W;
+  block.childlessWidth = W;
 }
 
 function draw(block, piece, L) {
+  if (L.w) return drawW(block, piece, L);
   const { NX, R, TD, TH } = G;
   const { W, H, bodyTop, slots, oval, mouth, second, out, outType } = L;
   // the bottom edge, right to left, to x: the second plug (if any), then the output's (if it's here)
@@ -170,6 +305,7 @@ function draw(block, piece, L) {
     });
     d += ` H ${W - R} a ${R},${R} 0 0 1 ${R},${R}`;
     // (with no inputs, the top edge is drawn by the line above)
+    if (L.rightInput) d += ` l ${-TD},${TH / 2} l ${TD},${TH / 2}`;   // a Boolean input's notch, on the right edge
     if (mouth) {
       const r = 4, A = G.CARM, t = piece.body.type;
       d += ` V ${mouth.top - R} a ${R},${R} 0 0 1 ${-R},${R}`;                                   // into the mouth
@@ -203,11 +339,12 @@ function draw(block, piece, L) {
   for (const s of slots) if (s.inp && s.inp.connection) s.inp.connection.setOffsetInBlock(s.x + NX, s.y);
   if (mouth && mouth.input.connection) mouth.input.connection.setOffsetInBlock(G.CARM + NX, mouth.bottom);
   if (mouth && mouth.stop && mouth.stop.connection) mouth.stop.connection.setOffsetInBlock(W, mouth.bottom + R);
+  if (L.rightInput && L.rightInput.connection) L.rightInput.connection.setOffsetInBlock(W, R);
   if (block.outputConnection) {
     if (out === "left") block.outputConnection.setOffsetInBlock(0, R);
     else block.outputConnection.setOffsetInBlock(NX, H);
   }
-  const conns = [block.outputConnection, ...slots.map((s) => s.inp && s.inp.connection), mouth && mouth.input.connection, mouth && mouth.stop && mouth.stop.connection];
+  const conns = [block.outputConnection, ...slots.map((s) => s.inp && s.inp.connection), mouth && mouth.input.connection, mouth && mouth.stop && mouth.stop.connection, L.rightInput && L.rightInput.connection];
   for (const c of conns) {
     if (!c) continue;
     const o = c.getOffsetInBlock();
@@ -236,6 +373,13 @@ function drawDecorations(block, piece, L) {
   const label = (text, x, y) => { const t = svg("text", { class: "dfLabel", x, y }, g); t.textContent = text; };
   for (const s of L.slots) if (s.label) label(s.label, s.x + G.NX, s.y + G.NH + G.LABEL + 2);
   if (L.outLabel) label(L.outLabel, G.NX + G.NW + 6, L.H - 5);
+  if (L.mouth) {   // stems: square plugs reaching down past the pieces below them, to their slots
+    // (filled, with an outline on its sides and end only: it continues the plug, with no line across)
+    for (const st of L.mouth.stems) {
+      svg("rect", { x: st.x, y: st.y1 - 1, width: G.SQW, height: st.y2 - st.y1 + 1, fill: st.color }, g);
+      svg("path", { class: "dfStem", fill: "none", d: `M ${st.x},${st.y1} V ${st.y2} H ${st.x + G.SQW} V ${st.y1}` }, g);
+    }
+  }
   if (L.mouth && piece.stop) {   // just left of its notch, styled like the piece's label
     const t = svg("text", { class: "blocklyText", x: L.W - G.TD - 6, y: L.mouth.bottom + G.R + G.TH / 2, "text-anchor": "end", "dominant-baseline": "central" }, g);
     t.textContent = piece.stop.label;

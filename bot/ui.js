@@ -502,6 +502,10 @@ export function start(opts) {
     const xy = block.getRelativeToSurfaceXY(), G = GEOMETRY;
     let x = xy.x + block.width, y = xy.y + 12;   // (the piece: its top right)
     if (site === "fromAbove") { x = xy.x + G.SQX + G.SQW / 2; y = xy.y + G.SQH / 2; }
+    else if (site && site.startsWith("field:") && block.getField(site.slice(6))) {   // (the widget: its top middle)
+      const f = block.getField(site.slice(6)), g = f.getSvgRoot(), m = /translate\(([-\d.]+),\s*([-\d.]+)\)/.exec(g.getAttribute("transform") || "");
+      x = xy.x + (m ? +m[1] : 0) + f.getSize().width / 2; y = xy.y + (m ? +m[2] : 0) + 2;
+    }
     else if (site && block.getInput(site) && block.getInput(site).connection) {
       const o = block.getInput(site).connection.getOffsetInBlock();
       x = xy.x + o.x + G.NW / 2; y = xy.y + o.y + G.NH / 2;

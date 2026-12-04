@@ -6,12 +6,16 @@
 // these definitions, the machine (machine.js) runs them, and nothing else knows what they do.
 //
 //   label    the piece's name, drawn in its body
-//   shape    "rect", "oval" (no inputs), or "c" (with a body)
+//   shape    "rect", "oval" (no inputs), "c" (with a body), or "w" (two gaps for Boolean inputs, its
+//            label on its bottom bar between them)
 //   color    its fill (dark: true if it's light, so that its label is dark)
-//   inputs   [{ name, type, label?, fromAbove? }]: the slots on top, left to right. A label is only
-//            for when there's more than one (a lone input's meaning is obvious). A fromAbove slot has
-//            no plug in it: it gets the second output of the piece just above it (a stop condition
-//            in a repeat's "until" reads the message of the last piece in the repeat's mouth).
+//   inputs   [{ name, type, label?, fromAbove?, side? }]: the slots on top, left to right. A label is
+//            only for when there's more than one (a lone input's meaning is obvious). A fromAbove slot
+//            has no plug in it: it gets a second output from above (in a repeat's "until" condition,
+//            the square slots, left to right, get the messages of the pieces with square plugs at the
+//            bottom of the repeat's body, from the bottom up; the repeat lines them up). Boolean
+//            inputs come from the side: side "right" (a notch on the piece's right edge) or "gap" (a
+//            notch on the left wall of one of a "w" piece's gaps).
 //   output   { type, label?, side? }: the plug on the bottom (none: the piece is where a program
 //            ends). side: "left" for a Boolean, a triangle pointing left (into an "until" notch).
 //   secondary { name, type, of(output, params) }: a second output, as a plug on the far right of the
@@ -26,6 +30,7 @@
 //            bottom, left-aligned; a label goes before its widget and a suffix after it; inline puts
 //            it on the same row as the one before (for the first one: right of the piece's label). Kinds (see WIDGETS): "textbox"; "dropdown" with
 //            options: [[shown, value], …]; "number" with value, min, max, precision; "checkbox".
+//            required: a message; left empty, the program stops before it starts, with that error.
 //            A textbox grows with its text and wraps it past maxWidth (default TEXTBOX_MAX_W;
 //            Infinity: never); with fitBelow, it's at least wide enough that its row is as wide as
 //            the rows of controls below it.
@@ -51,7 +56,9 @@ export const COLORS = {
   system: "#fbe68a",    // add system prompt: light, so its label is dark (dark: true)
   user: "#1f7aec",      // add user input
   llm: "#8a63d2",       // add LLM completion
-  text: "#4fa84f",      // transcript and text manipulation (last message, contains)
+  message: "#d4e9fb",   // taking a message out of a transcript (last message): very light blue, so its label is dark
+  text: "#4fa84f",      // tests on text (contains)
+  logic: "#dcdcdc",     // Boolean operators (not, and, or): light grey, with dark labels (dark: true)
   outline: "#8c8c8c",   // every piece's outline, so that connected pieces don't blend together
 };
 
@@ -84,11 +91,10 @@ export const PIECES = {
   },
   // the same transcript, and (on the far right) its last message from a persona (or any)
   last_message: {
-    label: "last message", shape: "rect", color: COLORS.text,
+    label: "last message", shape: "rect", color: COLORS.message, dark: true,
     inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" },
     params: [{ name: "PERSONA", kind: "dropdown", inline: true, options: [["any", "any"], ...PERSONAS.map((p) => [p, p])] }],
     secondary: { name: "MSG", type: "Message", of: (t, { PERSONA }) => [...t].reverse().find((m) => PERSONA === "any" || m.persona === PERSONA) || null },
-    minWidth: 184,   // (so that its square plug is right of a repeat's "until" label and notch: see render.js)
     run: ([transcript]) => transcript,
   },
   // whether a message contains the text (no message: false)
@@ -96,11 +102,30 @@ export const PIECES = {
     label: "contains", shape: "rect", color: COLORS.text,
     inputs: [{ name: "MSG", type: "Message", fromAbove: true }], output: { type: "Boolean", side: "left" },
     params: [
-      { name: "TEXT", kind: "textbox", inline: true, fitBelow: true },
+      { name: "TEXT", kind: "textbox", inline: true, fitBelow: true, required: "contains what?" },
       { name: "WORD", kind: "checkbox", suffix: "whole word" },
       { name: "CASE", kind: "checkbox", suffix: "case-sensitive" },
     ],
     run: ([message], { TEXT, WORD, CASE }) => !!message && !!findFirst({ str: TEXT, word: WORD === "TRUE", cs: CASE === "TRUE" }, message.text),
+  },
+  // Boolean operators: Booleans go right to left, into a notch on the right of "not", or into the left
+  // walls of the gaps of "and" and "or"
+  not: {
+    label: "not", shape: "rect", color: COLORS.logic, dark: true,
+    inputs: [{ name: "IN", type: "Boolean", side: "right" }], output: { type: "Boolean", side: "left" }, params: [],
+    run: ([b]) => !b,
+  },
+  and: {
+    label: "and", shape: "w", color: COLORS.logic, dark: true,
+    inputs: [{ name: "A", type: "Boolean", side: "gap" }, { name: "B", type: "Boolean", side: "gap" }],
+    output: { type: "Boolean", side: "left" }, params: [],
+    run: ([a, b]) => a && b,
+  },
+  or: {
+    label: "or", shape: "w", color: COLORS.logic, dark: true,
+    inputs: [{ name: "A", type: "Boolean", side: "gap" }, { name: "B", type: "Boolean", side: "gap" }],
+    output: { type: "Boolean", side: "left" }, params: [],
+    run: ([a, b]) => a || b,
   },
   add_llm_completion: {
     label: "add LLM completion", shape: "rect", color: COLORS.llm,
