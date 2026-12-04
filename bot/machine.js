@@ -132,8 +132,9 @@ function check(order, available) {
 // kind: "main" (the program), "body" (a time around a repeat), "cond" (its stop condition), or
 // "tool" (a tool that "add tool result" calls); owner: the repeat's or "add tool result"'s node;
 // bound: what the body's (or tool's) first slot gets; more: fromAbove (the Messages for a condition),
-// hook (the hook's value, for a condition), entry (the transcript going into a repeat), transcript
-// (going into "add tool result")
+// hook (the hook's value, for a condition), entry (the transcript going into a repeat), count (which
+// time around a repeat this is, from 1, for a body and its condition), transcript (going into "add
+// tool result")
 const frame = (kind, order, owner, bound, more) =>
   ({ kind, order, owner, bound, ...more, values: new Array(order.length), extra: new Array(order.length), next: 0 });
 
@@ -166,7 +167,7 @@ export class Machine {
         if (node.until && !f.checked) {   // evaluate the stop condition (its pieces are the next steps)
           f.checked = true;
           this.frames.push(frame("cond", node.until, node, undefined,
-            { fromAbove: node.body.spine.map((i) => f.extra[i]), hook: f.extra[last] }));
+            { fromAbove: node.body.spine.map((i) => f.extra[i]), hook: f.extra[last], count: f.count }));
           continue;
         }
         if (begin) begin(node.block);
@@ -198,8 +199,12 @@ export class Machine {
     const args = node.inputs.map((i) => (i === BOUND ? f.bound : i === HOOK ? f.hook : isFromAbove(i) ? f.fromAbove[fromAboveK(i)] : f.values[i]));
     if (node.piece.control === "repeat") {   // (its output comes when its condition is true; see above)
       if (!node.body) throw new ProgramError(MISSING, node.block, node.piece.body.name);
-      this.frames.push(frame("body", node.body, node, args[0], { entry: args[0] }));
+      this.frames.push(frame("body", node.body, node, args[0], { entry: args[0], count: 1 }));
       return { block: node.block, value: args[0], type: node.piece.body.type };
+    }
+    if (node.piece.control === "count") {   // (in a condition: how many times its repeat has gone around)
+      if (f.kind !== "cond") throw new ProgramError("only works in a repeat's \"until\"", node.block);
+      return this.finish(f, node, f.count >= node.params.N, undefined);
     }
     if (node.piece.control === "tools") {
       const t = args[0], m = t[t.length - 1], call = toolCall(m ? m.text : "");
@@ -230,7 +235,7 @@ export class Machine {
   endBody(done) {
     const bf = this.frames[this.frames.length - 1], node = bf.owner, result = bf.values[bf.order.length - 1];
     if (!done) {
-      this.frames[this.frames.length - 1] = frame("body", node.body, node, result, { entry: bf.entry });
+      this.frames[this.frames.length - 1] = frame("body", node.body, node, result, { entry: bf.entry, count: bf.count + 1 });
       return { block: node.block, value: result, type: node.piece.body.type };
     }
     this.frames.pop();

@@ -129,6 +129,10 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .dataflow-renderer .blocklyEditableText > text, .dataflow-renderer .blocklyEditableField > text { fill: #333; }
 .dfStart { fill: rgba(255, 255, 255, 0.9); font: 900 17px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 2px; }
 .dfStem { stroke: #8c8c8c; stroke-width: 1px; }
+/* a counter's arrows (pieces.js Counter) */
+.dfArrow { cursor: pointer; }
+.dfArrow path { fill: #777; }
+.dfArrow:hover path { fill: #222; }
 .dfLabel { fill: rgba(255, 255, 255, 0.85); font: 10px "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .dataflow-renderer .blocklyFieldRect { fill: #fff !important; fill-opacity: 1 !important; stroke: rgba(0, 0, 0, 0.15); }
 /* checkboxes: a lighter shade of the piece's color, with a big, dark × */

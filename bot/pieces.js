@@ -36,8 +36,10 @@
 //            bottom bar. Until it's filled, the C repeats forever and has no output.
 //   params   [{ name, kind, label?, suffix?, inline?, ... }]: constants set in the body, top to
 //            bottom, left-aligned; a label goes before its widget and a suffix after it; inline puts
-//            it on the same row as the one before (for the first one: right of the piece's label). Kinds (see WIDGETS): "textbox"; "dropdown" with
-//            options: [[shown, value], …]; "number" with value, min, max, precision; "checkbox".
+//            it on the same row as the one before (for the first one: right of the piece's label, or
+//            first, if the piece has no label). Kinds (see WIDGETS): "textbox"; "dropdown" with
+//            options: [[shown, value], …]; "number" with value, min, max, precision; "counter" (a whole
+//            number with up and down arrows) with value, min, max; "checkbox".
 //            foot: on a C's bottom bar, right-aligned under its "until".
 //            required: a message; left empty, the program stops before it starts, with that error.
 //            A textbox grows with its text and wraps it past maxWidth (default TEXTBOX_MAX_W;
@@ -103,6 +105,15 @@ export const PIECES = {
     body: { name: "BODY", type: "Transcript" },
     stop: { name: "UNTIL", type: "Boolean", label: "until" },
     control: "repeat",
+  },
+  // A Boolean that isn't a pure function: in a repeat's "until" condition, it's false until the repeat
+  // has gone around N times, and then true. Alone in the notch, the repeat goes around exactly N
+  // times; with "or", at most N; with "and", at least N. The machine counts (machine.js).
+  times: {
+    label: "", shape: "rect", color: COLORS.control,
+    inputs: [], output: { type: "Boolean", side: "left" },
+    params: [{ name: "N", kind: "counter", inline: true, suffix: "times", value: 1, min: 1, max: 1000000 }],
+    control: "count",
   },
   // the same transcript, and (on the far right) its last message from a role (or any)
   last_message: {
@@ -229,6 +240,8 @@ function completionsSinceUser(transcript) {
 // The widgets for constant parameters.
 let TextBox = null;   // (made in definePieces, once the multiline field is loaded)
 let CheckBox = null;
+let Counter = null;
+const ARROWS = 13;    // a counter's arrows: their column's width
 const CHECKBOX = 18;  // a checkbox's size: big enough for an easy-to-see ×
 const WIDGETS = {
   textbox: (p) => {
@@ -240,10 +253,11 @@ const WIDGETS = {
   },
   dropdown: (p) => new B.FieldDropdown(p.options),
   number: (p) => new B.FieldNumber(p.value, p.min, p.max, p.precision),
+  counter: (p) => new Counter(p.value, p.min, p.max, 1),
   checkbox: (p) => new CheckBox(p.value ? "TRUE" : "FALSE", undefined, { checkCharacter: "\u00d7" }),
 };
 const TEXTBOX_MIN_W = 140;   // so that an empty one is still a box to click in
-const TEXTBOX_MAX_W = 320;   // wider than this, its text wraps (at spaces, or anywhere in a long word)
+const TEXTBOX_MAX_W = 480;   // wider than this, its text wraps (at spaces, or anywhere in a long word)
 
 // Dragging won't connect a piece below a C whose "until" is empty (it would never get anything).
 // Only drags are checked, so loading and undo connect whatever was connected.
@@ -296,6 +310,37 @@ export function definePieces() {
       }
     }
   };
+  // a whole number, with arrows on its right that count it up and down (clicking the number edits it)
+  Counter = class extends B.FieldNumber {
+    initView() {
+      super.initView();
+      const svg = (tag, attrs, parent) => B.utils.dom.createSvgElement(tag, attrs, parent);
+      this.arrows_ = svg("g", { class: "dfArrows" }, this.fieldGroup_);
+      this.arrowParts_ = [+1, -1].map((dir) => {
+        const g = svg("g", { class: "dfArrow" }, this.arrows_);
+        const hit = svg("rect", { fill: "transparent" }, g), tip = svg("path", {}, g);
+        g.addEventListener("pointerdown", (e) => {
+          const block = this.getSourceBlock();
+          if (!block || block.isInFlyout || !this.isCurrentlyEditable()) return;   // (in the toolbox: a drag)
+          e.stopPropagation();
+          e.preventDefault();
+          this.setValue(Number(this.getValue()) + dir);
+        });
+        return { dir, hit, tip };
+      });
+    }
+    updateSize_(margin) {
+      super.updateSize_(margin);
+      const x = this.size_.width, h = this.size_.height;
+      this.size_.width = x + ARROWS;
+      if (this.borderRect_) this.borderRect_.setAttribute("width", String(this.size_.width));
+      for (const { dir, hit, tip } of this.arrowParts_ || []) {
+        const y = dir > 0 ? 0 : h / 2, cx = x + ARROWS / 2 - 2, cy = y + h / 4 + (dir > 0 ? 1 : -1);
+        hit.setAttribute("x", x - 2); hit.setAttribute("y", y); hit.setAttribute("width", ARROWS); hit.setAttribute("height", h / 2);
+        tip.setAttribute("d", `M ${cx - 4},${cy + 2 * dir} L ${cx + 4},${cy + 2 * dir} L ${cx},${cy - 2.5 * dir} Z`);
+      }
+    }
+  };
   // the textbox: grows with its text, up to TEXTBOX_MAX_W, and then wraps it
   const measure = document.createElement("canvas").getContext("2d");
   TextBox = class extends B.FieldMultilineInput {
@@ -343,7 +388,8 @@ export function definePieces() {
       isStart_: false,
       init() {
         for (const inp of piece.inputs) if (!inp.fromAbove) this.appendValueInput(inp.name).setCheck(inp.type);
-        let row = this.appendDummyInput("LABEL").appendField(piece.label);   // (an inline first param goes right of the label)
+        let row = this.appendDummyInput("LABEL");   // (an inline first param goes right of the label)
+        if (piece.label) row.appendField(piece.label);
         if (piece.body) { this.appendValueInput(piece.body.name).setCheck(piece.body.type); row = null; }
         for (const p of piece.params) {
           if (!p.inline || !row) row = this.appendDummyInput("P_" + p.name);
@@ -444,7 +490,7 @@ export const paramsOf = (block) => Object.fromEntries(block.piece.params.map((p)
 export const CATEGORIES = {
   AI: ["add_system_prompt", "add_user_input", "add_llm_completion", "add_tool_result"],   // (every program has its one "new transcript": START)
   Tools: Object.keys(TOOLS).map((name) => "tool_" + name),   // (only the tools)
-  Util: ["repeat", "last_message", "contains", "not", "and", "or"],
+  Util: ["repeat", "times", "last_message", "contains", "not", "and", "or"],
 };
 export const toolbox = (category) => ({ kind: "flyoutToolbox", contents: CATEGORIES[category].map((type) => ({ kind: "block", type })) });
 

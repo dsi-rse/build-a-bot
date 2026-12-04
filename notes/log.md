@@ -257,3 +257,19 @@
 ## 2026-12-04 — softer pink; more room for the hook
 
 - "add tool result" is #f5cbe6 (softer than #ffc7eb). An unattached stub's tip now clears the piece below it by `G.HOOKGAP` = 10 px (it was 4).
+
+## 2026-12-04 — wider text boxes
+
+- `TEXTBOX_MAX_W` 320 → 480 px (Jim: 50% wider). The text boxes of "add system prompt" and "contains" share it.
+
+## 2026-12-04 — "times" (an iteration count in a repeat's condition)
+
+- New piece `times`: orange, in Util under repeat. It has only a left-pointing Boolean plug, a counter with ▲/▼ arrows (`Counter`, a FieldNumber subclass), and the word "times". In a repeat's "until" it's false until the repeat has gone around N times, then true (`control: "count"`; frames carry `count`). Pieces can now have no label (`label: ""`), with an inline first param.
+- Verified:
+  - "repeat until 3 times" runs its body exactly 3 times, then goes on below.
+  - It renders in `or` and `and` gaps, and the hook still finds the other empty gap.
+  - The arrows count up and down and stop at 1, each click is one undo step, and clicking them in the toolbox does nothing.
+
+## 2026-12-04 — "times" defaults to 1
+
+- N starts at 1 (it was 3), so that students choose a number themselves.
