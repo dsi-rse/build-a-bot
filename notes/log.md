@@ -164,3 +164,13 @@
 - Taking a repeat's condition out: what was below comes off and moves clearly away (60 px down, 30 right), in the same event group. The first version (output check "Nothing") made undo fail (the replay reconnected before the condition came back), so now the output is always "Transcript" and a `DragChecker` refuses only *drags* below a repeat with no condition. Verified: one undo brings back the condition and the piece below; redo takes both off; a drag below a forever repeat doesn't connect; with a condition it does; the saved program loads.
 - Balloon: 44 spikes (same length), tail from the bottom (between the bottom middle and the site's direction), scales with the zoom (at ×0.5 it's half the size, 7 px text). The erroneous piece is selected (focus manager), not glowing.
 - contains: textbox right of "contains" (min: its row as wide as the checkbox rows; max 320 px, wrapping), "whole word" and "case-sensitive" on two rows.
+
+## 2026-12-03 — colors
+
+- Grey outline on every piece (theme `colourTertiary` = #8c8c8c); "add system prompt" and "add user input" green (#4fa84f); "last message" teal like "contains" (#3e9bb8); the running highlight is white (stroke #fff, 3 px, with a dark drop-shadow halo so it also shows on white); the waiting input box uses the same white ring + halo. Checked by stepping onto the repeat: stroke white; other pieces' outline rgb(140,140,140).
+
+## 2026-12-03 — colors match the transcript view; highlights in front
+
+- Pieces that add messages match their messages: system prompt light yellow with a dark label (`dark: true`), user input blue, LLM purple (assistant balloons now purple, white text; system boxes the same yellow). Last message and contains green.
+- Selection and running highlights are drawn in the bubble layer (in front of every piece), as copies of the pieces' outlines, redrawn after renders and changes; Blockly's own selected stroke CSS is gone.
+- Verified (MCP Chrome, mocked fetch): system prompt label rgb(34,34,34), others white; selecting the repeat → one "dfSelected" path in the bubble layer; stepping adds "dfRunning"; feed colors system #fbe68a, user #1f7aec, assistant #8a63d2; the running LLM piece's highlight shows over the piece below it.

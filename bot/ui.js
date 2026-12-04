@@ -5,7 +5,7 @@ import { definePieces, toolbox, theme, newProgram } from "./pieces.js";
 import { Machine, Cancelled } from "./machine.js";
 import { renderTranscript } from "./transcript.js";
 import { savedKey, checkKey, onKeyLost } from "./openrouter.js";
-import { GEOMETRY } from "./render.js";
+import { GEOMETRY, afterRender } from "./render.js";
 
 const B = window.Blockly;
 const $ = (id) => document.getElementById(id);
@@ -565,7 +565,34 @@ export function start(opts) {
     if (current && !current.isDisposed() && current.getSvgRoot()) current.getSvgRoot().classList.remove("bot-current");
     current = b;
     if (b && b.getSvgRoot()) b.getSvgRoot().classList.add("bot-current");
+    drawHighlights();
   };
+  // The highlights (the selected piece, the running piece) are drawn as copies of the pieces'
+  // outlines in Blockly's bubble layer, which is in front of every piece: a piece's own outline is
+  // covered by the pieces stacked on it (they're its children, drawn after it).
+  const highlights = B.utils.dom.createSvgElement("g", { class: "dfHighlights" }, ws.getBubbleCanvas());
+  let dragging = false, highlightQueued = false;
+  function drawHighlights() {
+    highlights.textContent = "";
+    const sel = B.common.getSelected();
+    const items = [];
+    if (sel && sel.pathObject && !dragging && !sel.isInFlyout && !sel.isDisposed()) items.push([sel, "dfSelected"]);
+    if (current && !current.isDisposed() && current.pathObject) items.push([current, "dfRunning"]);
+    for (const [b, cls] of items) {
+      const xy = b.getRelativeToSurfaceXY();
+      B.utils.dom.createSvgElement("path", { class: cls, d: b.pathObject.svgPath.getAttribute("d"), transform: `translate(${xy.x},${xy.y})` }, highlights);
+    }
+  }
+  const queueHighlights = () => {
+    if (highlightQueued) return;
+    highlightQueued = true;
+    requestAnimationFrame(() => { highlightQueued = false; drawHighlights(); });
+  };
+  afterRender.add(queueHighlights);
+  ws.addChangeListener((e) => {
+    if (e.type === B.Events.BLOCK_DRAG) dragging = !!e.isStart;
+    queueHighlights();
+  });
   function setState(s) {
     state = s;
     const running = s === "running";

@@ -86,7 +86,7 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
          border-radius: 8px; resize: none; outline: none; height: 3.4em; background: #fff; }
 #reply:focus { border-color: var(--accent); }
 #reply:disabled { background: #e8e8e8; border-color: var(--light); }
-#reply.bot-current { border-color: #ffb300; box-shadow: 0 0 3px #ffb300, 0 0 7px #ffb300; }
+#reply.bot-current { border-color: #fff; box-shadow: 0 0 0 2px #fff, 0 0 4px 2px rgba(0, 0, 0, 0.45); }
 #send { position: absolute; right: -21px; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border-radius: 50%; padding: 0;
         border: 1px solid #bbb; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); cursor: pointer; display: flex;
         align-items: center; justify-content: center; color: #1f7aec; }
@@ -98,24 +98,31 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .msg { position: relative; max-width: 80%; padding: 6px 11px; border-radius: 14px; font-size: 13px; line-height: 1.35;
        white-space: pre-wrap; word-break: break-word; }
 .msg.user, .msg.tool { align-self: flex-end; color: #fff; margin-right: 6px; border-bottom-right-radius: 4px; }
+/* (the same colors as the pieces that add them: bot/pieces.js COLORS) */
 .msg.user { --c: #1f7aec; background: var(--c); }
 .msg.tool { --c: #11a383; background: var(--c); }
-.msg.assistant { --c: #e2e2e6; align-self: flex-start; background: var(--c); color: var(--ink); margin-left: 6px; border-bottom-left-radius: 4px; }
+.msg.assistant { --c: #8a63d2; align-self: flex-start; background: var(--c); color: #fff; margin-left: 6px; border-bottom-left-radius: 4px; }
 /* the tail: it overlaps the balloon's (small) bottom corner, so the two join without a seam */
 .msg.user::after, .msg.tool::after, .msg.assistant::after { content: ""; position: absolute; bottom: 0; width: 11px; height: 12px; background: var(--c); }
 .msg.user::after, .msg.tool::after { right: -6px; clip-path: path("M 0 0 C 1 6, 4 10, 11 12 L 0 12 Z"); }
 .msg.assistant::after { left: -6px; clip-path: path("M 11 0 C 10 6, 7 10, 0 12 L 11 12 Z"); }
-.msg.system { align-self: center; max-width: 90%; border-radius: 4px; background: #eceff1; border: 1px solid #607d8b; color: #37474f; }
+.msg.system { align-self: center; max-width: 90%; border-radius: 4px; background: #fbe68a; border: 1px solid #c9b14a; color: #333; }
 
 /* the piece the program is at: a glowing outline */
-.bot-current > .blocklyPath { filter: drop-shadow(0 0 3px #ffb300) drop-shadow(0 0 7px #ffb300); }
+/* highlights, drawn in front of every piece (bot/ui.js drawHighlights): the running piece in white
+   (it shows on the orange pieces; the dark halo shows it on the white workspace), the selected one in
+   yellow */
+.dfHighlights path { fill: none; pointer-events: none; stroke-linejoin: round; }
+.dfHighlights .dfRunning { stroke: #fff; stroke-width: 3px; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 5px rgba(0, 0, 0, 0.3)); }
+.dfHighlights .dfSelected { stroke: #fc3; stroke-width: 3px; }
 
 /* pieces (bot/render.js) */
 .dataflow-renderer .blocklyText { fill: #fff; font-size: 11pt; }
+/* a light piece's own labels are dark (not those of the pieces stacked on it, which are inside it in the SVG) */
+.dataflow-renderer .dfDark > .blocklyLabelField > .blocklyText, .dataflow-renderer .dfDark > .dfDecor > text { fill: #222; }
 .dataflow-renderer .blocklyEditableText > text, .dataflow-renderer .blocklyEditableField > text { fill: #333; }
 .dfStart { fill: rgba(255, 255, 255, 0.9); font: bold 9px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 2px; }
 .dfLabel { fill: rgba(255, 255, 255, 0.85); font: 10px "Helvetica Neue", Helvetica, Arial, sans-serif; }
-.blocklySelected > .blocklyPath { stroke: #fc3; stroke-width: 3px; }
 .dataflow-renderer .blocklyFieldRect { fill: #fff !important; fill-opacity: 1 !important; stroke: rgba(0, 0, 0, 0.15); }
 /* checkboxes: a lighter shade of the piece's color, with a big, dark × */
 .dataflow-renderer .blocklyCheckboxField .blocklyFieldRect { fill: rgba(255, 255, 255, 0.4) !important; stroke: rgba(255, 255, 255, 0.75); }

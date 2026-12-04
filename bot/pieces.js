@@ -7,7 +7,7 @@
 //
 //   label    the piece's name, drawn in its body
 //   shape    "rect", "oval" (no inputs), or "c" (with a body)
-//   color    its fill
+//   color    its fill (dark: true if it's light, so that its label is dark)
 //   inputs   [{ name, type, label?, fromAbove? }]: the slots on top, left to right. A label is only
 //            for when there's more than one (a lone input's meaning is obvious). A fromAbove slot has
 //            no plug in it: it gets the second output of the piece just above it (a stop condition
@@ -45,11 +45,14 @@ import { MODELS, chat, chatMessages } from "./openrouter.js";
 
 const B = window.Blockly;
 
+// (the pieces that add messages have the colors of those messages in the transcript view: see bot.css)
 export const COLORS = {
-  control: "#d9a02b",
-  system: "#607d8b",
-  llm: "#8a63d2",
-  test: "#3e9bb8",
+  control: "#d9a02b",   // new transcript, repeat
+  system: "#fbe68a",    // add system prompt: light, so its label is dark (dark: true)
+  user: "#1f7aec",      // add user input
+  llm: "#8a63d2",       // add LLM completion
+  text: "#4fa84f",      // transcript and text manipulation (last message, contains)
+  outline: "#8c8c8c",   // every piece's outline, so that connected pieces don't blend together
 };
 
 export const PIECES = {
@@ -60,13 +63,13 @@ export const PIECES = {
     run: () => emptyTranscript(),
   },
   add_system_prompt: {
-    label: "add system prompt", shape: "rect", color: COLORS.system,
+    label: "add system prompt", shape: "rect", color: COLORS.system, dark: true,
     inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" },
     params: [{ name: "TEXT", kind: "textbox" }],
     run: ([transcript], { TEXT }) => addMessage(transcript, "system", TEXT),
   },
   add_user_input: {
-    label: "add user input", shape: "rect", color: COLORS.system,
+    label: "add user input", shape: "rect", color: COLORS.user,
     inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" }, params: [],
     run: async ([transcript], params, outside) => addMessage(transcript, "user", await outside.askUser()),
   },
@@ -81,7 +84,7 @@ export const PIECES = {
   },
   // the same transcript, and (on the far right) its last message from a persona (or any)
   last_message: {
-    label: "last message", shape: "rect", color: COLORS.system,
+    label: "last message", shape: "rect", color: COLORS.text,
     inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" },
     params: [{ name: "PERSONA", kind: "dropdown", inline: true, options: [["any", "any"], ...PERSONAS.map((p) => [p, p])] }],
     secondary: { name: "MSG", type: "Message", of: (t, { PERSONA }) => [...t].reverse().find((m) => PERSONA === "any" || m.persona === PERSONA) || null },
@@ -90,7 +93,7 @@ export const PIECES = {
   },
   // whether a message contains the text (no message: false)
   contains: {
-    label: "contains", shape: "rect", color: COLORS.test,
+    label: "contains", shape: "rect", color: COLORS.text,
     inputs: [{ name: "MSG", type: "Message", fromAbove: true }], output: { type: "Boolean", side: "left" },
     params: [
       { name: "TEXT", kind: "textbox", inline: true, fitBelow: true },
@@ -296,7 +299,7 @@ export const toolbox = () => ({ kind: "flyoutToolbox", contents: Object.keys(PIE
 
 export const theme = () => B.Theme.defineTheme("dataflow", {
   base: B.Themes.Classic,
-  blockStyles: Object.fromEntries(Object.entries(PIECES).map(([type, p]) => [type, { colourPrimary: p.color, colourSecondary: p.color, colourTertiary: p.color }])),
+  blockStyles: Object.fromEntries(Object.entries(PIECES).map(([type, p]) => [type, { colourPrimary: p.color, colourSecondary: p.color, colourTertiary: COLORS.outline }])),
   componentStyles: {
     workspaceBackgroundColour: "#fff", toolboxBackgroundColour: "#fff", toolboxForegroundColour: "#333",
     flyoutBackgroundColour: "#f0f0f0", flyoutOpacity: 1,

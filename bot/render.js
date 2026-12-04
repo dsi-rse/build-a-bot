@@ -78,6 +78,7 @@ class DataflowRenderer extends B.blockRendering.Renderer {
     if (!piece) return super.render(block);
     const L = layout(block, piece);
     draw(block, piece, L);
+    for (const f of afterRender) f(block);
   }
 }
 B.blockRendering.register("dataflow", DataflowRenderer);
@@ -180,6 +181,7 @@ function draw(block, piece, L) {
     d += ` V ${H - R} a ${R},${R} 0 0 1 ${-R},${R}${bottom(R)} a ${R},${R} 0 0 1 ${-R},${-R}${left} Z`;
   }
   block.pathObject.setPath(d);
+  block.getSvgRoot().classList.toggle("dfDark", !!piece.dark);
 
   // the body's rows (a label, then the parameters)
   let y = bodyTop + L.top + G.PADY + L.topLabelRow;
@@ -239,5 +241,8 @@ function drawDecorations(block, piece, L) {
     t.textContent = piece.stop.label;
   }
 }
+
+// called with each piece after it's drawn (e.g. to keep a highlight drawn elsewhere in step)
+export const afterRender = new Set();
 
 export const GEOMETRY = G;
