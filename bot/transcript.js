@@ -1,22 +1,23 @@
 // The transcript data type, and its view in the bottom-left panel.
 //
-// A transcript is a list of messages; a message is a persona and a string. Both are frozen: pieces
-// never change a transcript, they return a new one.
+// A transcript is a list of messages; a message is a role and a string. Both are frozen: pieces
+// never change a transcript, they return a new one. The roles are the chat API's (Llama's): "ipython"
+// is the role of a tool's result (Llama is trained to read tool results under that header).
 
-export const PERSONAS = ["system", "assistant", "user", "tool"];
+export const ROLES = ["system", "user", "assistant", "ipython"];
 
 export const emptyTranscript = () => Object.freeze([]);
 
-export function addMessage(transcript, persona, text) {
-  if (!PERSONAS.includes(persona)) throw new Error("unknown persona: " + persona);
-  return Object.freeze([...transcript, Object.freeze({ persona, text: String(text) })]);
+export function addMessage(transcript, role, text) {
+  if (!ROLES.includes(role)) throw new Error("unknown role: " + role);
+  return Object.freeze([...transcript, Object.freeze({ role, text: String(text) })]);
 }
 
-export const isTranscript = (v) => Array.isArray(v) && v.every((m) => m && PERSONAS.includes(m.persona));
+export const isTranscript = (v) => Array.isArray(v) && v.every((m) => m && ROLES.includes(m.role));
 
-// An SMS-style feed: "user" and "tool" on the right, "assistant" on the left (speech balloons), and
-// "system" in a centered box. The view only watches the program: it shows whichever transcript was
-// returned most recently.
+// An SMS-style feed: "user" on the right, "assistant" and "ipython" (tool results) on the left
+// (speech balloons), and "system" in a centered box. The view only watches the program: it shows
+// whichever transcript was returned most recently.
 //
 // Transcripts share their messages (adding one copies the list, not the messages), so only the
 // messages after what the new transcript has in common with the shown one are redrawn: a transcript
@@ -30,7 +31,7 @@ export function renderTranscript(el, transcript) {
   while (el.childNodes.length > keep) el.lastChild.remove();
   for (let i = keep; i < t.length; i++) {
     const m = t[i], d = document.createElement("div");
-    d.className = "msg " + m.persona;
+    d.className = "msg " + m.role;
     d.textContent = m.text;
     el.appendChild(d);
   }

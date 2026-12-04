@@ -1,0 +1,87 @@
+// Tool calls, as an LLM writes them: a whole message that is one call, in brackets, with Python-style
+// keyword arguments:
+//
+//     [name_of_tool(argument1='something', argument2=123)]
+//
+// An argument's value is a string ('…' or "…", with backslash escapes), a number, True, False, or
+// None. The answer goes back to the LLM as a message (role "ipython"): "RESULT: " and the tool's value
+// as JSON, or "ERROR: " and what went wrong.
+
+// toolCall(text) → { none: true } (not a tool call: the trimmed text isn't in brackets),
+//                  { bad: true } (in brackets, but not a well-formed call), or { name, args }
+export function toolCall(text) {
+  const s = String(text).trim();
+  if (!(s.startsWith("[") && s.endsWith("]"))) return { none: true };
+  try {
+    return parseCall(s.slice(1, -1));
+  } catch (e) {
+    if (e instanceof Malformed) return { bad: true };
+    throw e;
+  }
+}
+
+export const formatResult = (value) => "RESULT: " + JSON.stringify(value);
+export const formatError = (message) => "ERROR: " + message;
+export const BAD_CALL = formatError("incorrectly formatted tool call");
+export const UNKNOWN_TOOL = formatError("tool not recognized");
+
+class Malformed extends Error {}
+
+function parseCall(s) {
+  let i = 0;
+  const bad = () => { throw new Malformed(); };
+  const ws = () => { while (i < s.length && /\s/.test(s[i])) i++; };
+  const ident = () => {
+    ws();
+    const m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(s.slice(i));
+    if (!m) bad();
+    i += m[0].length;
+    return m[0];
+  };
+  const expect = (c) => { ws(); if (s[i] !== c) bad(); i++; };
+  function value() {
+    ws();
+    const q = s[i];
+    if (q === "'" || q === '"') {
+      let out = "";
+      for (i++; ; i++) {
+        if (i >= s.length) bad();
+        const c = s[i];
+        if (c === q) { i++; return out; }
+        if (c !== "\\") { out += c; continue; }
+        const e = s[++i];
+        if (e === undefined) bad();
+        const simple = { n: "\n", t: "\t", r: "\r", "\\": "\\", "'": "'", '"': '"', "0": "\0" };
+        if (e in simple) out += simple[e];
+        else if (e === "u" && /^[0-9a-fA-F]{4}$/.test(s.slice(i + 1, i + 5))) { out += String.fromCharCode(parseInt(s.slice(i + 1, i + 5), 16)); i += 4; }
+        else out += "\\" + e;   // (as Python does with an unknown escape)
+      }
+    }
+    const num = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?/.exec(s.slice(i));
+    if (num) { i += num[0].length; return Number(num[0]); }
+    const word = /^[A-Za-z_]\w*/.exec(s.slice(i));
+    const consts = { True: true, False: false, None: null };
+    if (word && word[0] in consts) { i += word[0].length; return consts[word[0]]; }
+    bad();
+  }
+  const name = ident();
+  expect("(");
+  const args = {};
+  ws();
+  if (s[i] === ")") i++;
+  else {
+    for (;;) {
+      const key = ident();
+      expect("=");
+      if (Object.hasOwn(args, key)) bad();   // the same argument twice
+      args[key] = value();
+      ws();
+      if (s[i] === ",") { i++; ws(); if (s[i] === ")") { i++; break; } continue; }   // (a trailing comma is fine)
+      if (s[i] === ")") { i++; break; }
+      bad();
+    }
+  }
+  ws();
+  if (i < s.length) bad();
+  return { name, args };
+}

@@ -1,7 +1,7 @@
 // The block environment's page: program tabs over the workspace (Blockly); on the left, the toolbox
 // and, under it, the transcript view and the user's input box; the run controls (play/pause, step,
 // restart); and the OpenRouter key dialog. Programs are saved in localStorage as they change.
-import { definePieces, toolbox, theme, newProgram, CATEGORIES } from "./pieces.js";
+import { definePieces, toolbox, theme, newProgram, upgradeProgram, CATEGORIES } from "./pieces.js";
 import { Machine, Cancelled } from "./machine.js";
 import { renderTranscript } from "./transcript.js";
 import { savedKey, checkKey, onKeyLost } from "./openrouter.js";
@@ -184,7 +184,7 @@ export function start(opts) {
   function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   const tabOf = (id) => tabs.find((t) => t.id === id);
   const programOf = (t) => {
-    try { return JSON.parse(localStorage.getItem(PROG(t.id))) || newProgram(); } catch (e) { return newProgram(); }
+    try { return upgradeProgram(JSON.parse(localStorage.getItem(PROG(t.id)))) || newProgram(); } catch (e) { return newProgram(); }
   };
   const unique = (base, from) => {   // "bot 1", "bot 2", …; a copy of "chatbot" is "chatbot 2"
     const names = new Set(tabs.map((t) => t.name));

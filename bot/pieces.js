@@ -6,8 +6,9 @@
 // these definitions, the machine (machine.js) runs them, and nothing else knows what they do.
 //
 //   label    the piece's name, drawn in its body
-//   shape    "rect", "oval" (no inputs), "c" (with a body), or "w" (two gaps for Boolean inputs, its
-//            label on its bottom bar between them)
+//   shape    "rect", "oval" (no inputs), "c" (with a body), "w" (two gaps for Boolean inputs, its
+//            label on its bottom bar between them), or "e" (gaps stacked on its left, one for each tool:
+//            see gaps)
 //   color    its fill (dark: true if it's light, so that its label is dark)
 //   inputs   [{ name, type, label?, fromAbove?, side? }]: the slots on top, left to right. A label is
 //            only for when there's more than one (a lone input's meaning is obvious). A fromAbove slot
@@ -19,7 +20,14 @@
 //   output   { type, label?, side? }: the plug on the bottom (none: the piece is where a program
 //            ends). side: "left" for a Boolean, a triangle pointing left (into an "until" notch).
 //   secondary { name, type, of(output, params) }: a second output, as a plug on the far right of the
-//            bottom, computed from the piece's output
+//            bottom, computed from the piece's output. With hook: true (a Boolean), it's a hook instead:
+//            when the piece is the last one in a repeat's mouth, it reaches into the first empty Boolean
+//            slot of the repeat's condition (or the empty "until" notch itself), and it's computed by the
+//            machine (see hookTarget).
+//   gaps     { prefix, type }: an "e" piece's gaps, as many as there are pieces in them, plus an empty
+//            one at the end: inputs prefix + 0, 1, … of the type, inside the bottom of each gap (they're
+//            optional). The top of each gap has a plug pointing down, as a C's mouth does.
+//   tool     the name of the tool (tools.js) that a piece is: it goes in an "add tool result" gap
 //   minWidth so that a second plug is far enough right
 //   body     { name, type }: a function from type to type, given as a chain of pieces in the
 //            piece's C-shaped mouth (the C's top feeds the chain's first slot; its last piece plugs
@@ -30,13 +38,14 @@
 //            bottom, left-aligned; a label goes before its widget and a suffix after it; inline puts
 //            it on the same row as the one before (for the first one: right of the piece's label). Kinds (see WIDGETS): "textbox"; "dropdown" with
 //            options: [[shown, value], …]; "number" with value, min, max, precision; "checkbox".
+//            foot: on a C's bottom bar, right-aligned under its "until".
 //            required: a message; left empty, the program stops before it starts, with that error.
 //            A textbox grows with its text and wraps it past maxWidth (default TEXTBOX_MAX_W;
 //            Infinity: never); with fitBelow, it's at least wide enough that its row is as wide as
 //            the rows of controls below it.
 //
-// Types are shapes: a Transcript is a trapezoid, a Message a square, and a Boolean a triangle on the
-// left (see render.js).
+// Types are shapes: a Transcript is a trapezoid, a Message a square, a Boolean a triangle on the left,
+// FunctionArguments two narrow prongs (||), and a FunctionResult one (|) (see render.js).
 //   run      (inputs, params, outside) => output, or a promise of it. `outside` is what comes from
 //            outside the program: outside.askUser() is a promise of what the user types,
 //            outside.signal aborts when the program is started over, and outside.preview(value)
@@ -44,9 +53,11 @@
 //   canStart a piece that can be the program's START (there's exactly one in each program)
 //
 // Types are Blockly connection checks: an output only plugs into a slot of the same type.
-import { emptyTranscript, addMessage, PERSONAS } from "./transcript.js";
+import { emptyTranscript, addMessage, ROLES } from "./transcript.js";
 import { findFirst } from "./text.js";
 import { MODELS, chat, chatMessages } from "./openrouter.js";
+import { TOOLS } from "./tools.js";
+import { formatResult, formatError } from "./toolcall.js";
 
 const B = window.Blockly;
 
@@ -59,6 +70,7 @@ export const COLORS = {
   message: "#d4e9fb",   // taking a message out of a transcript (last message): very light blue, so its label is dark
   text: "#4fa84f",      // tests on text (contains)
   logic: "#dcdcdc",     // Boolean operators (not, and, or): light grey, with dark labels (dark: true)
+  tools: "#e8772e",     // add tool result (the tools themselves are green: their results are ipython messages)
   outline: "#8c8c8c",   // every piece's outline, so that connected pieces don't blend together
 };
 
@@ -84,17 +96,20 @@ export const PIECES = {
   // (after a time around), and then that transcript is its output. With no condition, forever.
   repeat: {
     label: "repeat", shape: "c", color: COLORS.control,
-    inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" }, params: [],
+    inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" },
+    // the output is the transcript going in plus only the last message of the last time around (so a
+    // loop's tool calls and results don't stay in the conversation, just the answer they led to)
+    params: [{ name: "ONLY_LAST", kind: "checkbox", suffix: "only last message", foot: true }],
     body: { name: "BODY", type: "Transcript" },
     stop: { name: "UNTIL", type: "Boolean", label: "until" },
     control: "repeat",
   },
-  // the same transcript, and (on the far right) its last message from a persona (or any)
+  // the same transcript, and (on the far right) its last message from a role (or any)
   last_message: {
     label: "last message", shape: "rect", color: COLORS.message, dark: true,
     inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" },
-    params: [{ name: "PERSONA", kind: "dropdown", inline: true, options: [["any", "any"], ...PERSONAS.map((p) => [p, p])] }],
-    secondary: { name: "MSG", type: "Message", of: (t, { PERSONA }) => [...t].reverse().find((m) => PERSONA === "any" || m.persona === PERSONA) || null },
+    params: [{ name: "ROLE", kind: "dropdown", inline: true, options: [["any", "any"], ...ROLES.map((r) => [r, r])] }],
+    secondary: { name: "MSG", type: "Message", of: (t, { ROLE }) => [...t].reverse().find((m) => ROLE === "any" || m.role === ROLE) || null },
     run: ([transcript]) => transcript,
   },
   // whether a message contains the text (no message: false)
@@ -147,13 +162,67 @@ export const PIECES = {
       return addMessage(transcript, "assistant", text);
     },
   },
+  // If the transcript's last message is a tool call (toolcall.js), the tool in the gaps with that
+  // name gets the call's arguments, and its result is added as an "ipython" message (or an error
+  // is, if the call is malformed or there's no such tool). Its hook is true if the last message isn't
+  // a tool call at all (and then the transcript goes through as it is), so that a repeat around an
+  // LLM completion and this stops when the LLM answers instead of calling a tool. Not hooked to
+  // anything, a message that isn't a tool call is an error too. The machine runs it (machine.js).
+  add_tool_result: {
+    label: "add tool result", shape: "e", color: COLORS.tools,
+    inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" }, params: [],
+    gaps: { prefix: "TOOL", type: "FunctionResult" },
+    secondary: { name: "HOOK", type: "Boolean", hook: true },
+    control: "tools",
+  },
+  // the tools (tools.js): each one takes a call's arguments (its slot is bound to them, as a C's
+  // body's first slot is) and returns the text of the result message
+  ...Object.fromEntries(Object.entries(TOOLS).map(([name, tool]) => ["tool_" + name, {
+    label: tool.signature, shape: "rect", color: COLORS.text,
+    inputs: [{ name: "ARGS", type: "FunctionArguments" }], output: { type: "FunctionResult" }, params: [],
+    tool: name,
+    run: ([args]) => {
+      try { return formatResult(tool.run(args)); } catch (e) { return formatError(e.message); }
+    },
+  }])),
 };
+
+// Where an "add tool result"'s hook goes, when it's the last piece in a repeat's mouth: the first
+// empty Boolean slot of the repeat's condition, left to right ({ hook, block, name }), or the empty
+// "until" notch itself ({ hook, until: true }). Null if there's no such piece there, or no empty slot.
+export function hookTarget(repeat) {
+  const p = repeat.piece;
+  if (!p || !p.body || !p.stop) return null;
+  const inner = repeat.getInputTargetBlock(p.body.name);
+  if (!inner || !inner.piece || !(inner.piece.secondary && inner.piece.secondary.hook)) return null;
+  const cond = repeat.getInputTargetBlock(p.stop.name);
+  if (!cond) return { hook: inner, until: true };
+  const slot = emptyBoolSlots(cond)[0];
+  return slot ? { hook: inner, block: slot.block, name: slot.name } : null;
+}
+// a condition's empty Boolean slots, left to right ({ block, name }); the renderer lists their
+// positions in the same order (render.js dfEmptyBools)
+export function emptyBoolSlots(cond) {
+  const out = [];
+  const walk = (b) => {
+    for (const d of b.piece.inputs) {
+      if (d.type !== "Boolean" || !d.side) continue;
+      const c = b.getInputTargetBlock(d.name);
+      if (!c) out.push({ block: b, name: d.name });
+      else if (c.piece) walk(c);
+    }
+  };
+  if (cond && cond.piece) walk(cond);
+  return out;
+}
+// whether a C stops (and so has an output): with a condition in its "until" notch, or a hook in it
+export const stops = (block) => !!(block.getInputTargetBlock(block.piece.stop.name) || (hookTarget(block) || {}).until);
 
 // LLM completions (assistant messages) since the last user message
 const MAX_UNANSWERED = 10;
 function completionsSinceUser(transcript) {
   let n = 0;
-  for (let i = transcript.length - 1; i >= 0 && transcript[i].persona !== "user"; i--) if (transcript[i].persona === "assistant") n++;
+  for (let i = transcript.length - 1; i >= 0 && transcript[i].role !== "user"; i--) if (transcript[i].role === "assistant") n++;
   return n;
 }
 
@@ -183,7 +252,7 @@ export class DragChecker extends B.ConnectionChecker {
     if (!super.doDragChecks(a, b, distance)) return false;
     const out = a.type === B.ConnectionType.OUTPUT_VALUE ? a : b.type === B.ConnectionType.OUTPUT_VALUE ? b : null;
     const block = out && out.getSourceBlock();
-    return !(block && block.piece && block.piece.stop && !block.getInputTargetBlock(block.piece.stop.name));
+    return !(block && block.piece && block.piece.stop && !stops(block));
   }
 }
 B.registry.register(B.registry.Type.CONNECTION_CHECKER, "botChecker", DragChecker, true);
@@ -282,6 +351,7 @@ export function definePieces() {
           row.appendField(WIDGETS[p.kind](p), p.name);
           if (p.suffix) row.appendField(p.suffix);
         }
+        if (piece.gaps) { this.dfGaps = 0; this.setGaps(1); }
         if (piece.stop) this.appendValueInput(piece.stop.name).setCheck(piece.stop.type);
         if (piece.output) this.setOutput(true, piece.output.type);
         this.setStyle(type);
@@ -290,25 +360,75 @@ export function definePieces() {
       // won't connect (DragChecker), and what was there comes off when the condition is taken out,
       // moving clearly away with everything attached to it, as part of the same change (so one undo
       // puts it all back; undo and redo themselves are left alone).
+      //
+      // An "e" piece's gaps follow the pieces in them: the pieces move up to fill empty gaps, and
+      // there's one empty gap after them (also as part of the same change).
+      //
+      // (Blockly tells pieces about changes after the fact, in batches, so this looks at the piece as
+      // it is once the batch is done, and files what it does under the latest change that moved
+      // something into or out of it.)
       onchange(e) {
-        if (!piece.stop || this.isInFlyout || !e || e.isUiEvent || !e.recordUndo) return;
-        const below = this.outputConnection && this.outputConnection.targetBlock();
-        if (!below || this.getInputTargetBlock(piece.stop.name)) return;
+        if (!(piece.stop || piece.gaps) || this.isInFlyout || !e || e.isUiEvent || !e.recordUndo || this.dfTidying) return;
+        this.dfTidying = true;
+        setTimeout(() => { this.dfTidying = false; if (!this.isDisposed()) this.tidy(); }, 0);
+      },
+      tidy() {
+        const stopsBadly = piece.stop && this.outputConnection && this.outputConnection.targetBlock() && !stops(this);
+        const gaps = piece.gaps && this.gapInputs(), inside = gaps && gaps.map((g) => g.connection.targetBlock());
+        const gapsBadly = gaps && inside.findIndex((b) => !b) !== inside.length - 1;   // (right: just the last one empty)
+        if (!stopsBadly && !gapsBadly) return;
+        const undo = this.workspace.getUndoStack();
+        let group = null;
+        for (let i = undo.length - 1; i >= 0 && !group; i--) if (undo[i].oldParentId === this.id || undo[i].newParentId === this.id) group = undo[i].group;
+        if (!group && undo.length) group = undo[undo.length - 1].group;
         const old = B.Events.getGroup();
-        if (e.group) B.Events.setGroup(e.group);
+        B.Events.setGroup(group || true);
         try {
-          const lower = below.getRootBlock();
-          this.outputConnection.disconnect();
-          lower.moveBy(30, 60);
+          if (stopsBadly) {
+            const lower = this.outputConnection.targetBlock().getRootBlock();
+            this.outputConnection.disconnect();
+            lower.moveBy(30, 60);
+          }
+          if (gapsBadly) {
+            let k = 0;
+            for (let j = 0; j < gaps.length; j++) {
+              if (!inside[j]) continue;
+              if (j !== k) { inside[j].outputConnection.disconnect(); gaps[k].connection.connect(inside[j].outputConnection); }
+              k++;
+            }
+            const before = JSON.stringify(this.saveExtraState());
+            this.setGaps(k + 1);
+            if (k + 1 !== gaps.length) B.Events.fire(new (B.Events.get(B.Events.BLOCK_CHANGE))(this, "mutation", null, before, JSON.stringify(this.saveExtraState())));
+          }
         } finally { B.Events.setGroup(old); }
+      },
+      gapInputs() { return this.inputList.filter((i) => i.name.startsWith(piece.gaps.prefix) && /^\d+$/.test(i.name.slice(piece.gaps.prefix.length))); },
+      setGaps(n) {
+        n = Math.max(1, n | 0);
+        const { prefix, type } = piece.gaps;
+        while (this.dfGaps < n) {
+          this.appendValueInput(prefix + this.dfGaps).setCheck(type);
+          if (piece.stop) this.moveInputBefore(prefix + this.dfGaps, piece.stop.name);
+          this.dfGaps++;
+        }
+        while (this.dfGaps > n) this.removeInput(prefix + --this.dfGaps);
+        if (this.rendered) this.queueRender();
       },
       // the START piece (see canStart)
       setStart(on) {
         this.isStart_ = !!(on && piece.canStart);
         if (this.rendered) this.queueRender();
       },
-      saveExtraState() { return this.isStart_ ? { start: true } : null; },
-      loadExtraState(state) { this.setStart(state && state.start); },
+      saveExtraState() {
+        const s = {};
+        if (this.isStart_) s.start = true;
+        if (piece.gaps && this.dfGaps > 1) s.gaps = this.dfGaps;
+        return Object.keys(s).length ? s : null;
+      },
+      loadExtraState(state) {
+        this.setStart(state && state.start);
+        if (piece.gaps) this.setGaps((state && state.gaps) || 1);
+      },
       // START can't be deleted, nor can a piece that START feeds (deleting it would take START along)
       isDeletable() {
         return B.BlockSvg.prototype.isDeletable.call(this) && !this.isStart_ && !this.getDescendants(false).some((b) => b.isStart_);
@@ -322,8 +442,8 @@ export const paramsOf = (block) => Object.fromEntries(block.piece.params.map((p)
 
 // The toolbox's tabs, and the pieces in each, in order.
 export const CATEGORIES = {
-  AI: ["new_transcript", "add_system_prompt", "add_user_input", "add_llm_completion"],
-  Tools: [],
+  AI: ["add_system_prompt", "add_user_input", "add_llm_completion"],   // (every program has its one "new transcript": START)
+  Tools: ["add_tool_result", ...Object.keys(TOOLS).map((name) => "tool_" + name)],
   Util: ["repeat", "last_message", "contains", "not", "and", "or"],
 };
 export const toolbox = (category) => ({ kind: "flyoutToolbox", contents: CATEGORIES[category].map((type) => ({ kind: "block", type })) });
@@ -337,6 +457,22 @@ export const theme = () => B.Theme.defineTheme("dataflow", {
   },
   fontStyle: { family: '"Helvetica Neue", Helvetica, Arial, sans-serif', size: 11 },
 });
+
+// A saved program from an older version of the language, brought up to date: "last message"'s
+// drop-down was PERSONA, and a tool's result was "tool" (now ROLE, "ipython").
+export function upgradeProgram(json) {
+  const walk = (b) => {
+    if (!b || typeof b !== "object") return;
+    if (b.type === "last_message" && b.fields && "PERSONA" in b.fields) {
+      b.fields.ROLE = b.fields.PERSONA === "tool" ? "ipython" : b.fields.PERSONA;
+      delete b.fields.PERSONA;
+    }
+    for (const inp of Object.values(b.inputs || {})) walk(inp.block);
+    if (b.next) walk(b.next.block);
+  };
+  for (const b of (json && json.blocks && json.blocks.blocks) || []) walk(b);
+  return json;
+}
 
 // a new program: just START
 export const newProgram = () => ({ blocks: { languageVersion: 0, blocks: [

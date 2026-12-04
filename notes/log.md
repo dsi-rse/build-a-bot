@@ -206,3 +206,44 @@
 ## 2026-12-03 — white panel
 
 - The active toolbox tab, the toolbox (theme `flyoutBackgroundColour`), and the chat area (`#convo`) are white; the dividers separate them from the workspace.
+
+## 2026-12-03 — bigger START
+
+- The "START" text on the START piece's dome (`.dfStart` in bot.css) is now 13 px and weight 900 (it was bold 9 px). Its textPath's peak baseline is at y=12 in a 24 px dome, so 13 px fits. Not checked in a browser.
+
+## 2026-12-03 — START fills the dome
+
+- `.dfStart` is 16 px (weight 900), and its textPath is lower (`dy` 12 → 17 in `drawDecorations`), so the baseline's peak is at y=17 in the 24 px dome. Not checked in a browser.
+
+## 2026-12-03 — START lower, oval piece shorter
+
+- "START" follows the dome's own curve (full width, no inset), moved down by `dy = 21`. Before, it was on a narrower, more sharply curved path 17 px down, which jammed it against the top edge. `.dfStart` is 900 17px.
+- Oval pieces (only `new_transcript`) pad their label by `G.OPADT` = 3 above and `G.OPADB` = 7 below, not `PADY` = 9 on both sides, so START is 50 px tall, not 58.
+- Checked in headless Chrome against a `git archive HEAD` copy plus these two files, loaded from file:// with `--allow-file-access-from-files`. The live tree didn't load at the time because of other uncommitted work in progress (pieces.js imports `PERSONAS`, which transcript.js didn't export yet). Glyph rotations along the path are symmetric (−5.1°…+5.2°). The last T looks more tilted than the S only because the S is round.
+
+## 2026-12-03 — tool calls: "add tool result", time and calculator, the ipython role, "only last message"
+
+- **Roles:** "persona" is now "role" everywhere, and "tool" is "ipython" (Llama's tool-result header); `chatMessages()` passes roles through. ipython balloons are green, on the left. `upgradeProgram()` fixes old saves (last message's PERSONA → ROLE, "tool" → "ipython").
+- **New files and pieces:**
+  - New `bot/toolcall.js`: `toolCall()` parses `[name(key=value, …)]`, and there are the RESULT/ERROR formatters.
+  - `bot/tools.js` is rewritten: `TOOLS` = time (UTC ISO), calculator (a Python-like arithmetic parser whose syntax errors end "after '…'").
+  - Tool pieces `tool_time` and `tool_calculator` have a `||` slot and a `|` plug.
+  - `add_tool_result` is an orange "e": the gaps grow, there's a hook, and it's `control: "tools"` in the machine.
+- **Repeat:** an "only last message" checkbox in its foot.
+- **Other changes:**
+  - Toolbox: no "new transcript"; Tools = add tool result, time, calculator.
+  - `MODELS` reduced to the four that take ipython.
+  - llama-3.3-70b's chat requests are pinned to DeepInfra/CoreWeave.
+- **Fixed while testing:**
+  - The renderer's spine has to skip non-Message second outputs (the hook).
+  - Gap bookkeeping was filed under the wrong undo group, because Blockly delivers events in batches after the fact. `onchange` now defers to `tidy()` and uses the group of the latest move into or out of the piece. The repeat's detach rule goes through `tidy()` too.
+- **Verified** (Chrome, synthetic events, mocked and real OpenRouter):
+  - Unit cases: toolCall (good, malformed, plain) and calculator (`2**10`, `(1+2)*3%4`, `-3/2`, `-2**2`, `7%-3`, `2+*3` → "unexpected '*' after '2+'", `(1+2` → "missing ')' after '(1+2'", `1/0`, …).
+  - Gaps: they grow and shrink; pieces move up into an empty gap; undo/redo step by step; saving and reloading keeps them.
+  - The hook reaches an empty "until" and the empty gap of an `or` next to a `contains`.
+  - Repeat rules: removing the hook piece detaches what was below the repeat (undoable), and a hooked repeat accepts a piece below.
+  - Stepping goes dispatcher → tool → dispatcher. Plain text without the hook, a malformed call and an unknown tool each give their error.
+  - "Only last message" leaves just the answer after the loop.
+  - Real llama-3.3-70b answers "what's 12345*6789?" and "what time is it?" through the tools. qwen-2.5-72b is fine.
+  - gemma-3-27b and llama-3.1-8b put a made-up RESULT in the same message as the call until the system prompt said to stop after the bracket; then all four models worked.
+  - Regressions: repeat until contains "bye" still runs; an old PERSONA field loads as ROLE.

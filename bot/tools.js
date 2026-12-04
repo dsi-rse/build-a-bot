@@ -1,94 +1,87 @@
-// Tools a bot can call: plain functions from strings to strings.
+// The tools a bot can call (see toolcall.js for how an LLM calls them). Each one's run(args) takes
+// the call's keyword arguments and returns a value (which goes back to the LLM as JSON), or throws an
+// Error whose message says what's wrong, as helpfully as it can: the LLM reads it and can try again.
 
-// "Thursday, December 3, 2026 at 11:58:02 AM CST"
-export function timeNow() {
-  return new Date().toLocaleString("en-US", {
-    weekday: "long", year: "numeric", month: "long", day: "numeric",
-    hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short",
-  });
-}
-
-// Arithmetic: numbers (1,000 and 1e6 are fine), + - * / % ^ (or × ÷ **), parentheses, unary minus,
-// pi, e, and sqrt abs round floor ceil exp ln log sin cos tan of a parenthesized argument.
-// Returns "RESULT: ..." or "ERROR: ...".
-const FUNCS = {
-  sqrt: Math.sqrt, abs: Math.abs, round: Math.round, floor: Math.floor, ceil: Math.ceil,
-  exp: Math.exp, ln: Math.log, log: Math.log10, sin: Math.sin, cos: Math.cos, tan: Math.tan,
+export const TOOLS = {
+  // the current time, in UTC (ISO 8601): it takes no arguments, and anything given is ignored
+  time: {
+    signature: "time()",
+    run: () => new Date().toISOString(),
+  },
+  // arithmetic on numbers: + - * / ** % and parentheses (as in Python)
+  calculator: {
+    signature: "calculator(expression)",
+    run: (args) => {
+      for (const k of Object.keys(args)) if (k !== "expression") throw new Error(`unexpected argument '${k}': the only argument is 'expression'`);
+      if (!("expression" in args)) throw new Error("missing argument 'expression'");
+      if (typeof args.expression !== "string") throw new Error("'expression' must be a string, like expression='1 + 2'");
+      return calculate(args.expression);
+    },
+  },
 };
-const CONSTS = { pi: Math.PI, e: Math.E };
 
-export function calculate(expr) {
-  let s = String(expr).trim().replace(/=\s*$/, "").replace(/\*\*/g, "^").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
-  s = s.replace(/(\d),(?=\d{3}(\D|$))/g, "$1");   // thousands separators
-  if (!s) return "ERROR: empty expression";
+// The value of an arithmetic expression: numbers, + - * / ** % (with Python's meanings: / always
+// divides exactly, % has the sign of the divisor, ** is right-associative and binds tighter than a
+// minus on its left), parentheses, and + or - in front of a number. A syntax error ends with
+// "after '<the part of the expression that was fine>'".
+export function calculate(text) {
+  const s = String(text);
   let i = 0;
-  const fail = (msg) => { throw new Error(msg); };
   const ws = () => { while (i < s.length && /\s/.test(s[i])) i++; };
+  const after = (at) => {
+    const ok = s.slice(0, at).trim();
+    return ok ? ` after '${ok}'` : " at the beginning";
+  };
+  const fail = (msg) => { throw new Error(msg); };
   const peek = () => { ws(); return s[i]; };
-  function expr_() {
+  const isPow = () => peek() === "*" && s[i + 1] === "*";
+  function expr() {
     let v = term();
     for (let c; (c = peek()) === "+" || c === "-";) { i++; v = c === "+" ? v + term() : v - term(); }
     return v;
   }
   function term() {
-    let v = unary();
-    for (let c; (c = peek()) === "*" || c === "/" || c === "%";) {
+    let v = factor();
+    for (let c; ((c = peek()) === "*" && !isPow()) || c === "/" || c === "%";) {
       i++;
-      const r = unary();
+      const r = factor();
       if (c === "*") v *= r;
       else if (r === 0) fail("division by zero");
-      else v = c === "/" ? v / r : v % r;
+      else v = c === "/" ? v / r : v - r * Math.floor(v / r);
     }
     return v;
   }
-  function unary() {
+  function factor() {
     const c = peek();
-    if (c === "-") { i++; return -unary(); }
-    if (c === "+") { i++; return unary(); }
-    return power();
-  }
-  function power() {
-    const b = primary();
-    if (peek() === "^") { i++; return Math.pow(b, unary()); }
+    if (c === "-") { i++; return -factor(); }
+    if (c === "+") { i++; return factor(); }
+    const b = atom();
+    if (isPow()) {
+      i += 2;
+      const e = factor();
+      if (b === 0 && e < 0) fail("division by zero");   // (0 ** -1)
+      const v = Math.pow(b, e);
+      if (Number.isNaN(v)) fail("a negative number to a fractional power isn't a real number");
+      return v;
+    }
     return b;
   }
-  function primary() {
+  function atom() {
     const c = peek();
-    if (c === undefined) fail("the expression ends too soon");
+    if (c === undefined) fail(s.trim() ? "the expression ends too soon" + after(i) : "empty expression");
     if (c === "(") {
       i++;
-      const v = expr_();
-      if (peek() !== ")") fail(`expected ")" at position ${i + 1}`);
+      const v = expr();
+      if (peek() !== ")") fail((i < s.length ? `unexpected '${s[i]}'` : "missing ')'") + after(i));
       i++;
       return v;
     }
     const num = /^(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?/.exec(s.slice(i));
-    if (num) { i += num[0].length; return parseFloat(num[0]); }
-    const word = /^[A-Za-z]+/.exec(s.slice(i));
-    if (word) {
-      const w = word[0].toLowerCase();
-      i += word[0].length;
-      if (w in CONSTS) return CONSTS[w];
-      if (w in FUNCS) {
-        if (peek() !== "(") fail(`expected "(" after ${w}`);
-        return FUNCS[w](primary());
-      }
-      fail(`unknown name "${word[0]}"`);
-    }
-    fail(`unexpected "${c}" at position ${i + 1}`);
+    if (num) { i += num[0].length; return Number(num[0]); }
+    fail(`unexpected '${c}'` + after(i));
   }
-  try {
-    const v = expr_();
-    if (i < s.length) fail(`unexpected "${s[i]}" at position ${i + 1}`);
-    if (!isFinite(v)) fail("the result is not a finite number");
-    return "RESULT: " + formatNumber(v);
-  } catch (e) {
-    return "ERROR: " + e.message;
-  }
-}
-
-function formatNumber(v) {
-  if (Number.isInteger(v) && Math.abs(v) < 1e15) return String(v);
-  const t = Number(v.toPrecision(15));
-  return Math.abs(t) >= 1e15 || (Math.abs(t) < 1e-6 && t !== 0) ? t.toExponential() : String(t);
+  const v = expr();
+  if (peek() !== undefined) fail(`unexpected '${s[i]}'` + after(i));
+  if (!Number.isFinite(v)) fail("the result is too large");
+  return v;
 }

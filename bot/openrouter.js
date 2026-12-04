@@ -7,14 +7,14 @@ const API = "https://openrouter.ai/api/v1";
 const KEY = "build-a-bot-openrouter-key";
 const MAX_TOKENS = 1000;   // a safety cap on any one completion
 
+// The models for message-level completions: all of them take tool results as "ipython" messages
+// (checked 2026-12-03: llama-4-scout refuses that role, and llama-3.2-3b and mistral-nemo made poor use
+// of the results).
 export const MODELS = [
   "meta-llama/llama-3.3-70b-instruct",
   "meta-llama/llama-3.1-8b-instruct",
-  "meta-llama/llama-3.2-3b-instruct",
-  "meta-llama/llama-4-scout",
   "qwen/qwen-2.5-72b-instruct",
   "google/gemma-3-27b-it",
-  "mistralai/mistral-nemo",
 ];
 
 // How to reach each model. OpenRouter's providers differ: some wrap a raw prompt in their own chat
@@ -153,6 +153,8 @@ export async function complete({ prompt, model, temperature, stop, signal, onTex
 // maxTokens (at most MAX_TOKENS). onText(textSoFar) is called as it grows; the whole text is returned.
 export async function chat({ messages, model, temperature, signal, onText, maxTokens }) {
   const body = { model, messages, temperature: +temperature, max_tokens: cap(maxTokens), stream: true };
+  const route = ROUTES[model];
+  if (route && route.provider) body.provider = route.provider;   // (where "ipython" was checked)
   let text = "";
   const res = await post("/chat/completions", body, signal);
   for await (const j of events(res)) {
@@ -165,10 +167,9 @@ export async function chat({ messages, model, temperature, signal, onText, maxTo
   return text;
 }
 
-// A transcript as chat messages. (The chat API's "tool" role needs a tool call to answer, which
-// transcripts don't have yet, so for now a tool message goes to the model as a user message.)
-export const chatMessages = (transcript) => transcript.map((m) =>
-  m.persona === "tool" ? { role: "user", content: "[tool]\n" + m.text } : { role: m.persona, content: m.text });
+// A transcript as chat messages: the roles are the same. (Llama's chat template has an "ipython" header
+// for tool results; the providers pass the role through to it.)
+export const chatMessages = (transcript) => transcript.map((m) => ({ role: m.role, content: m.text }));
 
 // where to cut the text: the end of the first match, unless that match touches the end of the text
 // and is a whole-word match that more letters could still turn into a longer word

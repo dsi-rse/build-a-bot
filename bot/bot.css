@@ -96,18 +96,20 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 #send:disabled { color: #c4c4c4; cursor: default; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); }
 #send svg { width: 20px; height: 20px; margin-left: 3px; fill: currentColor; stroke: currentColor; }
 
-/* messages: user and tool on the right, assistant on the left (speech balloons), system in a box */
+/* messages: user on the right, assistant and ipython (tool results) on the left (speech balloons),
+   system in a box */
 .msg { position: relative; max-width: 80%; padding: 6px 11px; border-radius: 14px; font-size: 13px; line-height: 1.35;
        white-space: pre-wrap; word-break: break-word; }
-.msg.user, .msg.tool { align-self: flex-end; color: #fff; margin-right: 6px; border-bottom-right-radius: 4px; }
+.msg.user { align-self: flex-end; color: #fff; margin-right: 6px; border-bottom-right-radius: 4px; }
+.msg.assistant, .msg.ipython { align-self: flex-start; color: #fff; margin-left: 6px; border-bottom-left-radius: 4px; }
 /* (the same colors as the pieces that add them: bot/pieces.js COLORS) */
 .msg.user { --c: #1f7aec; background: var(--c); }
-.msg.tool { --c: #11a383; background: var(--c); }
-.msg.assistant { --c: #8a63d2; align-self: flex-start; background: var(--c); color: #fff; margin-left: 6px; border-bottom-left-radius: 4px; }
+.msg.assistant { --c: #8a63d2; background: var(--c); }
+.msg.ipython { --c: #4fa84f; background: var(--c); }
 /* the tail: it overlaps the balloon's (small) bottom corner, so the two join without a seam */
-.msg.user::after, .msg.tool::after, .msg.assistant::after { content: ""; position: absolute; bottom: 0; width: 11px; height: 12px; background: var(--c); }
-.msg.user::after, .msg.tool::after { right: -6px; clip-path: path("M 0 0 C 1 6, 4 10, 11 12 L 0 12 Z"); }
-.msg.assistant::after { left: -6px; clip-path: path("M 11 0 C 10 6, 7 10, 0 12 L 11 12 Z"); }
+.msg.user::after, .msg.assistant::after, .msg.ipython::after { content: ""; position: absolute; bottom: 0; width: 11px; height: 12px; background: var(--c); }
+.msg.user::after { right: -6px; clip-path: path("M 0 0 C 1 6, 4 10, 11 12 L 0 12 Z"); }
+.msg.assistant::after, .msg.ipython::after { left: -6px; clip-path: path("M 11 0 C 10 6, 7 10, 0 12 L 11 12 Z"); }
 .msg.system { align-self: center; max-width: 90%; border-radius: 4px; background: #fbe68a; border: 1px solid #c9b14a; color: #333; }
 
 /* the piece the program is at: a glowing outline */
@@ -125,7 +127,7 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 /* (a drop-down's arrow is drawn in the piece's color, which on a light piece doesn't show) */
 .dataflow-renderer .dfDark > .blocklyDropdownField tspan { fill: #555 !important; }
 .dataflow-renderer .blocklyEditableText > text, .dataflow-renderer .blocklyEditableField > text { fill: #333; }
-.dfStart { fill: rgba(255, 255, 255, 0.9); font: bold 9px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 2px; }
+.dfStart { fill: rgba(255, 255, 255, 0.9); font: 900 17px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 2px; }
 .dfStem { stroke: #8c8c8c; stroke-width: 1px; }
 .dfLabel { fill: rgba(255, 255, 255, 0.85); font: 10px "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .dataflow-renderer .blocklyFieldRect { fill: #fff !important; fill-opacity: 1 !important; stroke: rgba(0, 0, 0, 0.15); }
