@@ -116,3 +116,27 @@
 - New piece `add_llm_completion`: one Transcript in and out; params: model drop-down (no label) and labeled "temperature" number box, left-aligned (the drop-down sets the width). One whole assistant message per call, via OpenRouter's chat API (new `chat()` + `chatMessages()`; `complete()` refactored onto shared `post()`/`events()` helpers, same behavior for Day 1). The reply streams into the transcript view (`outside.preview`); ↺ or an edit aborts the call (`outside.signal`).
 - New param kinds `dropdown` and `number`, and optional param labels.
 - Verified in MCP Chrome with a mocked `fetch` (no key here: `OPENROUTER_API_KEY.txt` is gone): request body = system + user messages, model, temperature 0.7, max_tokens 1000, stream; streaming shows a growing assistant balloon while the state stays "running"; the finished transcript has the full reply; ↺ mid-stream aborts and clears. **Not yet tried against the real API.**
+
+## 2026-12-03 — no LLM call right after an assistant message
+
+- Cost rule: `add_llm_completion` on a transcript that ends with an assistant message makes no call and adds an empty assistant message. Verified with a mocked fetch: system → user → LLM → LLM made 1 request; the transcript ends with "Arr!" then "".
+
+## 2026-12-03 — cost rule: 10 completions without a user message
+
+- Replaced the "no call right after an assistant message" rule: `add_llm_completion` makes no call once there are 10 assistant messages since the last user message (it adds an empty assistant message). Verified with a mocked fetch: system + 12 completions → 10 calls, the last 2 empty; system + 5 completions + user input + 7 completions → 12 calls.
+
+## 2026-12-03 — "repeat" (forever)
+
+- New C-shaped piece `repeat`: Transcript input on top, a body in its mouth (plug pointing down from the mouth's top, slot in the mouth's bottom), a triangular notch on the right of the bottom bar for a future stop condition, and no output yet (forever).
+- The body's top is bound, not connected (Blockly's tree can't have the cycle): the first empty slot up the body's chain gets the transcript each time around.
+- Machine rewritten with frames: bodies compiled separately; entering and going around are steps (the repeat glows); going around replaces the frame (tail call), so memory stays constant.
+- The transcript view now redraws incrementally (common prefix by message identity).
+- Verified (MCP Chrome, mocked fetch): the C renders with the body in its mouth; dragging a piece onto the mouth's slot snaps it in; system → repeat { user input → LLM } chats (3 turns, 3 calls, 6 messages sent on the last call, 2 frames throughout); system → repeat { LLM } stepped START, prompt, repeat, LLM, repeat, LLM…, and in 3 s of running made exactly 10 calls while the transcript grew to 33 messages, still 2 frames, pause stopped it; an empty repeat errors.
+
+## 2026-12-03 — the "until" notch
+
+- The repeat's stop-condition notch is deeper (15 × 20 px, was 8 × 14) and labeled "until" (in the slot-label style, just left of it); the C is at least 156 px wide and its bottom bar 36 px tall to fit. The label comes from the piece's `stop: { label }`.
+
+## 2026-12-03 — "until" styled like "repeat"
+
+- The "until" label now uses Blockly's `blocklyText` class (same font, size 11pt, and color as the piece's own label "repeat"), vertically centered on the notch. Checked: both compute to 14.67 px Helvetica Neue, white.

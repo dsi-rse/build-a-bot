@@ -21,6 +21,11 @@
 //
 // Children are rendered before their parents, so their sizes (and what's stacked above them) are
 // known here.
+//
+// A "c" piece (repeat) wraps a body: a chain of pieces in its mouth. A plug points down from the
+// mouth's top, into the body's first slot (the transcript each time around), and the body's last
+// piece plugs into the slot in the mouth's bottom. The mouth grows to fit the body. A triangular
+// notch on the right of the bottom bar is for a stop condition (later).
 
 const B = window.Blockly;
 const INPUT_VALUE = (B.inputs && B.inputs.inputTypes ? B.inputs.inputTypes : B.inputTypes).VALUE;
@@ -37,6 +42,11 @@ const G = {
   MINW: 110,
   ARC: 24,       // the dome on an oval piece
   LABEL: 10,     // slot-label font size
+  CARM: 18,      // the C's left arm
+  MOUTH: 28,     // an empty mouth's height
+  FOOT: 36,      // the C's bottom bar
+  TD: 15, TH: 20, // the stop condition's notch: depth, height
+  CMINW: 156,    // a C's width (at least): room for the stop condition's label and notch
 };
 G.ARMW = 2 * G.NX + G.NW;
 
@@ -64,7 +74,9 @@ B.blockRendering.register("dataflow", DataflowRenderer);
 const extentAbove = (block) => block.dfExtentAbove || 0;
 
 function layout(block, piece) {
-  const inputs = block.inputList.filter((i) => i.type === INPUT_VALUE);
+  const bodyName = piece.body && piece.body.name;
+  const inputs = block.inputList.filter((i) => i.type === INPUT_VALUE && i.name !== bodyName);
+  const bodyInput = bodyName ? block.getInput(bodyName) : null;
   const rows = block.inputList
     .filter((i) => i.type !== INPUT_VALUE)
     .map((inp) => {
@@ -97,19 +109,30 @@ function layout(block, piece) {
   const slots = inputs.map((inp, i) => ({ inp, x: i * G.ARMW, y: rel[i] + bodyTop, label: labels[i] }));
   const top = oval ? G.ARC : 0;
   const bodyH = top + 2 * G.PADY + contentH + topLabelRow + bottomLabelRow;
-  const H = bodyTop + bodyH;
+  let H = bodyTop + bodyH;
+  // a C: the mouth (as tall as the body in it), then the bottom bar
+  let mouth = null;
+  if (bodyInput) {
+    const inner = bodyInput.connection && bodyInput.connection.targetBlock();
+    const top = H, h = inner ? inner.height + extentAbove(inner) : G.MOUTH;
+    mouth = { input: bodyInput, top, bottom: top + h };
+    H = mouth.bottom + G.FOOT;
+    W = Math.max(W, G.CMINW);
+  }
   const fed = n && inputs[0].connection && inputs[0].connection.targetBlock();
   block.dfExtentAbove = n ? (fed ? fed.height + extentAbove(fed) : 0) : 0;
-  return { W, H, bodyTop, top, rows, slots, oval, topLabelRow, outLabel, contentW };
+  return { W, H, bodyTop, top, rows, slots, oval, topLabelRow, outLabel, contentW, mouth };
 }
 
 function draw(block, piece, L) {
   const { NX, NW, R } = G;
-  const { W, H, bodyTop, slots, oval } = L;
+  const { W, H, bodyTop, slots, oval, mouth } = L;
+  const out = !!block.outputConnection;
+  const bottom = (x) => (out ? ` H ${NX + NW} ${plugLeft()}` : "") + ` H ${x}`;   // the bottom edge, right to left (with the plug)
   let d;
   if (oval) {
     const R2 = 14, A = G.ARC;
-    d = `M 0,${A} C 0,${-A / 3} ${W},${-A / 3} ${W},${A} V ${H - R2} a ${R2},${R2} 0 0 1 ${-R2},${R2} H ${NX + NW} ${plugLeft()} H ${R2} a ${R2},${R2} 0 0 1 ${-R2},${-R2} Z`;
+    d = `M 0,${A} C 0,${-A / 3} ${W},${-A / 3} ${W},${A} V ${H - R2} a ${R2},${R2} 0 0 1 ${-R2},${R2}${bottom(R2)} a ${R2},${R2} 0 0 1 ${-R2},${-R2} Z`;
   } else {
     d = `M 0,${R} a ${R},${R} 0 0 1 ${R},${-R}`;
     slots.forEach((s, i) => {
@@ -118,7 +141,15 @@ function draw(block, piece, L) {
     });
     d += ` H ${W - R} a ${R},${R} 0 0 1 ${R},${R}`;
     // (with no inputs, the top edge is drawn by the line above)
-    d += ` V ${H - R} a ${R},${R} 0 0 1 ${-R},${R} H ${NX + NW} ${plugLeft()} H ${R} a ${R},${R} 0 0 1 ${-R},${-R} Z`;
+    if (mouth) {
+      const r = 4, A = G.CARM, { TD, TH } = G;
+      d += ` V ${mouth.top - R} a ${R},${R} 0 0 1 ${-R},${R}`;                       // into the mouth
+      d += ` H ${A + NX + NW} ${plugLeft()} H ${A + r} a ${r},${r} 0 0 0 ${-r},${r}`;  // the plug pointing down
+      d += ` V ${mouth.bottom - r} a ${r},${r} 0 0 0 ${r},${r}`;
+      d += ` H ${A + NX} ${notchRight()} H ${W - R} a ${R},${R} 0 0 1 ${R},${R}`;      // the slot for the body
+      d += ` V ${mouth.bottom + R} l ${-TD},${TH / 2} l ${TD},${TH / 2}`;             // the stop condition's notch
+    }
+    d += ` V ${H - R} a ${R},${R} 0 0 1 ${-R},${R}${bottom(R)} a ${R},${R} 0 0 1 ${-R},${-R} Z`;
   }
   block.pathObject.setPath(d);
 
@@ -140,8 +171,9 @@ function draw(block, piece, L) {
 
   // connections: inputs at their notches, the output at the plug
   for (const s of slots) if (s.inp.connection) s.inp.connection.setOffsetInBlock(s.x + NX, s.y);
+  if (mouth && mouth.input.connection) mouth.input.connection.setOffsetInBlock(G.CARM + NX, mouth.bottom);
   if (block.outputConnection) block.outputConnection.setOffsetInBlock(NX, H);
-  for (const c of [block.outputConnection, ...slots.map((s) => s.inp.connection)]) {
+  for (const c of [block.outputConnection, ...slots.map((s) => s.inp.connection), mouth && mouth.input.connection]) {
     if (!c) continue;
     const o = c.getOffsetInBlock();
     if (c.isHighlighted && c.isHighlighted()) block.pathObject.addConnectionHighlight(c, HIGHLIGHT, new B.utils.Coordinate(o.x, o.y), false);
@@ -168,6 +200,10 @@ function drawDecorations(block, piece, L) {
   }
   const label = (text, x, y) => { const t = svg("text", { class: "dfLabel", x, y }, g); t.textContent = text; };
   for (const s of L.slots) if (s.label) label(s.label, s.x + G.NX, s.y + G.NH + G.LABEL + 2);
+  if (L.mouth && piece.stop) {   // the stop condition's label, just left of its notch (styled like the piece's label)
+    const t = svg("text", { class: "blocklyText", x: L.W - G.TD - 6, y: L.mouth.bottom + G.R + G.TH / 2, "text-anchor": "end", "dominant-baseline": "central" }, g);
+    t.textContent = piece.stop.label;
+  }
   if (L.outLabel) label(L.outLabel, G.NX + G.NW + 6, L.H - 5);
 }
 

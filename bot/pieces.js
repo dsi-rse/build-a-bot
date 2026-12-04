@@ -6,11 +6,15 @@
 // these definitions, the machine (machine.js) runs them, and nothing else knows what they do.
 //
 //   label    the piece's name, drawn in its body
-//   shape    "rect", or "oval" (no inputs)
+//   shape    "rect", "oval" (no inputs), or "c" (with a body)
 //   color    its fill
 //   inputs   [{ name, type, label? }]: the slots on top, left to right. A label is only for when
 //            there's more than one (a lone input's meaning is obvious).
-//   output   { type, label? }: the plug on the bottom
+//   output   { type, label? }: the plug on the bottom (none: the piece is where a program ends)
+//   body     { name, type }: a function from type to type, given as a chain of pieces in the
+//            piece's C-shaped mouth (the C's top feeds the chain's first slot; its last piece plugs
+//            into the C's bottom). Such a piece is control: the machine runs it (machine.js), not run.
+//   stop     { label }: a C's notch for a stop condition, on the right of its bottom bar
 //   params   [{ name, kind, label?, ... }]: constants set in the body, top to bottom, left-aligned; a
 //            label goes before its widget. Kinds (see WIDGETS): "textbox"; "dropdown" with
 //            options: [[shown, value], …]; "number" with value, min, max, precision.
@@ -50,6 +54,15 @@ export const PIECES = {
     inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" }, params: [],
     run: async ([transcript], params, outside) => addMessage(transcript, "user", await outside.askUser()),
   },
+  // f applied again and again: x, f(x), f(f(x)), … forever (until pause). (A stop condition, later,
+  // will plug into the notch on the right of its bottom, and then it will have an output.)
+  repeat: {
+    label: "repeat", shape: "c", color: COLORS.control,
+    inputs: [{ name: "IN", type: "Transcript" }], output: null, params: [],
+    body: { name: "BODY", type: "Transcript" },
+    stop: { label: "until" },   // the stop condition's notch (nothing plugs into it yet)
+    control: "repeat",
+  },
   add_llm_completion: {
     label: "add LLM completion", shape: "rect", color: COLORS.llm,
     inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" },
@@ -57,8 +70,12 @@ export const PIECES = {
       { name: "MODEL", kind: "dropdown", options: MODELS.map((m) => [m.replace(/^[^/]*\//, ""), m]) },
       { name: "TEMP", kind: "number", label: "temperature", value: 0.7, min: 0, max: 2, precision: 0.1 },
     ],
-    // one whole message (the model's next turn); the view shows it as it streams in
+    // One whole message (the model's next turn); the view shows it as it streams in.
+    // So that a loop can't use up the class's credits: after MAX_UNANSWERED completions with no user
+    // message since, there's no call (no cost), just an empty assistant message, as if the model had
+    // lost interest. (A canned conversation of up to that many completions still works.)
     run: async ([transcript], { MODEL, TEMP }, outside) => {
+      if (completionsSinceUser(transcript) >= MAX_UNANSWERED) return addMessage(transcript, "assistant", "");
       const text = await chat({
         messages: chatMessages(transcript), model: MODEL, temperature: TEMP, signal: outside.signal,
         onText: (t) => outside.preview(addMessage(transcript, "assistant", t)),
@@ -67,6 +84,14 @@ export const PIECES = {
     },
   },
 };
+
+// LLM completions (assistant messages) since the last user message
+const MAX_UNANSWERED = 10;
+function completionsSinceUser(transcript) {
+  let n = 0;
+  for (let i = transcript.length - 1; i >= 0 && transcript[i].persona !== "user"; i--) if (transcript[i].persona === "assistant") n++;
+  return n;
+}
 
 // The widgets for constant parameters.
 let TextBox = null;   // (made in definePieces, once the multiline field is loaded)
@@ -105,12 +130,13 @@ export function definePieces() {
       init() {
         for (const inp of piece.inputs) this.appendValueInput(inp.name).setCheck(inp.type);
         this.appendDummyInput("LABEL").appendField(piece.label);
+        if (piece.body) this.appendValueInput(piece.body.name).setCheck(piece.body.type);
         for (const p of piece.params) {
           const row = this.appendDummyInput("P_" + p.name);
           if (p.label) row.appendField(p.label);
           row.appendField(WIDGETS[p.kind](p), p.name);
         }
-        this.setOutput(true, piece.output.type);
+        if (piece.output) this.setOutput(true, piece.output.type);
         this.setStyle(type);
       },
       // the START piece (see canStart)

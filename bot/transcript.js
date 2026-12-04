@@ -17,13 +17,23 @@ export const isTranscript = (v) => Array.isArray(v) && v.every((m) => m && PERSO
 // An SMS-style feed: "user" and "tool" on the right, "assistant" on the left (speech balloons), and
 // "system" in a centered box. The view only watches the program: it shows whichever transcript was
 // returned most recently.
+//
+// Transcripts share their messages (adding one copies the list, not the messages), so only the
+// messages after what the new transcript has in common with the shown one are redrawn: a transcript
+// that grows without end (a repeat) stays cheap to show. If the reader has scrolled up, the view
+// stays there; otherwise it follows the end.
 export function renderTranscript(el, transcript) {
-  el.textContent = "";
-  for (const m of transcript || []) {
-    const d = document.createElement("div");
+  const t = transcript || [], shown = el.dfShown || [];
+  const following = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+  let keep = 0;
+  while (keep < t.length && keep < shown.length && t[keep] === shown[keep]) keep++;
+  while (el.childNodes.length > keep) el.lastChild.remove();
+  for (let i = keep; i < t.length; i++) {
+    const m = t[i], d = document.createElement("div");
     d.className = "msg " + m.persona;
     d.textContent = m.text;
     el.appendChild(d);
   }
-  el.scrollTop = el.scrollHeight;
+  el.dfShown = t;
+  if (following || !keep) el.scrollTop = el.scrollHeight;
 }
