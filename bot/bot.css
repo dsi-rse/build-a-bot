@@ -92,6 +92,14 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 /* the toolbox's sections: a label between two rules */
 .blocklyFlyoutLabel.dfCategory .blocklyFlyoutLabelText { fill: #666; font: 600 14px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.5px; }
 .dfRules line { stroke: #bbb; stroke-width: 1px; }
+/* the trash can's list of what can be restored: a speech balloon from the trash can, floating over
+   the workspace (ui.js Flyout: the balloon is drawn behind the list, which is plain white in it) */
+.blocklyFlyoutBackground.dfTrashList { stroke: none; }
+#trashballoon { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 24; pointer-events: none; overflow: visible; }
+#trashballoon path { fill: #fff; stroke: #888; stroke-width: 1.5px; stroke-linejoin: round; pointer-events: visiblePainted;
+                     filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.28)); }
+#trashscroll { position: absolute; z-index: 26; overflow-y: scroll; }
+#trashscroll > div { width: 1px; }
 #feed { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 10px 16px; display: flex; flex-direction: column; gap: 18px; }   /* (room for a copy button between balloons) */
 #vdivider { position: absolute; top: 0; bottom: 0; z-index: 30;   /* above Blockly's flyout (z-index 25) */
             cursor: col-resize; background: #e2e2e2;

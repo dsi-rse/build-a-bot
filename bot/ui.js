@@ -24,22 +24,42 @@ const MAX_UNDO = 10000;      // undo steps (Blockly events) kept per program: ho
 const PANEL_W = 300;         // the left panel's width (at least)
 const STEP_MS = 100;         // a running program takes at least this long per piece, so that it can be seen
 
+// The toolbox and the trash can's list are both this flyout.
+//
 // The toolbox doesn't zoom with the workspace, and it's as wide as the left panel. Its pieces are
-// centered, in sections, each under a label between two rules (arrange). It scrolls with a native
-// scrollbar, the same as the transcript's: Blockly's own is hidden (bot.css), and a thin, scrolling
-// strip on the panel's right edge (Flyout.strip, from start) stands for it, in step with the toolbox.
+// centered, in sections, each under a label between two rules (arrange).
+//
+// The trash can's list (what can be restored) is a speech balloon from the trash can, whose lid stays
+// open while it's shown. The balloon (body and tail, one outline, with a drop shadow) is drawn behind
+// the list (balloon), with padding around it. The list is as wide as its widest piece, as tall as its
+// contents up to a margin below the top, and its bottom is above the trash can (TRASH).
+//
+// Both scroll with a native scrollbar, the same as the transcript's. Blockly's own is hidden
+// (bot.css), and a thin scrolling strip (attachStrip) stands for it, in step with the list: the
+// strip's scroll sets the list's, the wheel scrolls the strip, and the list's own scrolling (dragging
+// its background) moves the strip (setMetrics_).
+const TRASH = { M: 18, PAD: 12, R: 12, TAIL: 20, TAILW: 26, GAP: 18, CAN: 47 };   // (GAP: clears the open lid; CAN: the trash can's width)
 class Flyout extends B.VerticalFlyout {
   getFlyoutScale() { return FLYOUT_SCALE; }
   isToolbox() { const tw = this.targetWorkspace; return !!tw && tw.getFlyout(true) === this; }   // (not the trash can's)
-  // a plain rectangle (Blockly rounds the toolbox's outer corners; here it's a panel)
+  // a plain rectangle (Blockly rounds the toolbox's outer corners; here it's a panel; the trash can's
+  // list is inside its balloon)
   setBackgroundPath(w, h) {
-    if (!this.isToolbox()) return super.setBackgroundPath(w, h);
+    if (!this.isToolbox()) this.svgBackground_.classList.add("dfTrashList");
     const W = w + this.CORNER_RADIUS, H = h + 2 * this.CORNER_RADIUS;
     this.svgBackground_.setAttribute("d", `M 0,0 h ${W} v ${H} h ${-W} z`);
   }
   reflowInternal_() {
     super.reflowInternal_();
-    if (!this.isToolbox()) return;
+    if (!this.isToolbox()) {   // as wide as its widest piece (and the strip, if it scrolls), its pieces centered
+      const s = this.workspace_.scale, sw = this.strip && this.trashBox().scrolls ? this.stripW : 0;
+      const widest = Math.max(0, ...this.getContents().map((i) => i.getElement().getBoundingRectangle().getWidth()));
+      this.width_ = Math.ceil((widest + 2 * this.MARGIN) * s + sw);
+      this.centerWidth = this.width_ - sw;
+      this.arrange();
+      this.position();
+      return;
+    }
     if (Flyout.minWidth && this.width_ < Flyout.minWidth) {
       this.width_ = Flyout.minWidth;
       this.position();
@@ -51,10 +71,9 @@ class Flyout extends B.VerticalFlyout {
     }
     this.arrange();
   }
-  // each piece and label centered in the panel (left of the scroll strip), and a rule on either side
-  // of each label
+  // each piece and label centered (left of the scroll strip), and a rule on either side of each label
   arrange() {
-    const fw = this.workspace_, s = fw.scale, w = (Flyout.centerWidth || this.width_) / s, GAP = 10;
+    const fw = this.workspace_, s = fw.scale, w = (this.centerWidth || this.width_) / s, GAP = 10;
     if (this.rules && this.rules.parentNode) this.rules.remove();
     this.rules = B.utils.dom.createSvgElement("g", { class: "dfRules" }, fw.getCanvas());
     for (const item of this.getContents()) {
@@ -68,18 +87,78 @@ class Flyout extends B.VerticalFlyout {
         B.utils.dom.createSvgElement("line", { x1: q.right + GAP, x2: w - this.MARGIN, y1: y, y2: y }, this.rules);
       }
     }
-    Flyout.fitStrip();
+    this.fitStrip();
   }
-  // the wheel scrolls the strip, which scrolls the toolbox (one source of truth)
+  // the trash can's list: above the trash can, in its balloon
+  position() {
+    if (this.isToolbox() || !this.balloon) return super.position();
+    if (!this.isVisible() || !this.targetWorkspace.isVisible()) return;
+    const { tipX, tipY, bottom, H, scrolls } = this.trashBox(), { M, PAD } = TRASH, W = this.width_;
+    const x = Math.round(this.targetWorkspace.getMetricsManager().getSvgMetrics().width - M - PAD - W), y = Math.round(bottom - H);
+    this.height_ = H;
+    this.setBackgroundPath(W - this.CORNER_RADIUS, H - 2 * this.CORNER_RADIUS);
+    this.positionAt_(W, H, x, y);
+    this.drawBalloon(x, y, W, H, tipX, tipY);
+    if (this.strip) Object.assign(this.strip.style, { display: scrolls ? "" : "none", left: x + W - this.stripW + "px", top: y + "px", height: H + "px", width: this.stripW + "px" });
+    this.fitStrip();
+  }
+  // where the trash can's list goes: the tail's tip (above the open lid), the list's bottom edge, its
+  // height (its contents', up to a margin below the top), and whether it has to scroll
+  trashBox() {
+    const tc = this.targetWorkspace.trashcan, { M, PAD, TAIL, GAP, CAN } = TRASH, s = this.workspace_.scale;
+    const tipX = tc.left + CAN / 2, tipY = tc.top - GAP, bottom = tipY - TAIL - PAD;
+    const contentH = (Math.max(0, ...this.getContents().map((i) => i.getElement().getBoundingRectangle().bottom)) + this.MARGIN) * s;
+    const room = bottom - M - PAD;
+    return { tipX, tipY, bottom, H: Math.round(Math.max(48, Math.min(contentH, room))), scrolls: contentH > room + 1 };
+  }
+  // one outline around the body (the list, with padding) and the tail, pointing at the trash can
+  drawBalloon(x, y, W, H, tipX, tipY) {
+    const { PAD, R, TAILW } = TRASH, L = x - PAD, T = y - PAD, Rt = x + W + PAD, Bt = y + H + PAD;
+    const c = Math.min(Math.max(tipX, L + R + TAILW / 2), Rt - R - TAILW / 2);   // (the tail's base, on the bottom edge)
+    this.balloon.firstElementChild.setAttribute("d", `M ${L + R},${T} H ${Rt - R} A ${R},${R} 0 0 1 ${Rt},${T + R} V ${Bt - R} A ${R},${R} 0 0 1 ${Rt - R},${Bt} ` +
+      `H ${c + TAILW / 2} L ${tipX},${tipY} L ${c - TAILW / 2},${Bt} H ${L + R} A ${R},${R} 0 0 1 ${L},${Bt - R} V ${T + R} A ${R},${R} 0 0 1 ${L + R},${T} Z`);
+    this.balloon.style.display = "";
+  }
+  hide() {
+    super.hide();
+    if (!this.isToolbox()) {
+      if (this.balloon) this.balloon.style.display = "none";
+      if (this.strip) this.strip.style.display = "none";
+    }
+  }
+  // the native scrollbar: a strip (an element with a child as tall as the list's scroll range)
+  attachStrip(el, width) {
+    this.strip = el;
+    this.stripW = width;
+    el.addEventListener("scroll", () => { const sb = this.workspace_.scrollbar; if (sb) sb.setY(el.scrollTop); });
+  }
+  // (only while it's shown: hidden, its height is 0, and the range would come out wrong; it's fitted
+  // again whenever it's shown, and on each turn of the wheel)
+  fitStrip() {
+    const st = this.strip, m = this.workspace_.getMetricsManager();
+    if (!st || !st.clientHeight) return;
+    st.firstElementChild.style.height = Math.max(0, m.getScrollMetrics().height - m.getViewMetrics().height + st.clientHeight) + "px";
+    this.syncStrip();
+  }
+  syncStrip() {
+    const st = this.strip;
+    if (!st || !st.clientHeight || !this.isVisible()) return;
+    const m = this.workspace_.getMetricsManager(), top = m.getViewMetrics().top - m.getScrollMetrics().top;
+    if (Math.abs(st.scrollTop - top) > 1) st.scrollTop = top;
+  }
+  setMetrics_(a) {
+    super.setMetrics_(a);
+    this.syncStrip();
+  }
+  // the wheel scrolls the strip, which scrolls the list (one source of truth)
   wheel_(e) {
-    if (!this.isToolbox() || !Flyout.strip) return super.wheel_(e);
+    if (!this.strip) return super.wheel_(e);
     e.preventDefault();
     e.stopPropagation();
-    Flyout.strip.scrollTop += B.browserEvents.getScrollDeltaPixels(e).y;
+    this.fitStrip();
+    this.strip.scrollTop += B.browserEvents.getScrollDeltaPixels(e).y;
   }
 }
-// (set by start: no-ops until then)
-Flyout.fitStrip = () => {};
 // The workspace has no edges: it can be dragged (and blocks put) anywhere.
 class Metrics extends B.MetricsManager {
   getScrollMetrics(inWorkspaceUnits) {
@@ -196,21 +275,22 @@ export function start(opts) {
   // Two tabs: the toolbox (for building) and the transcript view with the user's input box (for
   // running); a divider on its right edge makes the panel wider or narrower.
   const tooltabs = $("tooltabs"), convo = $("convo"), vdivider = $("vdivider"), bardivider = $("bardivider"), strip = $("toolscroll");
-  // the toolbox's native scrollbar (see Flyout)
-  Flyout.strip = strip;
+  // the native scrollbars (see Flyout): the toolbox's, and the trash can's list's (in its balloon)
   const SW = Math.max(12, strip.offsetWidth - strip.clientWidth);   // (the scrollbar's width: 0 for overlay scrollbars)
-  Flyout.fitStrip = () => {
-    const f = ws.getFlyout(), m = f && f.getWorkspace().getMetricsManager();
-    if (!m) return;
-    // (the same scroll range as the toolbox's)
-    strip.firstElementChild.style.height = Math.max(0, m.getScrollMetrics().height - m.getViewMetrics().height + strip.clientHeight) + "px";
-    const top = m.getViewMetrics().top - m.getScrollMetrics().top;
-    if (Math.abs(strip.scrollTop - top) > 1) strip.scrollTop = top;
-  };
-  strip.addEventListener("scroll", () => {
-    const f = ws.getFlyout(), fw = f && f.getWorkspace();
-    if (fw && fw.scrollbar) fw.scrollbar.setY(strip.scrollTop);
-  });
+  const tbox = ws.getFlyout();
+  tbox.attachStrip(strip, SW);
+  if (ws.trashcan && ws.trashcan.flyout) {
+    const tf = ws.trashcan.flyout, tc = ws.trashcan;
+    tf.balloon = $("trashballoon");
+    tf.attachStrip($("trashscroll"), SW);
+    tf.balloon.firstElementChild.addEventListener("wheel", (e) => tf.wheel_(e), { passive: false });   // (its padding too)
+    // the lid stays open while the list is shown: it's what the balloon comes from
+    const setLid = tc.setLidOpen.bind(tc);
+    tc.setLidOpen = (open) => setLid(open || tc.contentsIsOpen());
+    const open = tc.openFlyout.bind(tc), close = tc.closeFlyout.bind(tc);
+    tc.openFlyout = () => { open(); setLid(true); };
+    tc.closeFlyout = () => { close(); setLid(false); };
+  }
   ws.updateToolbox(toolbox());
   const minPanelW = Math.ceil(ws.getFlyout().getWidth());   // (at least as wide as the widest piece in it)
   const PANEL = opts.storageKey + ":panel", PANELS = ["Toolbox", "Transcript"];
@@ -218,6 +298,7 @@ export function start(opts) {
     for (const t of tooltabs.children) t.classList.toggle("on", t.dataset.name === name);
     convo.style.display = name === "Transcript" ? "flex" : "none";   // (over the toolbox)
     strip.style.display = name === "Toolbox" ? "" : "none";
+    if (name === "Toolbox") tbox.fitStrip();
     localStorage.setItem(PANEL, name);
     if (name === "Transcript") fitReply();
   }
@@ -229,7 +310,7 @@ export function start(opts) {
   function placeWidth() {
     panelW = Math.round(Math.max(minPanelW, 200, Math.min(panelW, 0.6 * window.innerWidth)));
     Flyout.minWidth = panelW + VD;
-    Flyout.centerWidth = panelW - SW;   // (the pieces are centered left of the scroll strip)
+    tbox.centerWidth = panelW - SW;   // (the pieces are centered left of the scroll strip)
     tooltabs.style.width = panelW + "px";
     bardivider.style.width = VD + "px";   // (the vertical divider, continued up through the bar)
     convo.style.width = panelW + "px";
@@ -517,7 +598,7 @@ export function start(opts) {
     history.style.right = box.right - r.right + "px";
     history.style.top = r.bottom - box.top + 10 + "px";
   }
-  new ResizeObserver(() => { B.svgResize(ws); fitReply(); Flyout.fitStrip(); requestAnimationFrame(placeUndo); }).observe($("blockly"));
+  new ResizeObserver(() => { B.svgResize(ws); fitReply(); tbox.fitStrip(); requestAnimationFrame(placeUndo); }).observe($("blockly"));
   // ⌘Z / Ctrl+Z undo, ⌘Y / Ctrl+Y (or with Shift+Z) redo, except while typing in a text field
   for (const name of ["undo", "redo"]) B.ShortcutRegistry.registry.unregister(name);
   document.addEventListener("keydown", (e) => {

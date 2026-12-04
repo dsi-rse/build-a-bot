@@ -402,3 +402,16 @@
 - Taking a piece out of the trash didn't remove it. The check ran on Blockly's create event, which arrives after the trash's list has closed. Now `BlockDragStrategy.getTargetBlock` is wrapped: when a drag copies a piece out of the trash's list, that entry comes off.
   - Verified with real (synthetic-pointer) drags: three takes in a row give the top entry, then the next, then the next, including a repeat with a tool loop and an "or" condition.
 - Jim also saw a restored piece "partly blanked by white until moved". Not reproduced: the trash's list closes when the drag starts, and the restored unit draws completely.
+
+## 2026-12-04 — trash list outlined; toolbox scrolling fixed for good
+
+- The trash can's list has an outline and a shadow (Jim: otherwise its pieces look like they're in the workspace, and the trash can seems to have vanished).
+- The intermittent toolbox-scrolling bug: reproduced by laying the toolbox out again while the Transcript tab hides the scroll strip. Its height was then 0, so the scroll range came out 798 px short (the toolbox scrolled 44 px instead of 300).
+  - `fitStrip` now skips while the strip is hidden, and it refits when the Toolbox tab is shown and on every turn of the wheel.
+  - Verified: after the same sequence, the full range.
+
+## 2026-12-04 — the trash can's list as a speech balloon
+
+- The trash can's list is a speech balloon from the trash can: the body and tail are one outline with a drop shadow, drawn behind the list. It has padding, margins (18 px from the top and right), and its bottom above the trash can. Its tail points at the lid, which stays open while the list is shown.
+- It scrolls with a native scrollbar when it's too tall. The toolbox's strip code moved into the Flyout class (`attachStrip`, `fitStrip`, `syncStrip` from `setMetrics_`), so both lists share it.
+- Verified: a short list (no scrollbar), a long list (full scroll range with the wheel and the strip), dragging out (the piece lands under the pointer), and closing (the balloon, strip and lid all reset).
