@@ -27,20 +27,21 @@
 //   gaps     { prefix, type }: an "e" piece's gaps, as many as there are pieces in them, plus an empty
 //            one at the end: inputs prefix + 0, 1, … of the type, inside the bottom of each gap (they're
 //            optional). The top of each gap has a plug pointing down, as a C's mouth does.
-//   tool     the name of the tool (tools.js) that a piece is: it goes in an "add tool result" gap
+//   tool     the name of the tool (tools.js) that a piece is: it goes in an "append tool result" gap
 //   minWidth so that a second plug is far enough right
 //   body     { name, type }: a function from type to type, given as a chain of pieces in the
 //            piece's C-shaped mouth (the C's top feeds the chain's first slot; its last piece plugs
 //            into the C's bottom). Such a piece is control: the machine runs it (machine.js), not run.
 //   stop     { name, type, label }: a C's notch for a stop condition (a Boolean), on the right of its
-//            bottom bar. Until it's filled, the C repeats forever and has no output.
+//            bottom bar. Until it's filled, the C repeats forever and has no output. (A C without a
+//            stop, like "only last message", runs its body once and always has an output.)
 //   params   [{ name, kind, label?, suffix?, inline?, ... }]: constants set in the body, top to
 //            bottom, left-aligned; a label goes before its widget and a suffix after it; inline puts
 //            it on the same row as the one before (for the first one: right of the piece's label, or
 //            first, if the piece has no label). Kinds (see WIDGETS): "textbox"; "dropdown" with
 //            options: [[shown, value], …]; "number" with value, min, max, precision; "counter" (a whole
 //            number with up and down arrows) with value, min, max; "checkbox".
-//            foot: on a C's bottom bar, right-aligned under its "until".
+//            value: a textbox's text to begin with (so the toolbox's copy comes with it).
 //            required: a message; left empty, the program stops before it starts, with that error.
 //            A textbox grows with its text and wraps it past maxWidth (default TEXTBOX_MAX_W;
 //            Infinity: never); with fitBelow, it's at least wide enough that its row is as wide as
@@ -55,7 +56,7 @@
 //   canStart a piece that can be the program's START (there's exactly one in each program)
 //
 // Types are Blockly connection checks: an output only plugs into a slot of the same type.
-import { emptyTranscript, addMessage, ROLES } from "./transcript.js";
+import { emptyTranscript, addMessage } from "./transcript.js";
 import { findFirst } from "./text.js";
 import { MODELS, chat, chatMessages } from "./openrouter.js";
 import { TOOLS } from "./tools.js";
@@ -66,13 +67,13 @@ const B = window.Blockly;
 // (the pieces that add messages have the colors of those messages in the transcript view: see bot.css)
 export const COLORS = {
   control: "#d9a02b",   // new transcript, repeat
-  system: "#fbe68a",    // add system prompt: light, so its label is dark (dark: true)
-  user: "#1f7aec",      // add user input
-  llm: "#8a63d2",       // add LLM completion
-  message: "#d4e9fb",   // taking a message out of a transcript (last message): very light blue, so its label is dark
-  text: "#4fa84f",      // tests on text (contains)
+  system: "#fbe68a",    // append system prompt: light, so its label is dark (dark: true)
+  user: "#1f7aec",      // append user input
+  llm: "#8a63d2",       // append LLM completion
+  message: "#d4e9fb",   // messages: taking one out of a transcript (last message) and testing it (contains): very light blue, so their labels are dark
+  tools: "#4fa84f",     // the tools (their results are ipython messages, in the same green)
   logic: "#dcdcdc",     // Boolean operators (not, and, or): light grey, with dark labels (dark: true)
-  tools: "#f5cbe6",     // add tool result: light pink, so its label is dark (the tools themselves are green: their results are ipython messages)
+  dispatch: "#f5cbe6",  // append tool result: light pink, so its label is dark
   outline: "#8c8c8c",   // every piece's outline, so that connected pieces don't blend together
 };
 
@@ -84,24 +85,31 @@ export const PIECES = {
     run: () => emptyTranscript(),
   },
   add_system_prompt: {
-    label: "add system prompt", shape: "rect", color: COLORS.system, dark: true,
+    label: "append system prompt", shape: "rect", color: COLORS.system, dark: true,
     inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" },
     params: [{ name: "TEXT", kind: "textbox" }],
     run: ([transcript], { TEXT }) => addMessage(transcript, "system", TEXT),
   },
   add_user_input: {
-    label: "add user input", shape: "rect", color: COLORS.user,
+    label: "append user input", shape: "rect", color: COLORS.user,
     inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" }, params: [],
     run: async ([transcript], params, outside) => addMessage(transcript, "user", await outside.askUser()),
   },
+  // Reasoning: the harness's prompts to the LLM, as user messages (blue, like the user's own), with
+  // their text filled in to begin with: the begin, continue, and end phases of a reasoning loop
+  // (the shortest begin and continue texts that, in tests on llama-3.3-70b, gave one short step per
+  // message and ended with END REASONING: see notes/README.md "Reasoning")
+  ...harnessPrompt("begin_reasoning", "begin reasoning",
+    'Write only your first step, then stop: you will be asked for the next one. When you have the answer and have checked it, write "END REASONING".'),
+  ...harnessPrompt("continue_reasoning", "continue reasoning",
+    'Write only your next step, then stop. If you have the answer and have checked it, write "END REASONING" instead.'),
+  ...harnessPrompt("end_reasoning", "end reasoning",
+    "Now write your final answer to the user, who hasn't seen your reasoning. Make the answer complete on its own."),
   // f applied again and again: x, f(x), f(f(x)), … until the condition in its "until" notch is true
   // (after a time around), and then that transcript is its output. With no condition, forever.
   repeat: {
     label: "repeat", shape: "c", color: COLORS.control,
-    inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" },
-    // the output is the transcript going in plus only the last message of the last time around (so a
-    // loop's tool calls and results don't stay in the conversation, just the answer they led to)
-    params: [{ name: "ONLY_LAST", kind: "checkbox", suffix: "only last message", foot: true }],
+    inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" }, params: [],
     body: { name: "BODY", type: "Transcript" },
     stop: { name: "UNTIL", type: "Boolean", label: "until" },
     control: "repeat",
@@ -115,17 +123,26 @@ export const PIECES = {
     params: [{ name: "N", kind: "counter", inline: true, suffix: "times", value: 1, min: 1, max: 1000000 }],
     control: "count",
   },
-  // the same transcript, and (on the far right) its last message from a role (or any)
+  // The function in its mouth, applied once, and then only its result's last message is kept: the
+  // output is the transcript going in plus that message (so what the function did to get there, such
+  // as reasoning or tool calls, doesn't stay in the conversation, just what it led to). The machine
+  // runs it (machine.js).
+  only_last: {
+    label: "only last message", shape: "c", color: COLORS.control,
+    inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" }, params: [],
+    body: { name: "BODY", type: "Transcript" },
+    control: "only_last",
+  },
+  // the same transcript, and (on the far right) its last message (null if there's none)
   last_message: {
     label: "last message", shape: "rect", color: COLORS.message, dark: true,
-    inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" },
-    params: [{ name: "ROLE", kind: "dropdown", inline: true, options: [["any", "any"], ...ROLES.map((r) => [r, r])] }],
-    secondary: { name: "MSG", type: "Message", of: (t, { ROLE }) => [...t].reverse().find((m) => ROLE === "any" || m.role === ROLE) || null },
+    inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" }, params: [],
+    secondary: { name: "MSG", type: "Message", of: (t) => t[t.length - 1] || null },
     run: ([transcript]) => transcript,
   },
   // whether a message contains the text (no message: false)
   contains: {
-    label: "contains", shape: "rect", color: COLORS.text,
+    label: "contains", shape: "rect", color: COLORS.message, dark: true,
     inputs: [{ name: "MSG", type: "Message", fromAbove: true }], output: { type: "Boolean", side: "left" },
     params: [
       { name: "TEXT", kind: "textbox", inline: true, fitBelow: true, required: "contains what?" },
@@ -154,7 +171,7 @@ export const PIECES = {
     run: ([a, b]) => a || b,
   },
   add_llm_completion: {
-    label: "add LLM completion", shape: "rect", color: COLORS.llm,
+    label: "append LLM completion", shape: "rect", color: COLORS.llm,
     inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" },
     params: [
       { name: "MODEL", kind: "dropdown", options: MODELS.map((m) => [m.replace(/^[^/]*\//, ""), m]) },
@@ -166,11 +183,13 @@ export const PIECES = {
     // lost interest. (A canned conversation of up to that many completions still works.)
     run: async ([transcript], { MODEL, TEMP }, outside) => {
       if (completionsSinceUser(transcript) >= MAX_UNANSWERED) return addMessage(transcript, "assistant", "");
+      let cut = false;   // (at the length limit: the view says so, the model isn't told)
       const text = await chat({
         messages: chatMessages(transcript), model: MODEL, temperature: TEMP, signal: outside.signal,
         onText: (t) => outside.preview(addMessage(transcript, "assistant", t)),
+        onFinish: (reason) => { cut = reason === "length"; },
       });
-      return addMessage(transcript, "assistant", text);
+      return addMessage(transcript, "assistant", text, cut ? { cut: true } : undefined);
     },
   },
   // If the transcript's last message is a tool call (toolcall.js), the tool in the gaps with that
@@ -180,7 +199,7 @@ export const PIECES = {
   // LLM completion and this stops when the LLM answers instead of calling a tool. Not hooked to
   // anything, a message that isn't a tool call is an error too. The machine runs it (machine.js).
   add_tool_result: {
-    label: "add tool result", shape: "e", color: COLORS.tools, dark: true,
+    label: "append tool result", shape: "e", color: COLORS.dispatch, dark: true,
     inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" }, params: [],
     gaps: { prefix: "TOOL", type: "FunctionResult" },
     secondary: { name: "HOOK", type: "Boolean", hook: true },
@@ -189,7 +208,7 @@ export const PIECES = {
   // the tools (tools.js): each one takes a call's arguments (its slot is bound to them, as a C's
   // body's first slot is) and returns the text of the result message
   ...Object.fromEntries(Object.entries(TOOLS).map(([name, tool]) => ["tool_" + name, {
-    label: tool.signature, shape: "rect", color: COLORS.text,
+    label: tool.signature, shape: "rect", color: COLORS.tools,
     inputs: [{ name: "ARGS", type: "FunctionArguments" }], output: { type: "FunctionResult" }, params: [],
     tool: name,
     run: ([args]) => {
@@ -198,7 +217,7 @@ export const PIECES = {
   }])),
 };
 
-// Where an "add tool result"'s hook goes, when it's the last piece in a repeat's mouth: the first
+// Where an "append tool result"'s hook goes, when it's the last piece in a repeat's mouth: the first
 // empty Boolean slot of the repeat's condition, left to right ({ hook, block, name }), or the empty
 // "until" notch itself ({ hook, until: true }). Null if there's no such piece there, or no empty slot.
 export function hookTarget(repeat) {
@@ -229,6 +248,16 @@ export function emptyBoolSlots(cond) {
 // whether a C stops (and so has an output): with a condition in its "until" notch, or a hook in it
 export const stops = (block) => !!(block.getInputTargetBlock(block.piece.stop.name) || (hookTarget(block) || {}).until);
 
+// a piece that adds a user message with the given text (which can be changed)
+function harnessPrompt(type, label, text) {
+  return { [type]: {
+    label, shape: "rect", color: COLORS.user,
+    inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" },
+    params: [{ name: "TEXT", kind: "textbox", value: text }],
+    run: ([transcript], { TEXT }) => addMessage(transcript, "user", TEXT),
+  } };
+}
+
 // LLM completions (assistant messages) since the last user message
 const MAX_UNANSWERED = 10;
 function completionsSinceUser(transcript) {
@@ -240,12 +269,13 @@ function completionsSinceUser(transcript) {
 // The widgets for constant parameters.
 let TextBox = null;   // (made in definePieces, once the multiline field is loaded)
 let CheckBox = null;
+let ToggleLabel = null;
 let Counter = null;
 const ARROWS = 13;    // a counter's arrows: their column's width
 const CHECKBOX = 18;  // a checkbox's size: big enough for an easy-to-see ×
 const WIDGETS = {
   textbox: (p) => {
-    const f = new TextBox("");
+    const f = new TextBox(p.value || "");
     f.maxDisplayLength = Infinity;   // the piece grows to show all of it
     f.maxWidth = p.maxWidth || TEXTBOX_MAX_W;
     f.fitBelow = !!p.fitBelow;
@@ -258,6 +288,7 @@ const WIDGETS = {
 };
 const TEXTBOX_MIN_W = 140;   // so that an empty one is still a box to click in
 const TEXTBOX_MAX_W = 480;   // wider than this, its text wraps (at spaces, or anywhere in a long word)
+const TEXTBOX_TOOLBOX_MAX_W = 240;   // (in the toolbox: so that prefilled text doesn't make it wide)
 
 // Dragging won't connect a piece below a C whose "until" is empty (it would never get anything).
 // Only drags are checked, so loading and undo connect whatever was connected.
@@ -298,6 +329,14 @@ export function definePieces() {
   B.FieldMultilineInput.showHint = false;      // no "⏎ newline / ⇧⏎ commit" bar
   B.FieldMultilineInput.enterCommits = false;  // Enter makes a new line
   // a checkbox with a bigger box and its × centered in it (the box's color is in bot.css)
+  // a checkbox's label: clicking it clicks the checkbox (dragging it drags the piece, as usual)
+  ToggleLabel = class extends B.FieldLabel {
+    constructor(text, target) { super(text); this.target = target; this.EDITABLE = true; this.SERIALIZABLE = false; }
+    showEditor_() {
+      const block = this.getSourceBlock(), box = block && block.getField(this.target);
+      if (box) box.setValue(box.getValue() === "TRUE" ? "FALSE" : "TRUE");
+    }
+  };
   CheckBox = class extends B.FieldCheckbox {
     updateSize_() {
       super.updateSize_();
@@ -350,7 +389,7 @@ export function definePieces() {
       if (!text) return B.Field.NBSP;
       const c = this.getConstants();
       measure.font = `${c.FIELD_TEXT_FONTWEIGHT} ${c.FIELD_TEXT_FONTSIZE}pt ${c.FIELD_TEXT_FONTFAMILY}`;
-      const max = this.maxWidth - 2 * c.FIELD_BORDER_RECT_X_PADDING;
+      const max = this.maxW() - 2 * c.FIELD_BORDER_RECT_X_PADDING;
       return text.split("\n").flatMap((line) => wrap(line, max, (t) => measure.measureText(t).width))
         .map((l) => l.replace(/\s/g, B.Field.NBSP)).join("\n");
     }
@@ -365,9 +404,13 @@ export function definePieces() {
       const others = rows[i].fieldRow.filter((f) => f !== this && f.isVisible());
       return w - rowWidth(others) - (others.length ? 6 : 0);
     }
+    maxW() {
+      const block = this.getSourceBlock();
+      return block && block.isInFlyout ? Math.min(this.maxWidth, TEXTBOX_TOOLBOX_MAX_W) : this.maxWidth;
+    }
     updateSize_() {
       super.updateSize_();
-      this.setWidth_(Math.min(this.maxWidth, Math.max(this.fitBelow ? 0 : TEXTBOX_MIN_W, this.size_.width)));
+      this.setWidth_(Math.min(this.maxW(), Math.max(this.fitBelow ? 0 : TEXTBOX_MIN_W, this.size_.width)));
     }
     // (measured each time the piece is laid out: the controls below may be measured after this)
     getSize() {
@@ -395,7 +438,7 @@ export function definePieces() {
           if (!p.inline || !row) row = this.appendDummyInput("P_" + p.name);
           if (p.label) row.appendField(p.label);
           row.appendField(WIDGETS[p.kind](p), p.name);
-          if (p.suffix) row.appendField(p.suffix);
+          if (p.suffix) row.appendField(p.kind === "checkbox" ? new ToggleLabel(p.suffix, p.name) : p.suffix);
         }
         if (piece.gaps) { this.dfGaps = 0; this.setGaps(1); }
         if (piece.stop) this.appendValueInput(piece.stop.name).setCheck(piece.stop.type);
@@ -488,9 +531,9 @@ export const paramsOf = (block) => Object.fromEntries(block.piece.params.map((p)
 
 // The toolbox's tabs, and the pieces in each, in order.
 export const CATEGORIES = {
-  AI: ["add_system_prompt", "add_user_input", "add_llm_completion", "add_tool_result"],   // (every program has its one "new transcript": START)
+  AI: ["add_system_prompt", "add_user_input", "add_llm_completion", "add_tool_result", "begin_reasoning", "continue_reasoning", "end_reasoning"],   // (every program has its one "new transcript": START)
   Tools: Object.keys(TOOLS).map((name) => "tool_" + name),   // (only the tools)
-  Util: ["repeat", "times", "last_message", "contains", "not", "and", "or"],
+  Util: ["repeat", "times", "only_last", "last_message", "contains", "not", "and", "or"],
 };
 export const toolbox = (category) => ({ kind: "flyoutToolbox", contents: CATEGORIES[category].map((type) => ({ kind: "block", type })) });
 
@@ -504,19 +547,29 @@ export const theme = () => B.Theme.defineTheme("dataflow", {
   fontStyle: { family: '"Helvetica Neue", Helvetica, Arial, sans-serif', size: 11 },
 });
 
-// A saved program from an older version of the language, brought up to date: "last message"'s
-// drop-down was PERSONA, and a tool's result was "tool" (now ROLE, "ipython").
+// A saved program from an older version of the language, brought up to date:
+// - "last message" had a drop-down for the role (PERSONA, then ROLE); now it takes the last message
+// - repeat had an "only last message" checkbox (ONLY_LAST); now that's a C of its own, so a repeat
+//   with it checked becomes that C with the repeat inside
 export function upgradeProgram(json) {
-  const walk = (b) => {
-    if (!b || typeof b !== "object") return;
-    if (b.type === "last_message" && b.fields && "PERSONA" in b.fields) {
-      b.fields.ROLE = b.fields.PERSONA === "tool" ? "ipython" : b.fields.PERSONA;
-      delete b.fields.PERSONA;
+  const up = (b) => {   // (returns what goes in b's place)
+    if (!b || typeof b !== "object") return b;
+    for (const inp of Object.values(b.inputs || {})) if (inp.block) inp.block = up(inp.block);
+    if (b.next && b.next.block) b.next.block = up(b.next.block);
+    if (b.type === "last_message" && b.fields) { delete b.fields.PERSONA; delete b.fields.ROLE; }
+    if (b.type === "repeat" && b.fields && "ONLY_LAST" in b.fields) {
+      const on = b.fields.ONLY_LAST === "TRUE";
+      delete b.fields.ONLY_LAST;
+      if (on) {
+        const c = { type: "only_last", inputs: { BODY: { block: b } } };
+        if (b.inputs && b.inputs.IN) { c.inputs.IN = b.inputs.IN; delete b.inputs.IN; }
+        for (const k of ["x", "y"]) if (k in b) { c[k] = b[k]; delete b[k]; }
+        return c;
+      }
     }
-    for (const inp of Object.values(b.inputs || {})) walk(inp.block);
-    if (b.next) walk(b.next.block);
+    return b;
   };
-  for (const b of (json && json.blocks && json.blocks.blocks) || []) walk(b);
+  if (json && json.blocks && Array.isArray(json.blocks.blocks)) json.blocks.blocks = json.blocks.blocks.map(up);
   return json;
 }
 

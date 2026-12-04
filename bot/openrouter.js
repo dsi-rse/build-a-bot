@@ -151,19 +151,22 @@ export async function complete({ prompt, model, temperature, stop, signal, onTex
 // Streams the model's next message in a conversation, messages = [{ role, content }], with the
 // model's own chat template (applied by the provider). It ends when the model ends its turn, or at
 // maxTokens (at most MAX_TOKENS). onText(textSoFar) is called as it grows; the whole text is returned.
-export async function chat({ messages, model, temperature, signal, onText, maxTokens }) {
+// onFinish(reason) is called at the end: "stop" (the model ended its turn) or "length" (cut off).
+export async function chat({ messages, model, temperature, signal, onText, onFinish, maxTokens }) {
   const body = { model, messages, temperature: +temperature, max_tokens: cap(maxTokens), stream: true };
   const route = ROUTES[model];
   if (route && route.provider) body.provider = route.provider;   // (where "ipython" was checked)
-  let text = "";
+  let text = "", finish = null;
   const res = await post("/chat/completions", body, signal);
   for await (const j of events(res)) {
     const c = j.choices && j.choices[0];
+    if (c && c.finish_reason) finish = c.finish_reason;
     const t = c && c.delta ? c.delta.content || "" : "";
     if (!t) continue;
     text += t;
     if (onText) onText(text);
   }
+  if (onFinish) onFinish(finish);
   return text;
 }
 

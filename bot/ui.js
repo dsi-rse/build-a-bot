@@ -103,7 +103,7 @@ export function start(opts) {
   // ---------------------------------------------------------------- the left panel
   // the toolbox (one tab for now), then a divider, then the transcript view and the input box; another
   // divider on its right edge makes the whole panel wider or narrower
-  const tooltabs = $("tooltabs"), convo = $("convo"), divider = $("divider"), vdivider = $("vdivider");
+  const tooltabs = $("tooltabs"), convo = $("convo"), divider = $("divider"), vdivider = $("vdivider"), bardivider = $("bardivider");
   // the toolbox's tabs (bot/pieces.js CATEGORIES); the panel is at least as wide as the widest
   const TOOLTAB = opts.storageKey + ":tooltab";
   let minPanelW = 0;
@@ -122,7 +122,8 @@ export function start(opts) {
   function placeWidth() {
     panelW = Math.round(Math.max(minPanelW, 200, Math.min(panelW, 0.6 * window.innerWidth)));
     Flyout.minWidth = panelW + VD;
-    tooltabs.style.width = panelW + VD + "px";
+    tooltabs.style.width = panelW + "px";
+    bardivider.style.width = VD + "px";   // (the vertical divider, continued up through the bar)
     convo.style.width = panelW + "px";
     divider.style.width = panelW + 1 + "px";   // (over the vertical divider's left border: a clean T where they meet)
     vdivider.style.left = panelW + "px";
@@ -131,18 +132,18 @@ export function start(opts) {
     ws.getFlyout().reflow();
   }
   placeWidth();
-  vdivider.addEventListener("pointerdown", (e) => {
+  for (const handle of [vdivider, bardivider]) handle.addEventListener("pointerdown", (e) => {
     e.preventDefault();
-    try { vdivider.setPointerCapture(e.pointerId); } catch (err) { /* not a real pointer */ }
+    try { handle.setPointerCapture(e.pointerId); } catch (err) { /* not a real pointer */ }
     const grab = e.clientX - $("blockly").getBoundingClientRect().left - panelW;   // (where in the divider it was grabbed)
     const move = (ev) => { panelW = ev.clientX - $("blockly").getBoundingClientRect().left - grab; placeWidth(); };
     const up = () => {
-      vdivider.removeEventListener("pointermove", move);
-      vdivider.removeEventListener("pointerup", up);
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
       localStorage.setItem(WIDTH, String(panelW));
     };
-    vdivider.addEventListener("pointermove", move);
-    vdivider.addEventListener("pointerup", up);
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
   });
   const SPLIT = opts.storageKey + ":split";
   let split = Math.min(0.85, Math.max(0.15, +localStorage.getItem(SPLIT) || 0.5));
@@ -152,6 +153,7 @@ export function start(opts) {
     divider.style.top = y + "px";
     convo.style.top = y + divider.offsetHeight + "px";
     ws.getFlyout().position();
+    fitReply();
   }
   divider.addEventListener("pointerdown", (e) => {
     e.preventDefault();
@@ -489,10 +491,20 @@ export function start(opts) {
     reply.classList.remove("bot-current");
     return a;
   }
+  // the input box grows with its text, up to half of the panel's bottom part, and then scrolls
+  function fitReply() {
+    const max = Math.max(0, Math.floor(convo.clientHeight / 2));
+    reply.style.height = "auto";   // (to measure the text: min-height keeps it at least its usual size)
+    const want = reply.scrollHeight + 2;   // (+ its borders)
+    reply.style.height = Math.min(want, max) + "px";
+    reply.style.overflowY = want > max ? "auto" : "hidden";
+  }
+  reply.addEventListener("input", fitReply);
   function send() {
     if (!asking || !reply.value.trim()) return;
     const text = reply.value;
     reply.value = "";
+    fitReply();
     endAsk().resolve(text);
   }
   reply.addEventListener("keydown", (e) => {

@@ -34,10 +34,10 @@
 // slots, left to right, get the messages of the pieces with square plugs on the body's spine (its
 // last piece, the one above it, …), from the bottom up: the C is made wide enough, and those pieces
 // are stretched, so that each plug is right above its slot, with a stem down past the pieces below
-// it when it isn't the last one. With a condition, the C has an output. A C's "foot" parameters
-// (only last message) are on its bottom bar, right-aligned under "until".
+// it when it isn't the last one. With a condition, the C has an output. A C without a stop condition
+// (only last message) has no notch, a shorter bottom bar, and always an output.
 //
-// An "e" piece (add tool result) has a gap for each tool, stacked on its left, each like a C's mouth:
+// An "e" piece (append tool result) has a gap for each tool, stacked on its left, each like a C's mouth:
 // a FunctionArguments plug (||) points down from the gap's top into the tool's slot, and the tool
 // plugs its FunctionResult (|) into the gap's bottom. Its second output is a hook: a stub on its
 // bottom right, pointing left. When it's the last piece in a C's mouth, the hook reaches the first
@@ -77,8 +77,7 @@ const G = {
   EFOOT: 22,     // its bottom bar
   HOOKW: 12,     // a hook's width
   HOOKL: 14, HOOKT: 8, HOOKTH: 10,  // its stub (not reaching a slot): length, and its tip's depth and height
-  HOOKGAP: 10,   // between a stub's tip and the piece below it that it clears
-  FOOTGAP: 4,    // between "until" and the C's foot parameters
+  CLEARGAP: 10,  // between a second output that isn't connected and the piece below it, which it clears
 };
 G.ARMW = 2 * G.NX + G.NW;
 
@@ -162,8 +161,7 @@ function layout(block, piece) {
   const bodyInput = bodyName ? block.getInput(bodyName) : null;
   const stopInput = stopName ? block.getInput(stopName) : null;
   const fromAbove = piece.inputs.find((p) => p.fromAbove);   // a slot fed by the piece above (no plug goes in it)
-  const foot = new Set(piece.params.filter((p) => p.foot).map((p) => "P_" + p.name));
-  const rowsOf = (list) => list
+  const rows = block.inputList.filter((i) => i.type !== INPUT_VALUE)
     .map((inp) => {
       const fields = inp.fieldRow.filter((f) => f.isVisible()).map((f) => ({ f, size: f.getSize() }));
       const w = fields.reduce((s, x) => s + x.size.width, 0) + Math.max(0, fields.length - 1) * 6;
@@ -171,10 +169,6 @@ function layout(block, piece) {
       return { fields, w, h };
     })
     .filter((r) => r.fields.length);
-  const rows = rowsOf(block.inputList.filter((i) => i.type !== INPUT_VALUE && !foot.has(i.name)));
-  const footRows = rowsOf(block.inputList.filter((i) => i.type !== INPUT_VALUE && foot.has(i.name)));
-  const footW = footRows.reduce((m, r) => Math.max(m, r.w), 0);
-  const footH = footRows.reduce((s, r) => s + r.h, 0) + Math.max(0, footRows.length - 1) * G.ROWGAP;
   // an "e" piece's gaps, each with the tool in it (if any); the piece is as wide as its widest tool
   const egaps = piece.gaps ? block.gapInputs().map((inp) => ({ inp, tool: inp.connection && inp.connection.targetBlock() })) : null;
   const oval = piece.shape === "oval" && !inputs.length;
@@ -192,15 +186,17 @@ function layout(block, piece) {
   if (piece.secondary && piece.secondary.hook) W = Math.max(W, G.NX + G.NW + G.PADX + G.SQIN + G.HOOKW + G.HOOKT);
   block.dfNaturalW = W;
   if (piece.secondary) W = Math.max(W, stretchOf(block));
-  // a hook's stub that doesn't reach a slot clears the piece below (the piece is made wider): it
-  // isn't connected to it. (Not part of the natural width, which a C may depend on.)
+  // A second output that doesn't reach a slot (a square plug a C hasn't lined up with its
+  // condition, or a hook's stub) clears the piece below (this piece is made wider), so that it doesn't
+  // look connected to it. (Not part of the natural width, which a C may depend on.)
   block.dfClearFor = undefined;
-  if (piece.secondary && piece.secondary.hook && !isHooked(block)) {
+  if (piece.secondary && !(piece.secondary.hook ? isHooked(block) : stretchOf(block) > 0)) {
     const below = block.outputConnection && block.outputConnection.targetConnection;
     if (below) {
       const b = below.getSourceBlock(), left = below.getOffsetInBlock().x - G.NX;   // (this piece's left, in b)
+      const reach = piece.secondary.hook ? G.HOOKT + G.HOOKW : plugWidth(piece.secondary.type);   // (the plug, from its left tip)
       block.dfClearFor = clearWidth(b);
-      W = Math.max(W, block.dfClearFor - left + G.HOOKGAP + G.HOOKT + G.HOOKW + G.SQIN);
+      W = Math.max(W, block.dfClearFor - left + G.CLEARGAP + reach + G.SQIN);
     }
   }
 
@@ -235,18 +231,13 @@ function layout(block, piece) {
     const mtop = H, h = inner ? inner.height + extentAbove(inner) : G.MOUTH;
     mouth = { input: bodyInput, stop: stopInput, top: mtop, bottom: mtop + h, stems: [], hook: null };
     const cs = boolSize(cond);
-    H = mouth.bottom + Math.max(G.FOOT, cs ? cs.h : 0);
-    W = Math.max(W, G.CMINW);
-    if (footRows.length) {   // right-aligned under "until", and at the bottom (a tall condition makes the bar taller)
-      H = Math.max(H, mouth.bottom + G.R + G.TH + G.FOOTGAP + footH + G.PADY);
-      mouth.footTop = H - G.PADY - footH;
-      W = Math.max(W, G.PADX + footW + G.TD + 6);
-    }
+    H = mouth.bottom + (stopInput ? Math.max(G.FOOT, cs ? cs.h : 0) : G.EFOOT);
+    if (stopInput) W = Math.max(W, G.CMINW);
     // a hook (the body's last piece's) into the first empty Boolean slot (x: its wall, y: its top,
     // from the condition's top left), or into the "until" notch itself
     const target = hookTarget(block);
     const hookAt = !target ? null : target.until ? { x: 0, y: G.R } : cs && cs.empties[0];
-    stopped = !!cond || !!(target && target.until);
+    stopped = !stopName || !!cond || !!(target && target.until);   // (a C without a stop condition always has an output)
     // the pieces with square plugs on the body's spine, from the bottom up, each with how far down it
     // ends and how wide the pieces below it are
     const spine = [];
@@ -311,7 +302,7 @@ function layout(block, piece) {
     block.dfFromAboveXs = [...(fromAbove ? [G.SQX] : []), ...(rs ? rs.xs.map((x) => x + W) : [])];
     block.dfEmptyBools = rightInput ? (rs ? rs.empties.map((e) => ({ x: e.x + W, y: e.y })) : [{ x: W, y: G.R }]) : [];
   }
-  return { W, H, bodyTop, top, rows, footRows, slots, oval, topLabelRow, outLabel, contentW, mouth, egaps, second, out, outType, rightInput };
+  return { W, H, bodyTop, top, rows, slots, oval, topLabelRow, outLabel, contentW, mouth, egaps, second, out, outType, rightInput };
 }
 
 // A "w" piece (and, or): two gaps opening upward, each taking a Boolean on its left wall (its right
@@ -405,7 +396,7 @@ function draw(block, piece, L) {
       d += ` H ${A + NX + plugWidth(t)} ${plug(t)} H ${A + r} a ${r},${r} 0 0 0 ${-r},${r}`;      // the plug pointing down
       d += ` V ${mouth.bottom - r} a ${r},${r} 0 0 0 ${r},${r}`;
       d += ` H ${A + NX} ${notch(t)} H ${W - R} a ${R},${R} 0 0 1 ${R},${R}`;                  // the slot for the body
-      d += ` V ${mouth.bottom + R} l ${-TD},${TH / 2} l ${TD},${TH / 2}`;                         // the "until" notch
+      if (mouth.stop) d += ` V ${mouth.bottom + R} l ${-TD},${TH / 2} l ${TD},${TH / 2}`;          // the "until" notch
     }
     if (L.egaps) {
       const r = 4, A = G.CARM;
@@ -434,21 +425,6 @@ function draw(block, piece, L) {
       x += size.width + 6;
     }
     y += row.h + G.ROWGAP;
-  }
-  if (mouth && L.footRows.length) {   // right-aligned under "until"
-    y = mouth.footTop;
-    for (const row of L.footRows) {
-      let x = W - G.TD - 6 - row.w;
-      for (const { f, size } of row.fields) {
-        const g = f.getSvgRoot();
-        if (g) {
-          g.setAttribute("transform", `translate(${x},${y + (row.h - size.height) / 2})`);
-          g.style.display = block.isInsertionMarker() ? "none" : "";
-        }
-        x += size.width + 6;
-      }
-      y += row.h + G.ROWGAP;
-    }
   }
   drawDecorations(block, piece, L);
 

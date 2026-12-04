@@ -11,10 +11,12 @@
 // again in a new frame that *replaces* the old one (a tail call), so repeating forever takes constant
 // memory. With a condition in its "until" notch, each time around ends by evaluating the condition
 // (its own frame; a slot of it that's fed from above gets the second output, e.g. the Message, of the
-// body's last piece), and when it's true, the repeat is done: its output is that time's transcript
-// (or, with "only last message", the transcript going in plus that one's last message).
+// body's last piece), and when it's true, the repeat is done: its output is that time's transcript.
 //
-// "add tool result" is control too: if the transcript's last message is a tool call, it runs the
+// "only last message" is a C too, without a condition: its body runs once, in a frame of its own,
+// and its output is the transcript going in plus the last message of the body's result.
+//
+// "append tool result" is control too: if the transcript's last message is a tool call, it runs the
 // tool in its gaps with that name in a frame of its own (the tool's slot is bound to the call's
 // arguments), and then adds the result. Its hook (its second output) is whether the last message
 // wasn't a tool call; when it's the last piece in a repeat's mouth, the hook fills the first empty
@@ -120,6 +122,10 @@ function check(order, available) {
       const d = node.piece.inputs[i];
       throw new ProgramError(MISSING, node.block, d.fromAbove ? "fromAbove" : d.name);
     }
+    if (node.piece.control === "only_last") {
+      if (!node.body) throw new ProgramError(MISSING, node.block, node.piece.body.name);
+      check(node.body, 0);
+    }
     if (node.piece.control === "repeat") {
       if (!node.body) throw new ProgramError(MISSING, node.block, node.piece.body.name);
       check(node.body, 0);
@@ -129,10 +135,11 @@ function check(order, available) {
   }
 }
 
-// kind: "main" (the program), "body" (a time around a repeat), "cond" (its stop condition), or
-// "tool" (a tool that "add tool result" calls); owner: the repeat's or "add tool result"'s node;
+// kind: "main" (the program), "body" (a time around a repeat), "cond" (its stop condition), "scope"
+// (the body of "only last message"), or "tool" (a tool that "append tool result" calls); owner: the C's
+// or "append tool result"'s node;
 // bound: what the body's (or tool's) first slot gets; more: fromAbove (the Messages for a condition),
-// hook (the hook's value, for a condition), entry (the transcript going into a repeat), count (which
+// hook (the hook's value, for a condition), entry (the transcript going into "only last message"), count (which
 // time around a repeat this is, from 1, for a body and its condition), transcript (going into "add
 // tool result")
 const frame = (kind, order, owner, bound, more) =>
@@ -180,6 +187,13 @@ export class Machine {
         if (begin) begin(node.block);
         return this.endBody(yes);
       }
+      if (f.kind === "scope") {   // the transcript going in, and the body's last message
+        const node = f.owner, result = f.values[last];
+        this.frames.pop();
+        if (begin) begin(node.block);
+        const out = result.length > f.entry.length ? Object.freeze([...f.entry, result[result.length - 1]]) : f.entry;
+        return this.finish(this.frames[this.frames.length - 1], node, out, undefined);
+      }
       if (f.kind === "tool") {   // the tool's result goes in the transcript
         const result = f.values[last];
         this.frames.pop();
@@ -199,7 +213,12 @@ export class Machine {
     const args = node.inputs.map((i) => (i === BOUND ? f.bound : i === HOOK ? f.hook : isFromAbove(i) ? f.fromAbove[fromAboveK(i)] : f.values[i]));
     if (node.piece.control === "repeat") {   // (its output comes when its condition is true; see above)
       if (!node.body) throw new ProgramError(MISSING, node.block, node.piece.body.name);
-      this.frames.push(frame("body", node.body, node, args[0], { entry: args[0], count: 1 }));
+      this.frames.push(frame("body", node.body, node, args[0], { count: 1 }));
+      return { block: node.block, value: args[0], type: node.piece.body.type };
+    }
+    if (node.piece.control === "only_last") {
+      if (!node.body) throw new ProgramError(MISSING, node.block, node.piece.body.name);
+      this.frames.push(frame("scope", node.body, node, args[0], { entry: args[0] }));
       return { block: node.block, value: args[0], type: node.piece.body.type };
     }
     if (node.piece.control === "count") {   // (in a condition: how many times its repeat has gone around)
@@ -235,13 +254,10 @@ export class Machine {
   endBody(done) {
     const bf = this.frames[this.frames.length - 1], node = bf.owner, result = bf.values[bf.order.length - 1];
     if (!done) {
-      this.frames[this.frames.length - 1] = frame("body", node.body, node, result, { entry: bf.entry, count: bf.count + 1 });
+      this.frames[this.frames.length - 1] = frame("body", node.body, node, result, { count: bf.count + 1 });
       return { block: node.block, value: result, type: node.piece.body.type };
     }
     this.frames.pop();
-    let out = result;
-    if (node.params.ONLY_LAST === "TRUE")   // the transcript going in, and this time's last message
-      out = result.length > bf.entry.length ? Object.freeze([...bf.entry, result[result.length - 1]]) : bf.entry;
-    return this.finish(this.frames[this.frames.length - 1], node, out, undefined);
+    return this.finish(this.frames[this.frames.length - 1], node, result, undefined);
   }
 }

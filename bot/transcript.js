@@ -8,9 +8,10 @@ export const ROLES = ["system", "user", "assistant", "ipython"];
 
 export const emptyTranscript = () => Object.freeze([]);
 
-export function addMessage(transcript, role, text) {
+// (more: notes for the view, not for the LLM: { cut: true } if it was cut off at the length limit)
+export function addMessage(transcript, role, text, more) {
   if (!ROLES.includes(role)) throw new Error("unknown role: " + role);
-  return Object.freeze([...transcript, Object.freeze({ role, text: String(text) })]);
+  return Object.freeze([...transcript, Object.freeze({ role, text: String(text), ...more })]);
 }
 
 export const isTranscript = (v) => Array.isArray(v) && v.every((m) => m && ROLES.includes(m.role));
@@ -33,6 +34,7 @@ export function renderTranscript(el, transcript) {
     const m = t[i], d = document.createElement("div");
     d.className = "msg " + m.role;
     d.textContent = m.text;
+    if (m.cut) { const n = document.createElement("div"); n.className = "cut"; n.textContent = "✂ cut off here: the reply reached the length limit"; d.appendChild(n); }
     el.appendChild(d);
   }
   el.dfShown = t;

@@ -273,3 +273,56 @@
 ## 2026-12-04 — "times" defaults to 1
 
 - N starts at 1 (it was 3), so that students choose a number themselves.
+
+## 2026-12-04 — reasoning pieces; "only last message" is its own C; last message without roles
+
+- **Consecutive same-role messages:** tested on all 4 models; consistent, so no merge (details in README "Reasoning").
+- **New pieces:**
+  - `begin_reasoning`, `continue_reasoning`, `end_reasoning` (blue, user messages, prefilled text), at the bottom of AI.
+  - `only_last`: a C with no stop condition; a "scope" frame; the output is the transcript going in plus the body's last message. In Util between times and last message.
+- **Removed:**
+  - the repeat's "only last message" checkbox (and the foot-param rendering);
+  - last message's role drop-down.
+  - `upgradeProgram()` converts old saves.
+- **Toolbox:** text boxes wrap at 240 px in the toolbox (prefilled reasoning text had made the left panel 410 px wide).
+- **Bug (Jim):** the only-last C had no bottom plug. The renderer's `stopped` didn't count "no stop condition"; fixed.
+- **Verified:**
+  - The reasoning bot runs on real llama-3.3-70b (correct, hidden reasoning, second turn).
+  - The tool loop inside only last message: the answer without the chatter. The steps glow in order: only_last, repeat, LLM, tool result, calculator, tool result, repeat, LLM, tool result, repeat, only_last.
+  - An empty mouth gives "missing input!".
+  - An old save with the checkbox upgrades.
+  - The toolbox is prefilled.
+  - Regressions: times, contains "bye".
+
+## 2026-12-04 — tab bar; "add" → "append"
+
+- **Resizing bar:** the left panel's thick resizing bar now goes up through the tab bar (`#bardivider` in dev-test/index.html, draggable like `#vdivider`). The toolbox tabs are 7 px narrower to make room.
+- **No line under the chosen tab:** under the chosen program tab there were two lines.
+  - `#progtabs` clipped the tab's last pixel, so the bar's border showed. It's now 31 px tall with `margin-bottom: -1px`, tabs aligned to the top.
+  - Blockly's stroke around the workspace background drew a line just below. It's turned off.
+  - Checked pixel by pixel: no line under the chosen tabs, a line under the others.
+- **Labels:** "add system prompt / user input / LLM completion / tool result" are now "append …" (Jim: clearer). The block types (`add_*`) are unchanged, so saves still load. The README is updated to the new labels; earlier log entries keep the old ones.
+
+## 2026-12-04 — last message's plug clears what's below it
+
+- "last message", when its square plug isn't lined up with a condition's slot, gets wider until the plug clears what it's plugged into: a C's bottom bar (and condition), or any piece below. This is the same rule as "append tool result"'s stub (one code path for both second outputs; `HOOKGAP` is now `CLEARGAP`). Verified: at the bottom of a repeat without a condition, in "only last message", and above "append LLM completion". When it is lined up with `contains`, it's stretched as before, with no extra width.
+
+## 2026-12-04 — checkbox labels click; contains light blue
+
+- **Checkbox labels:** clicking a checkbox's label ("whole word", "case-sensitive") toggles it (`ToggleLabel` in pieces.js). Verified with synthetic pointer events: it toggles each way, undo works, dragging from the label still moves the piece, and the label isn't saved.
+- **contains** is very light blue with a dark label, like last message (`COLORS.message`); its checkboxes are white with a grey edge. COLORS renamed: `text` → `tools` (green, the tools), and the old `tools` → `dispatch` (pink, append tool result).
+
+## 2026-12-04 — growing input box; cut-off replies are marked; one step per message
+
+- **Input box:** it grows with its text up to half of the chat area, then scrolls; the send button stays near its bottom. Verified: 48 → 112 → 181 px (half) with a scroll bar, back to 48 after sending.
+- **Jim's report:** a long reasoning message seemed to end the loop without END REASONING. Reproduced with the five-chairs puzzle: the replies hit the 1000-token cap mid-sentence (4119 and 4208 characters), invisibly. The condition sees only the latest message, and after the loop only the final answer remains.
+  - Now `chat()` reports `finish_reason`. A cut reply gets `cut: true`, and the view adds "✂ cut off here: the reply reached the length limit" (not in the text the model or contains sees). Verified with a mocked `finish_reason: "length"`.
+  - The cap is unchanged.
+- **One step per message:** prompts that ask for "only your first/next step, in a few sentences, and then stop" give 6–10 short steps instead of one long one (details in README "Reasoning"). The defaults are unchanged; that's Jim's call.
+
+## 2026-12-04 — shortest reasoning prompts; new defaults
+
+- Tested 11 begin/continue pairs on llama-3.3-70b (the chairs puzzle and the train problem, 6–8 runs each, up to 10 steps).
+  - Most short ones collapse into one message, or write END REASONING right after the first step.
+  - The shortest that works is F (143 + 112 characters). Over 14 runs: always several steps, never cut off, 12 ended, 12 correct.
+- F is now the default text of "begin reasoning" and "continue reasoning". The table is in README "Reasoning". Programs saved earlier keep the text they have.
