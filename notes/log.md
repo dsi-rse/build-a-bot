@@ -247,3 +247,13 @@
   - Real llama-3.3-70b answers "what's 12345*6789?" and "what time is it?" through the tools. qwen-2.5-72b is fine.
   - gemma-3-27b and llama-3.1-8b put a made-up RESULT in the same message as the call until the system prompt said to stop after the bracket; then all four models worked.
   - Regressions: repeat until contains "bye" still runs; an old PERSONA field loads as ROLE.
+
+## 2026-12-04 — tool result: pink, in AI; stub clears what's below; foot at the bottom
+
+- "add tool result" is light pink (#ffc7eb) with a dark label, and it's in the AI tab. Tools has only the tools.
+- An unattached hook stub no longer overlaps the piece below it: the piece gets wider until the stub clears that piece, or a C's bar plus its condition. Verified for a piece above "add LLM completion" and inside a repeat with a full "until". Taking the condition out reattaches the hook, and undo puts it back.
+- "only last message" sits at the bottom of the repeat's bar when a tall condition makes the bar taller.
+
+## 2026-12-04 — softer pink; more room for the hook
+
+- "add tool result" is #f5cbe6 (softer than #ffc7eb). An unattached stub's tip now clears the piece below it by `G.HOOKGAP` = 10 px (it was 4).

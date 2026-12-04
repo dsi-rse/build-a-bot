@@ -77,6 +77,7 @@ const G = {
   EFOOT: 22,     // its bottom bar
   HOOKW: 12,     // a hook's width
   HOOKL: 14, HOOKT: 8, HOOKTH: 10,  // its stub (not reaching a slot): length, and its tip's depth and height
+  HOOKGAP: 10,   // between a stub's tip and the piece below it that it clears
   FOOTGAP: 4,    // between "until" and the C's foot parameters
 };
 G.ARMW = 2 * G.NX + G.NW;
@@ -105,6 +106,10 @@ class DataflowRenderer extends B.blockRendering.Renderer {
     if (!piece) return super.render(block);
     const L = layout(block, piece);
     draw(block, piece, L);
+    // pieces whose hooks clear this one are drawn again if it changed width (after this pass)
+    for (const c of block.getChildren(false)) {
+      if (c.dfClearFor !== undefined && Math.abs(c.dfClearFor - clearWidth(block)) > 0.5) requestAnimationFrame(() => { if (!c.isDisposed()) c.queueRender(); });
+    }
     for (const f of afterRender) f(block);
   }
 }
@@ -133,6 +138,12 @@ function stretchOf(block) {
 // a Boolean piece and everything plugged into it (to its right): its size, where its square slots are
 // (xs), and where its empty Boolean slots are (empties: { x, y } of each one's wall and top)
 const boolSize = (b) => (b ? { w: b.dfBoolW || b.width, h: b.dfBoolH || b.height, xs: b.dfFromAboveXs || [], empties: b.dfEmptyBools || [] } : null);
+
+// how far right a piece reaches: with a C's condition, which hangs to its right
+function clearWidth(b) {
+  const cond = b.piece && b.piece.stop && b.getInputTargetBlock(b.piece.stop.name);
+  return b.width + (cond ? boolSize(cond).w : 0);
+}
 
 // whether a piece's hook reaches into a slot (its C says so: see layout)
 function isHooked(block) {
@@ -181,6 +192,17 @@ function layout(block, piece) {
   if (piece.secondary && piece.secondary.hook) W = Math.max(W, G.NX + G.NW + G.PADX + G.SQIN + G.HOOKW + G.HOOKT);
   block.dfNaturalW = W;
   if (piece.secondary) W = Math.max(W, stretchOf(block));
+  // a hook's stub that doesn't reach a slot clears the piece below (the piece is made wider): it
+  // isn't connected to it. (Not part of the natural width, which a C may depend on.)
+  block.dfClearFor = undefined;
+  if (piece.secondary && piece.secondary.hook && !isHooked(block)) {
+    const below = block.outputConnection && block.outputConnection.targetConnection;
+    if (below) {
+      const b = below.getSourceBlock(), left = below.getOffsetInBlock().x - G.NX;   // (this piece's left, in b)
+      block.dfClearFor = clearWidth(b);
+      W = Math.max(W, block.dfClearFor - left + G.HOOKGAP + G.HOOKT + G.HOOKW + G.SQIN);
+    }
+  }
 
   // the staircase: slot i's height, measured from the top of the piece
   const clearance = inputs.map((inp) => {
@@ -215,9 +237,9 @@ function layout(block, piece) {
     const cs = boolSize(cond);
     H = mouth.bottom + Math.max(G.FOOT, cs ? cs.h : 0);
     W = Math.max(W, G.CMINW);
-    if (footRows.length) {   // right-aligned under "until"
-      mouth.footTop = mouth.bottom + G.R + G.TH + G.FOOTGAP;
-      H = Math.max(H, mouth.footTop + footH + G.PADY);
+    if (footRows.length) {   // right-aligned under "until", and at the bottom (a tall condition makes the bar taller)
+      H = Math.max(H, mouth.bottom + G.R + G.TH + G.FOOTGAP + footH + G.PADY);
+      mouth.footTop = H - G.PADY - footH;
       W = Math.max(W, G.PADX + footW + G.TD + 6);
     }
     // a hook (the body's last piece's) into the first empty Boolean slot (x: its wall, y: its top,

@@ -70,7 +70,7 @@ export const COLORS = {
   message: "#d4e9fb",   // taking a message out of a transcript (last message): very light blue, so its label is dark
   text: "#4fa84f",      // tests on text (contains)
   logic: "#dcdcdc",     // Boolean operators (not, and, or): light grey, with dark labels (dark: true)
-  tools: "#e8772e",     // add tool result (the tools themselves are green: their results are ipython messages)
+  tools: "#f5cbe6",     // add tool result: light pink, so its label is dark (the tools themselves are green: their results are ipython messages)
   outline: "#8c8c8c",   // every piece's outline, so that connected pieces don't blend together
 };
 
@@ -169,7 +169,7 @@ export const PIECES = {
   // LLM completion and this stops when the LLM answers instead of calling a tool. Not hooked to
   // anything, a message that isn't a tool call is an error too. The machine runs it (machine.js).
   add_tool_result: {
-    label: "add tool result", shape: "e", color: COLORS.tools,
+    label: "add tool result", shape: "e", color: COLORS.tools, dark: true,
     inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" }, params: [],
     gaps: { prefix: "TOOL", type: "FunctionResult" },
     secondary: { name: "HOOK", type: "Boolean", hook: true },
@@ -442,8 +442,8 @@ export const paramsOf = (block) => Object.fromEntries(block.piece.params.map((p)
 
 // The toolbox's tabs, and the pieces in each, in order.
 export const CATEGORIES = {
-  AI: ["add_system_prompt", "add_user_input", "add_llm_completion"],   // (every program has its one "new transcript": START)
-  Tools: ["add_tool_result", ...Object.keys(TOOLS).map((name) => "tool_" + name)],
+  AI: ["add_system_prompt", "add_user_input", "add_llm_completion", "add_tool_result"],   // (every program has its one "new transcript": START)
+  Tools: Object.keys(TOOLS).map((name) => "tool_" + name),   // (only the tools)
   Util: ["repeat", "last_message", "contains", "not", "and", "or"],
 };
 export const toolbox = (category) => ({ kind: "flyoutToolbox", contents: CATEGORIES[category].map((type) => ({ kind: "block", type })) });
