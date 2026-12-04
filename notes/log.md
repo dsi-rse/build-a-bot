@@ -351,3 +351,54 @@
 ## 2026-12-04 — last message and contains: light cyan
 
 - `COLORS.message` is #d0eff6 (hue about 191°). It was #d4e9fb (about 207°), too close to the blue of the user's messages. This colors last message (and its stems) and contains.
+
+## 2026-12-04 — left panel tabs, one sectioned toolbox, streaming ellipsis, copy buttons, context menu
+
+- **Left panel:** no vertical split; two tabs, Toolbox and Transcript (the transcript view covers the toolbox). Starting a run switches to Transcript.
+- **Toolbox:**
+  - One flyout with five sections (Append Messages, Manipulate Transcripts, Stopping Conditions, Boolean Operators, Tools), each under a label between drawn rules. Pieces centered.
+  - The scale went 0.75 → 1.5 → 1.125 → 0.9 (Jim).
+  - A native scrollbar (a synced `#toolscroll` strip; Blockly's is hidden).
+  - The pieces are read-only in the toolbox (CSS pointer-events on their fields) and editable once dragged out.
+- **Transcript view:**
+  - An LLM reply coming in shows an animated ellipsis, from an empty balloon at the start of the call; a failed call removes it.
+  - Every balloon has a copy button on hover. Verified with a slow mocked stream: the dots while streaming, gone at the end; copy writes the exact text.
+- **Context menu:** "Inline Inputs" removed (it did nothing here). Duplicate, Delete, Clean up and Delete All are all undoable (verified).
+
+## 2026-12-04 — 4000 tokens; menus; clean up; the trash as a stack; highlights
+
+- `MAX_TOKENS` 1000 → 4000.
+- **Menus:**
+  - The workspace's "Delete N Blocks" now says "Delete all blocks".
+  - START and what it feeds get a menu with disabled "Can't duplicate starting block" / "Can't delete starting block" items instead of none.
+- **Clean up:** "Clean up Blocks" is our own: programs in a row, left to right, without overlaps, one undo. Blockly's stacked them on top of each other, because its boxes left out the pieces above.
+- **Bounding boxes:** pieces' `getBoundingRectangle()` now includes those pieces.
+- **The trash can is a stack:**
+  - Blockly's left a re-deleted duplicate in its old place; the latest deletion is now on top.
+  - Taking an item out removes it.
+  - The list no longer overlaps.
+- **Toolbox:** a 14 px gap above "Append Messages".
+- **Highlights:** the selection is a yellow (#ffff00) version of the running piece's sharp outline with a halo. The running outline pulses white ↔ yellow, sine, 500 ms period. Verified: 10 samples at 50 ms cover one cycle.
+
+## 2026-12-04 — slower steps
+
+- `STEP_MS` 50 → 100 ms: while running, each piece glows at least this long.
+
+## 2026-12-04 — faster pulse
+
+- The running piece's outline pulses with a period of 250 ms (it was 500).
+
+## 2026-12-04 — edits stop a run without clearing the transcript; deleting selects nothing
+
+- An edit while running (or paused) now stops the run (`halt()`) but keeps the transcript view until the next run starts. A reply that was streaming keeps its text and gets a "stopped" note. Verified with a stream cut off by a move.
+- Deleting a piece no longer selects another one: after a delete event, the workspace itself is focused. Verified for the context menu and for `dispose` (the trash can); undo and selecting still work.
+
+## 2026-12-04 — more room between balloons
+
+- The transcript's balloons are 18 px apart (they were 8), with 16 px at the bottom, so a copy button clearly belongs to the balloon above it.
+
+## 2026-12-04 — the trash really is a stack now
+
+- Taking a piece out of the trash didn't remove it. The check ran on Blockly's create event, which arrives after the trash's list has closed. Now `BlockDragStrategy.getTargetBlock` is wrapped: when a drag copies a piece out of the trash's list, that entry comes off.
+  - Verified with real (synthetic-pointer) drags: three takes in a row give the top entry, then the next, then the next, including a repeat with a tool loop and an "or" condition.
+- Jim also saw a restored piece "partly blanked by white until moved". Not reproduced: the trash's list closes when the drag starts, and the restored unit draws completely.

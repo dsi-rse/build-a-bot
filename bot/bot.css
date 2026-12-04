@@ -78,12 +78,21 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
              filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2)); }
 #oops .oopsText { position: absolute; white-space: nowrap; font: bold 14px var(--font); color: var(--red); }
 
-/* the left panel's bottom part: the transcript view and the user's input box, under a divider */
-#divider { position: absolute; left: 0; height: 7px; z-index: 31;   /* above #vdivider */ cursor: row-resize; background: #e2e2e2;
-           border-top: 1px solid #d0d0d0; border-bottom: 1px solid #d0d0d0; box-sizing: border-box; }
-#divider:hover { background: #d4d4d4; }
-#convo { position: absolute; left: 0; bottom: 0; z-index: 5; display: flex; flex-direction: column; background: #fff; }
-#feed { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+/* the left panel: the toolbox (Blockly's flyout) or, over it, the transcript view and the input box */
+#convo { position: absolute; left: 0; top: 0; bottom: 0; z-index: 28;   /* above Blockly's flyout (z-index 25) */
+         display: none; flex-direction: column; background: #fff; }
+/* the toolbox's scrollbar: a native one, on a thin strip that scrolls with it (ui.js Flyout); Blockly's is hidden */
+#toolscroll { position: absolute; top: 0; bottom: 0; z-index: 27; overflow-y: scroll; }
+#toolscroll > div { width: 1px; }
+.blocklyFlyoutScrollbar { display: none; }
+/* the toolbox's pieces are only for dragging out: their widgets (text boxes, drop-downs, checkboxes,
+   counters) don't react there, so a press on one starts a drag of the piece; a copy in the workspace
+   can be edited */
+.blocklyFlyout .blocklyEditableField, .blocklyFlyout .blocklyEditableField * { pointer-events: none; }
+/* the toolbox's sections: a label between two rules */
+.blocklyFlyoutLabel.dfCategory .blocklyFlyoutLabelText { fill: #666; font: 600 14px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.5px; }
+.dfRules line { stroke: #bbb; stroke-width: 1px; }
+#feed { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 10px 16px; display: flex; flex-direction: column; gap: 18px; }   /* (room for a copy button between balloons) */
 #vdivider { position: absolute; top: 0; bottom: 0; z-index: 30;   /* above Blockly's flyout (z-index 25) */
             cursor: col-resize; background: #e2e2e2;
             border-left: 1px solid #d0d0d0; border-right: 1px solid #d0d0d0; box-sizing: border-box; }
@@ -118,16 +127,26 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .msg.user::after, .msg.assistant::after, .msg.ipython::after { content: ""; position: absolute; bottom: 0; width: 11px; height: 12px; background: var(--c); }
 .msg.user::after { right: -6px; clip-path: path("M 0 0 C 1 6, 4 10, 11 12 L 0 12 Z"); }
 .msg.assistant::after, .msg.ipython::after { left: -6px; clip-path: path("M 11 0 C 10 6, 7 10, 0 12 L 11 12 Z"); }
+/* a message still coming in ends in an animated ellipsis */
+.msg .dots::after { content: ""; animation: dfDots 1.2s steps(1, end) infinite; }
+@keyframes dfDots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+/* each message's copy button, on its bottom edge, while the pointer is over it */
+.msg .copy { position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); z-index: 2; display: none;
+             padding: 1px 8px; font: 11px var(--font); color: #444; background: #fff; border: 1px solid #bbb; border-radius: 9px;
+             cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
+.msg:hover .copy { display: block; }
+.msg .copy:hover { color: #111; border-color: #888; }
 .msg .cut { margin-top: 6px; padding-top: 4px; border-top: 1px dashed rgba(255, 255, 255, 0.6); font-size: 11px; font-style: italic; opacity: 0.9; }
 .msg.system { align-self: center; max-width: 90%; border-radius: 4px; background: #fff3cc; border: 1px solid #d8c68c; color: #333; }
 
-/* the piece the program is at: a glowing outline */
-/* highlights, drawn in front of every piece (bot/ui.js drawHighlights): the running piece in white
-   (it shows on the orange pieces; the dark halo shows it on the white workspace), the selected one in
-   yellow */
+/* highlights, drawn in front of every piece (bot/ui.js drawHighlights) */
 .dfHighlights path { fill: none; pointer-events: none; stroke-linejoin: round; }
-.dfHighlights .dfRunning { stroke: #fff; stroke-width: 3px; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 5px rgba(0, 0, 0, 0.3)); }
-.dfHighlights .dfSelected { stroke: #fc3; stroke-width: 3px; }
+/* both a sharp 3 px outline with a soft dark halo: the selected piece's is yellow, the running piece's
+   pulses between white and yellow (a sine, period 250 ms) */
+.dfHighlights .dfRunning, .dfHighlights .dfSelected { stroke-width: 3px; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 5px rgba(0, 0, 0, 0.3)); }
+.dfHighlights .dfSelected { stroke: #ffff00; }
+.dfHighlights .dfRunning { stroke: #fff; animation: dfPulse 0.125s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;   /* (there and back: 250 ms) */ }
+@keyframes dfPulse { from { stroke: #ffffff; } to { stroke: #ffff00; } }
 
 /* (Blockly outlines the workspace: a line right under the bar, even under the chosen tab) */
 .blocklyMainBackground { stroke: none !important; }

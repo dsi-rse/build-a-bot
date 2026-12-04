@@ -5,7 +5,7 @@ import { findFirst, unescape } from "./text.js";
 
 const API = "https://openrouter.ai/api/v1";
 const KEY = "build-a-bot-openrouter-key";
-const MAX_TOKENS = 1000;   // a safety cap on any one completion
+const MAX_TOKENS = 4000;   // a safety cap on any one completion (against a model that repeats itself without end)
 
 // The models for message-level completions: all of them take tool results as "ipython" messages
 // (checked 2026-12-03: llama-4-scout refuses that role, and llama-3.2-3b and mistral-nemo made poor use

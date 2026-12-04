@@ -184,11 +184,18 @@ export const PIECES = {
     run: async ([transcript], { MODEL, TEMP }, outside) => {
       if (completionsSinceUser(transcript) >= MAX_UNANSWERED) return addMessage(transcript, "assistant", "");
       let cut = false;   // (at the length limit: the view says so, the model isn't told)
-      const text = await chat({
-        messages: chatMessages(transcript), model: MODEL, temperature: TEMP, signal: outside.signal,
-        onText: (t) => outside.preview(addMessage(transcript, "assistant", t)),
-        onFinish: (reason) => { cut = reason === "length"; },
-      });
+      outside.preview(addMessage(transcript, "assistant", "", { streaming: true }));   // (it's coming)
+      let text;
+      try {
+        text = await chat({
+          messages: chatMessages(transcript), model: MODEL, temperature: TEMP, signal: outside.signal,
+          onText: (t) => outside.preview(addMessage(transcript, "assistant", t, { streaming: true })),
+          onFinish: (reason) => { cut = reason === "length"; },
+        });
+      } catch (e) {
+        outside.preview(transcript);   // (no message after all)
+        throw e;
+      }
       return addMessage(transcript, "assistant", text, cut ? { cut: true } : undefined);
     },
   },
@@ -522,6 +529,18 @@ export function definePieces() {
       isDeletable() {
         return B.BlockSvg.prototype.isDeletable.call(this) && !this.isStart_ && !this.getDescendants(false).some((b) => b.isStart_);
       },
+      // the box around this piece and everything plugged into it, including the pieces stacked above it
+      // (Blockly's leaves those out: the trash can's list and "Clean up" would overlap them)
+      getBoundingRectangle() {
+        const r = B.BlockSvg.prototype.getBoundingRectangleWithoutChildren.call(this);
+        for (const d of this.getDescendants(false)) {
+          if (d === this) continue;
+          const q = B.BlockSvg.prototype.getBoundingRectangleWithoutChildren.call(d);
+          r.top = Math.min(r.top, q.top); r.bottom = Math.max(r.bottom, q.bottom);
+          r.left = Math.min(r.left, q.left); r.right = Math.max(r.right, q.right);
+        }
+        return r;
+      },
     };
   }
 }
@@ -529,13 +548,20 @@ export function definePieces() {
 // The values of a piece's parameters.
 export const paramsOf = (block) => Object.fromEntries(block.piece.params.map((p) => [p.name, block.getFieldValue(p.name)]));
 
-// The toolbox's tabs, and the pieces in each, in order.
+// The toolbox's sections, and the pieces in each, in order. (Every program has its one "new
+// transcript": START.)
 export const CATEGORIES = {
-  AI: ["add_system_prompt", "add_user_input", "add_llm_completion", "add_tool_result", "begin_reasoning", "continue_reasoning", "end_reasoning"],   // (every program has its one "new transcript": START)
-  Tools: Object.keys(TOOLS).map((name) => "tool_" + name),   // (only the tools)
-  Util: ["repeat", "times", "only_last", "last_message", "contains", "not", "and", "or"],
+  "Append Messages": ["add_system_prompt", "add_user_input", "add_llm_completion", "add_tool_result", "begin_reasoning", "continue_reasoning", "end_reasoning"],
+  "Manipulate Transcripts": ["only_last", "repeat"],
+  "Stopping Conditions": ["times", "last_message", "contains"],
+  "Boolean Operators": ["not", "and", "or"],
+  "Tools": Object.keys(TOOLS).map((name) => "tool_" + name),
 };
-export const toolbox = (category) => ({ kind: "flyoutToolbox", contents: CATEGORIES[category].map((type) => ({ kind: "block", type })) });
+// all of it, each section under a label (ui.js draws the rules on either side of it)
+export const toolbox = () => ({ kind: "flyoutToolbox", contents: [{ kind: "sep", gap: 14 }, ...Object.entries(CATEGORIES).flatMap(([name, types]) => [
+  { kind: "label", text: name, "web-class": "dfCategory" },
+  ...types.map((type) => ({ kind: "block", type })),
+])] });
 
 export const theme = () => B.Theme.defineTheme("dataflow", {
   base: B.Themes.Classic,

@@ -8,7 +8,8 @@ export const ROLES = ["system", "user", "assistant", "ipython"];
 
 export const emptyTranscript = () => Object.freeze([]);
 
-// (more: notes for the view, not for the LLM: { cut: true } if it was cut off at the length limit)
+// (more: notes for the view, not for the LLM: { cut: true } if it was cut off at the length limit,
+// { streaming: true } while it's still coming in, { stopped: true } if the program was stopped while it was)
 export function addMessage(transcript, role, text, more) {
   if (!ROLES.includes(role)) throw new Error("unknown role: " + role);
   return Object.freeze([...transcript, Object.freeze({ role, text: String(text), ...more })]);
@@ -34,9 +35,27 @@ export function renderTranscript(el, transcript) {
     const m = t[i], d = document.createElement("div");
     d.className = "msg " + m.role;
     d.textContent = m.text;
-    if (m.cut) { const n = document.createElement("div"); n.className = "cut"; n.textContent = "✂ cut off here: the reply reached the length limit"; d.appendChild(n); }
+    if (m.streaming) d.appendChild(Object.assign(document.createElement("span"), { className: "dots" }));   // (animated: bot.css)
+    const note = m.cut ? "✂ cut off here: the reply reached the length limit" : m.stopped ? "■ stopped here: the program was changed" : "";
+    if (note) { const n = document.createElement("div"); n.className = "cut"; n.textContent = note; d.appendChild(n); }
+    d.appendChild(copyButton(m.text));
     el.appendChild(d);
   }
   el.dfShown = t;
   if (following || !keep) el.scrollTop = el.scrollHeight;
+}
+
+// a button on a message's bottom edge (shown while the pointer is over the message) that copies its text
+function copyButton(text) {
+  const b = document.createElement("button");
+  b.className = "copy";
+  b.textContent = "copy";
+  b.title = "copy this message";
+  b.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    try { await navigator.clipboard.writeText(text); b.textContent = "copied"; }
+    catch (err) { b.textContent = "can't copy"; }
+    setTimeout(() => { b.textContent = "copy"; }, 1200);
+  });
+  return b;
 }

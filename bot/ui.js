@@ -1,7 +1,7 @@
 // The block environment's page: program tabs over the workspace (Blockly); on the left, the toolbox
 // and, under it, the transcript view and the user's input box; the run controls (play/pause, step,
 // restart); and the OpenRouter key dialog. Programs are saved in localStorage as they change.
-import { definePieces, toolbox, theme, newProgram, upgradeProgram, CATEGORIES } from "./pieces.js";
+import { definePieces, toolbox, theme, newProgram, upgradeProgram } from "./pieces.js";
 import { Machine, Cancelled } from "./machine.js";
 import { renderTranscript } from "./transcript.js";
 import { savedKey, checkKey, onKeyLost } from "./openrouter.js";
@@ -19,33 +19,27 @@ const el = (tag, attrs, parent) => {
   return e;
 };
 
-const FLYOUT_SCALE = 0.75;   // the toolbox's blocks stay this size, however the workspace is zoomed
+const FLYOUT_SCALE = 0.9;    // the toolbox's blocks stay this size, however the workspace is zoomed
 const MAX_UNDO = 10000;      // undo steps (Blockly events) kept per program: hours of work, a few MB at most
 const PANEL_W = 300;         // the left panel's width (at least)
-const STEP_MS = 50;          // a running program takes at least this long per piece, so that it can be seen
+const STEP_MS = 100;         // a running program takes at least this long per piece, so that it can be seen
 
-// The toolbox doesn't zoom with the workspace, it's as wide as the left panel, and it only fills the
-// panel's top part (Flyout.height): the transcript view is under it.
+// The toolbox doesn't zoom with the workspace, and it's as wide as the left panel. Its pieces are
+// centered, in sections, each under a label between two rules (arrange). It scrolls with a native
+// scrollbar, the same as the transcript's: Blockly's own is hidden (bot.css), and a thin, scrolling
+// strip on the panel's right edge (Flyout.strip, from start) stands for it, in step with the toolbox.
 class Flyout extends B.VerticalFlyout {
   getFlyoutScale() { return FLYOUT_SCALE; }
-  position() {
-    const tw = this.targetWorkspace;
-    const isToolbox = tw && tw.getFlyout(true) === this;   // (not the trash can's)
-    if (!isToolbox || !Flyout.height || !this.isVisible() || !tw.isVisible()) return super.position();
-    const h = Math.min(Flyout.height, this.targetWorkspace.getMetricsManager().getViewMetrics().height);
-    this.height_ = h;
-    this.setBackgroundPath(this.getWidth() - this.CORNER_RADIUS, h - 2 * this.CORNER_RADIUS);
-    this.positionAt_(this.getWidth(), this.getHeight(), this.getX(), this.getY());
-  }
+  isToolbox() { const tw = this.targetWorkspace; return !!tw && tw.getFlyout(true) === this; }   // (not the trash can's)
   // a plain rectangle (Blockly rounds the toolbox's outer corners; here it's a panel)
   setBackgroundPath(w, h) {
-    const tw = this.targetWorkspace;
-    if (!tw || tw.getFlyout(true) !== this) return super.setBackgroundPath(w, h);
+    if (!this.isToolbox()) return super.setBackgroundPath(w, h);
     const W = w + this.CORNER_RADIUS, H = h + 2 * this.CORNER_RADIUS;
     this.svgBackground_.setAttribute("d", `M 0,0 h ${W} v ${H} h ${-W} z`);
   }
   reflowInternal_() {
     super.reflowInternal_();
+    if (!this.isToolbox()) return;
     if (Flyout.minWidth && this.width_ < Flyout.minWidth) {
       this.width_ = Flyout.minWidth;
       this.position();
@@ -55,8 +49,37 @@ class Flyout extends B.VerticalFlyout {
       const ws = this.targetWorkspace;
       ws.scroll(ws.scrollX, ws.scrollY, false);
     }
+    this.arrange();
+  }
+  // each piece and label centered in the panel (left of the scroll strip), and a rule on either side
+  // of each label
+  arrange() {
+    const fw = this.workspace_, s = fw.scale, w = (Flyout.centerWidth || this.width_) / s, GAP = 10;
+    if (this.rules && this.rules.parentNode) this.rules.remove();
+    this.rules = B.utils.dom.createSvgElement("g", { class: "dfRules" }, fw.getCanvas());
+    for (const item of this.getContents()) {
+      const e = item.getElement();
+      if (!e || !e.getBoundingRectangle || item.getType() === "sep") continue;
+      const r = e.getBoundingRectangle();
+      e.moveBy((w - (r.right - r.left)) / 2 - r.left, 0);
+      if (e.isLabel && e.isLabel()) {
+        const q = e.getBoundingRectangle(), y = (q.top + q.bottom) / 2;
+        B.utils.dom.createSvgElement("line", { x1: this.MARGIN, x2: q.left - GAP, y1: y, y2: y }, this.rules);
+        B.utils.dom.createSvgElement("line", { x1: q.right + GAP, x2: w - this.MARGIN, y1: y, y2: y }, this.rules);
+      }
+    }
+    Flyout.fitStrip();
+  }
+  // the wheel scrolls the strip, which scrolls the toolbox (one source of truth)
+  wheel_(e) {
+    if (!this.isToolbox() || !Flyout.strip) return super.wheel_(e);
+    e.preventDefault();
+    e.stopPropagation();
+    Flyout.strip.scrollTop += B.browserEvents.getScrollDeltaPixels(e).y;
   }
 }
+// (set by start: no-ops until then)
+Flyout.fitStrip = () => {};
 // The workspace has no edges: it can be dragged (and blocks put) anywhere.
 class Metrics extends B.MetricsManager {
   getScrollMetrics(inWorkspaceUnits) {
@@ -82,11 +105,78 @@ const ICONS = {
        '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
 };
 
+// The context menus.
+// - A piece: Duplicate and Delete. For START and the pieces it feeds, which can't be deleted, those are
+//   there but disabled, saying why (rather than no menu at all, which looks like an error). No "Inline
+//   Inputs" / "External Inputs", which this renderer ignores.
+// - The workspace: Undo, Redo, Clean up Blocks (a row of programs, left to right: see cleanUp), and
+//   "Delete all blocks" (Blockly says "Delete N Blocks", which looks like a piece's menu).
+// All of them are undoable.
+function contextMenus(ws) {
+  const R = B.ContextMenuRegistry.registry;
+  if (R.getItem("blockInline")) R.unregister("blockInline");
+  const del = R.getItem("workspaceDelete");
+  if (del) del.displayText = () => "Delete all blocks";
+  const inStart = (b) => !!b && !b.isInFlyout && (b.isStart_ || b.getDescendants(false).some((d) => d.isStart_));
+  for (const [id, text, weight] of [["dfNoDuplicate", "Can't duplicate starting block", 1], ["dfNoDelete", "Can't delete starting block", 6]]) {
+    if (R.getItem(id)) R.unregister(id);
+    R.register({ id, weight, scopeType: B.ContextMenuRegistry.ScopeType.BLOCK, displayText: text,
+      preconditionFn: (scope) => (inStart(scope.block) ? "disabled" : "hidden"), callback: () => {} });
+  }
+  ws.cleanUp = () => cleanUp(ws);
+}
+
+// "Clean up": the programs (each top piece with everything plugged into it, the pieces stacked above
+// included) in a row, left to right in the order they were, their tops aligned, so none overlaps
+// another. One change, so one undo puts them back.
+function cleanUp(ws) {
+  const GAP = 40;
+  const units = ws.getTopBlocks(false).map((b) => ({ b, r: b.getBoundingRectangle() })).sort((p, q) => p.r.left - q.r.left);
+  if (!units.length) return;
+  const top = Math.min(...units.map((u) => u.r.top));
+  let x = units[0].r.left;
+  B.Events.setGroup(true);
+  try {
+    for (const { b, r } of units) {
+      b.moveBy(x - r.left, top - r.top);
+      x += r.right - r.left + GAP;
+    }
+  } finally { B.Events.setGroup(false); }
+}
+
+// The trash can is a stack: the latest deletion is on top, even if the same thing was deleted before
+// (Blockly keeps the older place for a duplicate), and taking something out of it takes it off.
+function tidyTrash(ws) {
+  const tc = ws.trashcan;
+  if (!tc) return;
+  const clean = (json) => JSON.stringify(tc.cleanBlockJson(JSON.parse(JSON.stringify(json))));
+  ws.addChangeListener((e) => {
+    if (e.type === B.Events.BLOCK_DELETE && e.oldJson && !e.wasShadow) {   // (after Blockly's own listener)
+      const j = clean(e.oldJson), i = tc.contents.indexOf(j);
+      if (i > 0) { tc.contents.splice(i, 1); tc.contents.unshift(j); }
+    }
+  });
+  // (a piece dragged out of the trash's list is copied into the workspace here: Blockly's events come
+  // later, when the list is already closed, so they can't tell where a new piece came from)
+  const DS = B.dragging.BlockDragStrategy.prototype, getTarget = DS.getTargetBlock;
+  DS.getTargetBlock = function (...args) {
+    const src = this.block, fromTrash = !!(src && src.isInFlyout && tc.flyout && src.workspace === tc.flyout.getWorkspace());
+    const json = fromTrash ? clean(B.serialization.blocks.save(src.getRootBlock())) : null;
+    const target = getTarget.apply(this, args);
+    if (fromTrash && target !== src) {
+      const i = tc.contents.indexOf(json);
+      if (i >= 0) tc.contents.splice(i, 1);
+      if (!tc.contents.length && tc.svgGroup) tc.svgGroup.classList.remove("blocklyTrashFull");
+    }
+    return target;
+  };
+}
+
 // opts: { storageKey }
 export function start(opts) {
   definePieces();
   const ws = B.inject($("blockly"), {
-    toolbox: toolbox(Object.keys(CATEGORIES)[0]),
+    toolbox: toolbox(),
     renderer: "dataflow",
     theme: theme(),
     media: new URL("../lib/blockly/media/", import.meta.url).href,
@@ -97,24 +187,41 @@ export function start(opts) {
     plugins: { flyoutsVerticalToolbox: "botFlyout", metricsManager: "botMetrics", connectionChecker: "botChecker" },
   });
   ws.options.moveOptions.drag = true;   // Blockly turns dragging off when there are no scrollbars
+  contextMenus(ws);
+  tidyTrash(ws);
   ws.MAX_UNDO = MAX_UNDO;
   window.workspace = ws;
 
   // ---------------------------------------------------------------- the left panel
-  // the toolbox (one tab for now), then a divider, then the transcript view and the input box; another
-  // divider on its right edge makes the whole panel wider or narrower
-  const tooltabs = $("tooltabs"), convo = $("convo"), divider = $("divider"), vdivider = $("vdivider"), bardivider = $("bardivider");
-  // the toolbox's tabs (bot/pieces.js CATEGORIES); the panel is at least as wide as the widest
-  const TOOLTAB = opts.storageKey + ":tooltab";
-  let minPanelW = 0;
-  for (const c of Object.keys(CATEGORIES)) { ws.updateToolbox(toolbox(c)); minPanelW = Math.max(minPanelW, Math.ceil(ws.getFlyout().getWidth())); }
-  function showTools(c) {
-    ws.updateToolbox(toolbox(c));
-    for (const t of tooltabs.children) t.classList.toggle("on", t.dataset.name === c);
-    localStorage.setItem(TOOLTAB, c);
+  // Two tabs: the toolbox (for building) and the transcript view with the user's input box (for
+  // running); a divider on its right edge makes the panel wider or narrower.
+  const tooltabs = $("tooltabs"), convo = $("convo"), vdivider = $("vdivider"), bardivider = $("bardivider"), strip = $("toolscroll");
+  // the toolbox's native scrollbar (see Flyout)
+  Flyout.strip = strip;
+  const SW = Math.max(12, strip.offsetWidth - strip.clientWidth);   // (the scrollbar's width: 0 for overlay scrollbars)
+  Flyout.fitStrip = () => {
+    const f = ws.getFlyout(), m = f && f.getWorkspace().getMetricsManager();
+    if (!m) return;
+    // (the same scroll range as the toolbox's)
+    strip.firstElementChild.style.height = Math.max(0, m.getScrollMetrics().height - m.getViewMetrics().height + strip.clientHeight) + "px";
+    const top = m.getViewMetrics().top - m.getScrollMetrics().top;
+    if (Math.abs(strip.scrollTop - top) > 1) strip.scrollTop = top;
+  };
+  strip.addEventListener("scroll", () => {
+    const f = ws.getFlyout(), fw = f && f.getWorkspace();
+    if (fw && fw.scrollbar) fw.scrollbar.setY(strip.scrollTop);
+  });
+  ws.updateToolbox(toolbox());
+  const minPanelW = Math.ceil(ws.getFlyout().getWidth());   // (at least as wide as the widest piece in it)
+  const PANEL = opts.storageKey + ":panel", PANELS = ["Toolbox", "Transcript"];
+  function showPanel(name) {
+    for (const t of tooltabs.children) t.classList.toggle("on", t.dataset.name === name);
+    convo.style.display = name === "Transcript" ? "flex" : "none";   // (over the toolbox)
+    strip.style.display = name === "Toolbox" ? "" : "none";
+    localStorage.setItem(PANEL, name);
+    if (name === "Transcript") fitReply();
   }
-  for (const c of Object.keys(CATEGORIES)) el("button", { class: "tooltab", text: c, "data-name": c, onclick: () => showTools(c) }, tooltabs);
-  showTools(CATEGORIES[localStorage.getItem(TOOLTAB)] ? localStorage.getItem(TOOLTAB) : Object.keys(CATEGORIES)[0]);
+  for (const name of PANELS) el("button", { class: "tooltab", text: name, "data-name": name, onclick: () => showPanel(name) }, tooltabs);
   const WIDTH = opts.storageKey + ":width";
   let panelW = +localStorage.getItem(WIDTH) || Math.max(PANEL_W, minPanelW);
   // (the vertical divider is part of the panel: the toolbox goes under it, the workspace starts after it)
@@ -122,10 +229,12 @@ export function start(opts) {
   function placeWidth() {
     panelW = Math.round(Math.max(minPanelW, 200, Math.min(panelW, 0.6 * window.innerWidth)));
     Flyout.minWidth = panelW + VD;
+    Flyout.centerWidth = panelW - SW;   // (the pieces are centered left of the scroll strip)
     tooltabs.style.width = panelW + "px";
     bardivider.style.width = VD + "px";   // (the vertical divider, continued up through the bar)
     convo.style.width = panelW + "px";
-    divider.style.width = panelW + 1 + "px";   // (over the vertical divider's left border: a clean T where they meet)
+    strip.style.left = panelW - SW + "px";
+    strip.style.width = SW + "px";
     vdivider.style.left = panelW + "px";
     vdivider.style.width = VD + "px";
     $("status").style.left = panelW + VD + 14 + "px";
@@ -144,32 +253,6 @@ export function start(opts) {
     };
     handle.addEventListener("pointermove", move);
     handle.addEventListener("pointerup", up);
-  });
-  const SPLIT = opts.storageKey + ":split";
-  let split = Math.min(0.85, Math.max(0.15, +localStorage.getItem(SPLIT) || 0.5));
-  function placeSplit() {
-    const h = $("blockly").clientHeight, y = Math.round(split * h);
-    Flyout.height = y;
-    divider.style.top = y + "px";
-    convo.style.top = y + divider.offsetHeight + "px";
-    ws.getFlyout().position();
-    fitReply();
-  }
-  divider.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    try { divider.setPointerCapture(e.pointerId); } catch (err) { /* not a real pointer */ }
-    const move = (ev) => {
-      const r = $("blockly").getBoundingClientRect();
-      split = Math.min(0.85, Math.max(0.15, (ev.clientY - r.top) / r.height));
-      placeSplit();
-    };
-    const up = () => {
-      divider.removeEventListener("pointermove", move);
-      divider.removeEventListener("pointerup", up);
-      localStorage.setItem(SPLIT, String(split));
-    };
-    divider.addEventListener("pointermove", move);
-    divider.addEventListener("pointerup", up);
   });
 
   // ---------------------------------------------------------------- program tabs, saved in localStorage
@@ -434,7 +517,7 @@ export function start(opts) {
     history.style.right = box.right - r.right + "px";
     history.style.top = r.bottom - box.top + 10 + "px";
   }
-  new ResizeObserver(() => { B.svgResize(ws); placeSplit(); requestAnimationFrame(placeUndo); }).observe($("blockly"));
+  new ResizeObserver(() => { B.svgResize(ws); fitReply(); Flyout.fitStrip(); requestAnimationFrame(placeUndo); }).observe($("blockly"));
   // ⌘Z / Ctrl+Z undo, ⌘Y / Ctrl+Y (or with Shift+Z) redo, except while typing in a text field
   for (const name of ["undo", "redo"]) B.ShortcutRegistry.registry.unregister(name);
   document.addEventListener("keydown", (e) => {
@@ -630,17 +713,26 @@ export function start(opts) {
     clearRun();
     setState("idle");
   }
-  function clearRun() {   // forget the last run: its machine, glow, transcript view, error, and question
+  // An edit stops the run, but the transcript view stays, to be looked at, until the next run starts
+  // (at START, with a new transcript). A reply that was still coming in stays as far as it got.
+  function halt() {
+    clearRun(true);
+    const t = feed.dfShown, last = t && t[t.length - 1];
+    if (last && last.streaming) renderTranscript(feed, Object.freeze([...t.slice(0, -1), Object.freeze({ ...last, streaming: false, stopped: true })]));
+    setState("idle");
+  }
+  function clearRun(keepView) {   // forget the last run: its machine, glow, transcript view (unless keepView), error, and question
     machine = null;
     if (aborter) { aborter.abort(); aborter = null; }   // (e.g. an LLM call under way)
     if (asking) endAsk().reject(new Cancelled());
     glow(null);
-    renderTranscript(feed, []);
+    if (!keepView) renderTranscript(feed, []);
     status("");
     hideOops();
   }
   function begin() {   // a new run, from START; false if there's nothing to run
     clearRun();
+    showPanel("Transcript");   // (running is what the transcript view is for)
     aborter = new AbortController();
     const signal = aborter.signal;
     // what the pieces get from outside the program (see pieces.js)
@@ -705,11 +797,22 @@ export function start(opts) {
   playBtn.addEventListener("click", play);
   stepBtn.addEventListener("click", step);
   restartBtn.addEventListener("click", restart);
-  // changing the program while it's running (or paused) starts it over
+  // changing the program while it's running (or paused) stops it (the transcript view stays)
   ws.addChangeListener((e) => {
     if (e.isUiEvent) { if (oops) placeOops(); return; }   // (panning and zooming: the balloon follows)
     hideOops();   // any real change takes the error away
-    if (state !== "idle") restart();
+    if (state !== "idle") halt();
+  });
+  // Deleting a piece selects nothing: Blockly moves the focus (which is the selection) to a piece nearby.
+  ws.addChangeListener((e) => {
+    if (e.type !== B.Events.BLOCK_DELETE) return;
+    setTimeout(() => {
+      const sel = B.common.getSelected();
+      if (sel && !sel.isDisposed() && sel.workspace === ws && !(B.getFocusManager().getFocusedNode() || {}).isInFlyout) {
+        B.getFocusManager().focusNode(ws);   // (the workspace itself: focusTree would give it back to the piece)
+        drawHighlights();
+      }
+    }, 0);
   });
   setState("idle");
   document.addEventListener("keydown", (e) => {
@@ -718,7 +821,7 @@ export function start(opts) {
   });
 
   activate(tabOf(active) ? active : tabs[0].id);
-  placeSplit();
+  showPanel(PANELS.includes(localStorage.getItem(PANEL)) ? localStorage.getItem(PANEL) : PANELS[0]);
   placeUndo();
   window.bot = { ws, fit, activate, play, pause, step, restart, get tabs() { return tabs; }, get machine() { return machine; }, get state() { return state; } };
 }
