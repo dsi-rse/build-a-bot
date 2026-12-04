@@ -198,3 +198,11 @@
 ## 2026-12-03 — last message very light blue
 
 - contains back to green; last message very light blue (#d4e9fb) with a dark label (Jim tried pink first). Drop-down arrows on light pieces are now dark (#555): Blockly fills them with the piece's color, invisible on a light piece.
+
+## 2026-12-03 — toolbox tabs AI / Tools / Util
+
+- `CATEGORIES` in pieces.js; `toolbox(category)`; tabs styled like the program tabs (grey, the chosen one in the toolbox's grey). Verified: each tab shows its pieces (Tools empty), switching doesn't move the workspace, the choice is remembered.
+
+## 2026-12-03 — white panel
+
+- The active toolbox tab, the toolbox (theme `flyoutBackgroundColour`), and the chat area (`#convo`) are white; the dividers separate them from the workspace.

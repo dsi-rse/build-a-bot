@@ -116,7 +116,7 @@ serve-llm.sh             local llama.cpp fallback for day1 (no WebGPU → localh
   - Ctrl/⌘+Enter = play/pause, Esc = pause.
 - **Layout:**
   - No right panel.
-  - The left panel (≥ 300 px) has one gray toolbox tab "Pieces". The toolbox flyout fills only its top part (the `Flyout.position()` override; the trash can's flyout is untouched).
+  - The left panel (≥ 300 px, and at least as wide as the widest tab's flyout) has toolbox tabs from `CATEGORIES` in pieces.js: **AI** (new transcript, add system prompt, add user input, add LLM completion), **Tools** (empty for now), **Util** (repeat, last message, contains, not, and, or). They look like the program tabs (the chosen one is the toolbox's grey and joins it); the choice is saved (`…:tooltab`). The toolbox flyout fills only its top part (the `Flyout.position()` override; the trash can's flyout is untouched).
   - A draggable divider (ratio saved in `…:split`), then the transcript feed and the input box, which is disabled unless the program is at a piece that asks the user.
   - The whole panel's width is draggable too: a 7 px divider on its right edge, styled like the horizontal one, is part of the panel (the flyout extends under it, so the workspace starts after it; `z-index` 30, above Blockly's flyout at 25). Saved in `…:width`; at least the toolbox's natural width and 200 px, at most 60% of the window.
   - The toolbox's background is a plain rectangle (`setBackgroundPath` override; Blockly rounds its outer corners). Speech balloons have a small corner on the tail's side, and the tail overlaps it, so they join without a seam.

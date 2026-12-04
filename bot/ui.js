@@ -1,7 +1,7 @@
 // The block environment's page: program tabs over the workspace (Blockly); on the left, the toolbox
 // and, under it, the transcript view and the user's input box; the run controls (play/pause, step,
 // restart); and the OpenRouter key dialog. Programs are saved in localStorage as they change.
-import { definePieces, toolbox, theme, newProgram } from "./pieces.js";
+import { definePieces, toolbox, theme, newProgram, CATEGORIES } from "./pieces.js";
 import { Machine, Cancelled } from "./machine.js";
 import { renderTranscript } from "./transcript.js";
 import { savedKey, checkKey, onKeyLost } from "./openrouter.js";
@@ -86,7 +86,7 @@ const ICONS = {
 export function start(opts) {
   definePieces();
   const ws = B.inject($("blockly"), {
-    toolbox: toolbox(),
+    toolbox: toolbox(Object.keys(CATEGORIES)[0]),
     renderer: "dataflow",
     theme: theme(),
     media: new URL("../lib/blockly/media/", import.meta.url).href,
@@ -104,8 +104,18 @@ export function start(opts) {
   // the toolbox (one tab for now), then a divider, then the transcript view and the input box; another
   // divider on its right edge makes the whole panel wider or narrower
   const tooltabs = $("tooltabs"), convo = $("convo"), divider = $("divider"), vdivider = $("vdivider");
-  el("button", { class: "tooltab on", text: "Pieces" }, tooltabs);
-  const WIDTH = opts.storageKey + ":width", minPanelW = Math.ceil(ws.getFlyout().getWidth());
+  // the toolbox's tabs (bot/pieces.js CATEGORIES); the panel is at least as wide as the widest
+  const TOOLTAB = opts.storageKey + ":tooltab";
+  let minPanelW = 0;
+  for (const c of Object.keys(CATEGORIES)) { ws.updateToolbox(toolbox(c)); minPanelW = Math.max(minPanelW, Math.ceil(ws.getFlyout().getWidth())); }
+  function showTools(c) {
+    ws.updateToolbox(toolbox(c));
+    for (const t of tooltabs.children) t.classList.toggle("on", t.dataset.name === c);
+    localStorage.setItem(TOOLTAB, c);
+  }
+  for (const c of Object.keys(CATEGORIES)) el("button", { class: "tooltab", text: c, "data-name": c, onclick: () => showTools(c) }, tooltabs);
+  showTools(CATEGORIES[localStorage.getItem(TOOLTAB)] ? localStorage.getItem(TOOLTAB) : Object.keys(CATEGORIES)[0]);
+  const WIDTH = opts.storageKey + ":width";
   let panelW = +localStorage.getItem(WIDTH) || Math.max(PANEL_W, minPanelW);
   // (the vertical divider is part of the panel: the toolbox goes under it, the workspace starts after it)
   const VD = 7;

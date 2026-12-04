@@ -320,14 +320,20 @@ export function definePieces() {
 // The values of a piece's parameters.
 export const paramsOf = (block) => Object.fromEntries(block.piece.params.map((p) => [p.name, block.getFieldValue(p.name)]));
 
-export const toolbox = () => ({ kind: "flyoutToolbox", contents: Object.keys(PIECES).map((type) => ({ kind: "block", type })) });
+// The toolbox's tabs, and the pieces in each, in order.
+export const CATEGORIES = {
+  AI: ["new_transcript", "add_system_prompt", "add_user_input", "add_llm_completion"],
+  Tools: [],
+  Util: ["repeat", "last_message", "contains", "not", "and", "or"],
+};
+export const toolbox = (category) => ({ kind: "flyoutToolbox", contents: CATEGORIES[category].map((type) => ({ kind: "block", type })) });
 
 export const theme = () => B.Theme.defineTheme("dataflow", {
   base: B.Themes.Classic,
   blockStyles: Object.fromEntries(Object.entries(PIECES).map(([type, p]) => [type, { colourPrimary: p.color, colourSecondary: p.color, colourTertiary: COLORS.outline }])),
   componentStyles: {
     workspaceBackgroundColour: "#fff", toolboxBackgroundColour: "#fff", toolboxForegroundColour: "#333",
-    flyoutBackgroundColour: "#f0f0f0", flyoutOpacity: 1,
+    flyoutBackgroundColour: "#fff", flyoutOpacity: 1,
   },
   fontStyle: { family: '"Helvetica Neue", Helvetica, Arial, sans-serif', size: 11 },
 });
