@@ -415,3 +415,12 @@
 - The trash can's list is a speech balloon from the trash can: the body and tail are one outline with a drop shadow, drawn behind the list. It has padding, margins (18 px from the top and right), and its bottom above the trash can. Its tail points at the lid, which stays open while the list is shown.
 - It scrolls with a native scrollbar when it's too tall. The toolbox's strip code moved into the Flyout class (`attachStrip`, `fitStrip`, `syncStrip` from `setMetrics_`), so both lists share it.
 - Verified: a short list (no scrollbar), a long list (full scroll range with the wheel and the strip), dragging out (the piece lands under the pointer), and closing (the balloon, strip and lid all reset).
+
+## 2026-12-04 — Gutenberg spec restored in the notes
+
+- Jim asked whether his Project Gutenberg plans were in the notes. They mostly were (pglaf.org only, raw text, chapter caching, CORS). Two parts of his original spec were missing and are now in README "For later": the two tools (find a book by title or author; search a book's text with lines of context around each match), and that they should reuse the cache across queries.
+
+## 2026-12-04 — Gutenberg mirrors and CORS
+
+- Checked 10 Gutenberg mirrors for CORS: none that answered sends `Access-Control-Allow-Origin`. GITenberg on GitHub (raw.githubusercontent.com, or jsDelivr's CDN) does (`*`); it's ~50,000 books, last updated about 2018. Gutendex was mostly down (503s).
+- Read cyanheads/gutenberg-mcp-server#1 (Gutenberg's terms: automated access only through mirrors). Details in README "For later".
