@@ -45,6 +45,17 @@ export function renderTranscript(el, transcript) {
   if (following || !keep) el.scrollTop = el.scrollHeight;
 }
 
+// The line under the last message when the program has finished ("end of execution", centered on a
+// rule). It's not a message: the next renderTranscript() takes it away (it's past the messages).
+export function markEnd(el) {
+  const following = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+  const d = document.createElement("div");
+  d.className = "end";
+  d.textContent = "end of execution";
+  el.appendChild(d);
+  if (following) el.scrollTop = el.scrollHeight;
+}
+
 // a button on a message's bottom edge (shown while the pointer is over the message) that copies its text
 function copyButton(text) {
   const b = document.createElement("button");

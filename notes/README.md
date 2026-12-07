@@ -127,6 +127,10 @@ serve-llm.sh             local llama.cpp fallback for day1 (no WebGPU → localh
     - The inner repeat checks after its body (do-while), so there's always at least one "continue".
     - In every test so far, the models solve the whole problem in their first message and end at once, so the loop is short.
     - A "Thanks!" turn reasons again and repeats the answer, because every turn goes through the reasoning.
+  - **The test problems' texts weren't kept** (the five-chairs puzzle and the train problem, answer 14:05, both above). A replacement written 2026-12-07, checked by brute force: unique answer, and every clue is needed:
+    > Five people, Ana, Ben, Cal, Dee, and Eli, sit in a row of five chairs, numbered 1 to 5 from left to right. Ben is not in an end chair. Ana sits immediately to the left of Cal. Dee sits somewhere to the right of Ben, but not next to him. Eli sits somewhere to the right of Cal. Who sits in each chair?
+
+    Answer: 1 Ana, 2 Cal, 3 Ben, 4 Eli, 5 Dee.
   - **Consecutive messages of the same role** (2026-12-04, e.g. the question then "begin reasoning", both user):
     - All four `MODELS` handle them fine, with no need to merge. Tested: 5 trials separate vs. merged, and 3 trials of a later `u u a u:continue` turn, per model.
     - Never an error (not even gemma-3-27b, whose template insists on alternating roles: its providers merge).
@@ -153,7 +157,7 @@ serve-llm.sh             local llama.cpp fallback for day1 (no WebGPU → localh
 - **Controls:**
   - ▶/⏸ (in the bar), ▶| step, ↺ clear everything and wait (Jim's choice: it doesn't run). At the end (or at an error), ▶ starts over and runs, but ▶| does nothing, so it can be pressed many times to walk through a program (Jim);
   - then fit, +, −, in one column at top right.
-  - States: idle → running ⇄ paused → done / error. Finishing shows nothing but ⏸ turning back into ▶ (no "done" message, Jim).
+  - States: idle → running ⇄ paused → done / error. Finishing turns ⏸ back into ▶, stops the running piece's glow, and puts a line under the transcript: "end of execution" centered on a solid rule (`markEnd()` in transcript.js, `#feed .end` in bot.css; Jim, 2026-12-07: it was nothing at all, and the last piece kept glowing). It's not a message: the next render (a new run, ↺) takes it away. Not shown for an error or an edit (those have their own signs).
   - Each step takes ≥ 100 ms while running (`STEP_MS`; it was 50 until 2026-12-04).
   - The computed piece glows (`.bot-current`: a drop-shadow on its path). If it returned a Transcript, the view shows it.
   - Editing the program while it's not idle stops it (`halt()`): the state goes back to idle, but the transcript view stays, to be looked at, until the next run starts (Jim, 2026-12-04). A reply that was still coming in keeps what it had, without its ellipsis, under "■ stopped here: the program was changed". ↺ still clears everything, and so does switching program tabs.

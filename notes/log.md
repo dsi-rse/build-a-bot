@@ -424,3 +424,12 @@
 
 - Checked 10 Gutenberg mirrors for CORS: none that answered sends `Access-Control-Allow-Origin`. GITenberg on GitHub (raw.githubusercontent.com, or jsDelivr's CDN) does (`*`); it's ~50,000 books, last updated about 2018. Gutendex was mostly down (503s).
 - Read cyanheads/gutenberg-mcp-server#1 (Gutenberg's terms: automated access only through mirrors). Details in README "For later".
+
+## 2026-12-07 — end of execution
+
+- When a program finishes, the running piece stops glowing (`glow(null)` in `stepOnce`), and the transcript view ends with "end of execution" centered on a solid horizontal rule (flex row with `::before` / `::after` borders, not hyphens).
+- Only on finishing ("done"), not on an error or an edit. Not checked in a browser yet: starting a local web server was refused by the permission check; `node --check` passes.
+
+## 2026-12-07 — a new reasoning test problem
+
+- The original test problems' texts (five chairs, train timetable) were never written down and couldn't be found. Wrote a new five-chairs seating puzzle for Jim, in README "Reasoning". A brute-force check over all 120 seatings found exactly one answer, and dropping any one clue gives more than one.

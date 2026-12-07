@@ -3,7 +3,7 @@
 // restart); and the OpenRouter key dialog. Programs are saved in localStorage as they change.
 import { definePieces, toolbox, theme, newProgram, upgradeProgram } from "./pieces.js";
 import { Machine, Cancelled } from "./machine.js";
-import { renderTranscript } from "./transcript.js";
+import { renderTranscript, markEnd } from "./transcript.js";
 import { savedKey, checkKey, onKeyLost } from "./openrouter.js";
 import { GEOMETRY, afterRender } from "./render.js";
 
@@ -830,7 +830,7 @@ export function start(opts) {
         if (machine !== m) return false;   // started over meanwhile
         glow(r.block);
         if (r.type === "Transcript") renderTranscript(feed, r.value);
-        if (m.done) setState("done");
+        if (m.done) { glow(null); markEnd(feed); setState("done"); }   // (the glow stops; a line ends the transcript)
         return !m.done;
       } catch (e) {
         if (!(e instanceof Cancelled) && machine === m) fail(e);
