@@ -7,8 +7,8 @@
 //
 //   label    the piece's name, drawn in its body
 //   shape    "rect", "oval" (no inputs), "c" (with a body), "w" (two gaps for Boolean inputs, its
-//            label on its bottom bar between them), or "e" (gaps stacked on its left, one for each tool:
-//            see gaps)
+//            label on its bottom bar between them), or "e" (gaps stacked on its left: one for each tool,
+//            see gaps, or the two mouths of "if … else", see orelse)
 //   color    its fill (dark: true if it's light, so that its label is dark)
 //   inputs   [{ name, type, label?, fromAbove?, side? }]: the slots on top, left to right. A label is
 //            only for when there's more than one (a lone input's meaning is obvious). A fromAbove slot
@@ -16,7 +16,10 @@
 //            the square slots, left to right, get the messages of the pieces with square plugs at the
 //            bottom of the repeat's body, from the bottom up; the repeat lines them up). Boolean
 //            inputs come from the side: side "right" (a notch on the piece's right edge) or "gap" (a
-//            notch on the left wall of one of a "w" piece's gaps).
+//            notch on the left wall of one of a "w" piece's gaps). pred: true (with side "right", on a
+//            C): an if's predicate, on the right of its top arm; it isn't fed into the piece, the machine
+//            evaluates it first (machine.js), and its square slots get the messages of the pieces with
+//            square plugs above the if, from the bottom up (the if lines them up).
 //   output   { type, label?, side? }: the plug on the bottom (none: the piece is where a program
 //            ends). side: "left" for a Boolean, a triangle pointing left (into an "until" notch).
 //   secondary { name, type, of(output, params) }: a second output, as a plug on the far right of the
@@ -32,6 +35,8 @@
 //   body     { name, type }: a function from type to type, given as a chain of pieces in the
 //            piece's C-shaped mouth (the C's top feeds the chain's first slot; its last piece plugs
 //            into the C's bottom). Such a piece is control: the machine runs it (machine.js), not run.
+//   orelse   { name, type, label }: a second mouth, below the first, with the label on the bar between
+//            them (if … else).
 //   stop     { name, type, label }: a C's notch for a stop condition (a Boolean), on the right of its
 //            bottom bar. Until it's filled, the C repeats forever and has no output. (A C without a
 //            stop, like "only last message", runs its body once and always has an output.)
@@ -66,14 +71,15 @@ const B = window.Blockly;
 
 // (the pieces that add messages have the colors of those messages in the transcript view: see bot.css)
 export const COLORS = {
-  control: "#fdd09a",   // new transcript, repeat, times, only last message: light orange, so that the grey outlines between nested ones show (the old orange, #d9a02b, hid them), with dark labels
+  control: "#fdd09a",   // new transcript, repeat, if, if … else, times: light orange, so that the grey outlines between nested ones show (the old orange, #d9a02b, hid them), with dark labels
   system: "#fff3cc",    // append system prompt: a pale yellow (Jim), so its label is dark (dark: true)
   user: "#1f7aec",      // append user input
   llm: "#8a63d2",       // append LLM completion
   message: "#d0eff6",   // messages: taking one out of a transcript (last message) and testing it (contains): very light cyan (farther from the user's blue), so their labels are dark
   tools: "#4fa84f",     // the tools (their results are ipython messages, in the same green)
   logic: "#dcdcdc",     // Boolean operators (not, and, or): light grey, with dark labels (dark: true)
-  dispatch: "#fdd09a",  // append tool result: the same light orange, with a dark label
+  dispatch: "#e8dbff",  // append tool result: pale violet (Jim, 2026-12-07; it was the control pieces' light orange, then #a4a1ff, #dcc9ff), with a dark label
+  scope: "#ffa1c5",     // only last message: light pink (Jim, 2026-12-07; it was the control pieces' light orange), with a dark label
   outline: "#8c8c8c",   // every piece's outline, so that connected pieces don't blend together
 };
 
@@ -104,6 +110,24 @@ export const PIECES = {
     stop: { name: "UNTIL", type: "Boolean", label: "until" },
     control: "repeat",
   },
+  // The function in its mouth, if the predicate (in the notch on the right of its top arm) is true;
+  // otherwise the transcript goes through as it is. "if … else" has a second mouth, for when it's false.
+  // The machine runs them (machine.js).
+  if_then: {
+    label: "if", shape: "c", color: COLORS.control, dark: true,
+    inputs: [{ name: "IN", type: "Transcript" }, { name: "IF", type: "Boolean", side: "right", pred: true }],
+    output: { type: "Transcript" }, params: [],
+    body: { name: "THEN", type: "Transcript" },
+    control: "if",
+  },
+  if_else: {
+    label: "if", shape: "e", color: COLORS.control, dark: true,
+    inputs: [{ name: "IN", type: "Transcript" }, { name: "IF", type: "Boolean", side: "right", pred: true }],
+    output: { type: "Transcript" }, params: [],
+    body: { name: "THEN", type: "Transcript" },
+    orelse: { name: "ELSE", type: "Transcript", label: "else" },
+    control: "if",
+  },
   // A Boolean that isn't a pure function: in a repeat's "until" condition, it's false until the repeat
   // has gone around N times, and then true. Alone in the notch, the repeat goes around exactly N
   // times; with "or", at most N; with "and", at least N. The machine counts (machine.js).
@@ -118,7 +142,7 @@ export const PIECES = {
   // as reasoning or tool calls, doesn't stay in the conversation, just what it led to). The machine
   // runs it (machine.js).
   only_last: {
-    label: "only last message", shape: "c", color: COLORS.control, dark: true,
+    label: "only last message", shape: "c", color: COLORS.scope, dark: true,
     inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" }, params: [],
     body: { name: "BODY", type: "Transcript" },
     control: "only_last",
@@ -431,6 +455,7 @@ export function definePieces() {
         let row = this.appendDummyInput("LABEL");   // (an inline first param goes right of the label)
         if (piece.label) row.appendField(piece.label);
         if (piece.body) { this.appendValueInput(piece.body.name).setCheck(piece.body.type); row = null; }
+        if (piece.orelse) this.appendValueInput(piece.orelse.name).setCheck(piece.orelse.type);
         for (const p of piece.params) {
           if (!p.inline || !row) row = this.appendDummyInput("P_" + p.name);
           if (p.label) row.appendField(p.label);
@@ -541,8 +566,8 @@ export const paramsOf = (block) => Object.fromEntries(block.piece.params.map((p)
 // The toolbox's sections, and the pieces in each, in order. (Every program has its one "new
 // transcript": START.)
 export const CATEGORIES = {
-  "Append Messages": ["add_system_prompt", "add_user_input", "add_llm_completion", "add_tool_result"],
-  "Manipulate Transcripts": ["only_last", "repeat"],
+  "Append Messages": ["add_system_prompt", "add_user_input", "add_llm_completion", "add_tool_result", "only_last"],
+  "Control Structures": ["repeat", "if_then", "if_else"],
   "Stopping Conditions": ["times", "last_message", "contains"],
   "Boolean Operators": ["not", "and", "or"],
   "Tools": Object.keys(TOOLS).map((name) => "tool_" + name),

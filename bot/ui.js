@@ -21,7 +21,10 @@ const el = (tag, attrs, parent) => {
 
 const FLYOUT_SCALE = 0.9;    // the toolbox's blocks stay this size, however the workspace is zoomed
 const MAX_UNDO = 10000;      // undo steps (Blockly events) kept per program: hours of work, a few MB at most
-const PANEL_W = 300;         // the left panel's width (at least)
+// the left panel's width, to begin with: wide enough that "stopped because the program was changed"
+// (238 px at 12 px Helvetica Neue, 234 in Arial) fits on one line with its rules (2 × 24 px), gaps
+// (2 × 10 px), and the transcript's padding (2 × 10 px), with room for a scrollbar (Windows: ~17 px)
+const PANEL_W = 360;
 const STEP_MS = 100;         // a running program takes at least this long per piece, so that it can be seen
 
 // The toolbox and the trash can's list are both this flyout.
@@ -696,8 +699,9 @@ export function start(opts) {
       x = xy.x + (m ? +m[1] : 0) + f.getSize().width / 2; y = xy.y + (m ? +m[2] : 0) + 2;
     }
     else if (site && block.getInput(site) && block.getInput(site).connection) {
-      const o = block.getInput(site).connection.getOffsetInBlock();
-      x = xy.x + o.x + G.NW / 2; y = xy.y + o.y + G.NH / 2;
+      const o = block.getInput(site).connection.getOffsetInBlock(), def = block.piece && block.piece.inputs.find((d) => d.name === site);
+      if (def && def.side === "right") { x = xy.x + o.x - G.TD / 2; y = xy.y + o.y + G.TH / 2; }   // (a Boolean notch on the right edge: its middle)
+      else { x = xy.x + o.x + G.NW / 2; y = xy.y + o.y + G.NH / 2; }
     }
     const p = B.utils.svgMath.wsToScreenCoordinates(ws, new B.utils.Coordinate(x, y)), r = $("blockly").getBoundingClientRect();
     return { x: p.x - r.left, y: p.y - r.top };
@@ -799,10 +803,13 @@ export function start(opts) {
   }
   // An edit stops the run, but the transcript view stays, to be looked at, until the next run starts
   // (at START, with a new transcript). A reply that was still coming in stays as far as it got.
+  // If it was under way (not already finished or stopped), the transcript ends with a line that says why.
   function halt() {
+    const underWay = state === "running" || state === "paused";
     clearRun(true);
     const t = feed.dfShown, last = t && t[t.length - 1];
     if (last && last.streaming) renderTranscript(feed, Object.freeze([...t.slice(0, -1), Object.freeze({ ...last, streaming: false, stopped: true })]));
+    if (underWay) markLine(feed, "stopped because the program was changed", "end");
     setState("idle");
   }
   function clearRun(keepView) {   // forget the last run: its machine, glow, transcript view (unless keepView), error, and question
@@ -838,7 +845,10 @@ export function start(opts) {
         if (m.done) { glow(null); markLine(feed, "end of execution", "end"); setState("done"); }   // (the glow stops; a line ends the transcript)
         return !m.done;
       } catch (e) {
-        if (!(e instanceof Cancelled) && machine === m) fail(e);
+        if (!(e instanceof Cancelled) && machine === m) {
+          fail(e);
+          markLine(feed, "stopped because of an error: " + e.message, "end");   // (the balloon goes away at the next change; this stays)
+        }
         return false;
       } finally { pending = null; }
     })();
@@ -847,7 +857,8 @@ export function start(opts) {
   function fail(e) {
     setState("error");
     // (the piece is selected, not glowing: it's where the error is, not where the program is)
-    if (e.block && !e.block.isDisposed()) { glow(null); B.getFocusManager().focusNode(e.block); showOops(e.block, e.site, e.message); }
+    glow(null);
+    if (e.block && !e.block.isDisposed()) { B.getFocusManager().focusNode(e.block); showOops(e.block, e.site, e.message); }
     else { status(e.message); console.error(e); }
   }
   // runs pieces while the state is "running" (finishing a piece that's under way first)

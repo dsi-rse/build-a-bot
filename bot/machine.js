@@ -16,6 +16,12 @@
 // "only last message" is a C too, without a condition: its body runs once, in a frame of its own,
 // and its output is the transcript going in plus the last message of the body's result.
 //
+// "if" is a C (and "if … else" an E, with a second mouth): its predicate, in a notch on the right of
+// its top arm, is evaluated first (its own frame; a slot of it that's fed from above gets the second
+// output of a piece above the if), and then the function in the first mouth runs (if it's true) or the
+// one in the second (if it's false and there is one), in a frame of its own; with nothing to run, the
+// transcript goes through as it is.
+//
 // "append tool result" is control too: if the transcript's last message is a tool call, it runs the
 // tool in its gaps with that name in a frame of its own (the tool's slot is bound to the call's
 // arguments), and then adds the result. Its hook (its second output) is whether the last message
@@ -31,10 +37,12 @@ import { toolCall, BAD_CALL, UNKNOWN_TOOL } from "./toolcall.js";
 const BOUND = -1;       // in a body's schedule: this input is the transcript going into the body
 const FROM_ABOVE = -2;  // (while compiling) a slot fed from above
 const HOOK = -3;        // in a condition's schedule: the empty Boolean slot that a hook goes into
+const PRED = -4;        // an if's predicate notch (its predicate has a schedule of its own: node.pred)
 // in a condition's schedule: the k-th slot fed from above (left to right) is input fromAbove(k); it
 // gets the Message of the k-th piece with one on the body's spine, from the bottom up
 const fromAbove = (k) => -100 - k, isFromAbove = (i) => i != null && i <= -100, fromAboveK = (i) => -100 - i;
 const firstTop = (piece) => piece.inputs.findIndex((d) => !d.side && !d.fromAbove);
+const predOf = (piece) => piece.inputs.find((d) => d.pred);
 
 // an error at a piece; site is where on it: the name of a slot (or of a C's mouth), "fromAbove" (a slot
 // fed by the piece above), "field:NAME" (a parameter's widget), or nothing (the piece)
@@ -46,8 +54,22 @@ const MISSING = "missing input!";
 export class Cancelled extends Error {}
 
 export const findStart = (ws) => ws.getAllBlocks(false).find((b) => b.isStart_);
-// the inputs that plug into a piece (not its body, nor its stop condition)
-const feeding = (block) => block.piece.inputs.filter((d) => !d.fromAbove).map((d) => block.getInput(d.name));
+// the inputs that plug into a piece (not its body, nor its stop condition, nor an if's predicate)
+const feeding = (block) => block.piece.inputs.filter((d) => !d.fromAbove && !d.pred).map((d) => block.getInput(d.name));
+
+// The pieces with Messages as second outputs on a spine (following first inputs up from order[i]),
+// from the bottom up. It doesn't go above a C: what's above it is the C's business (an if's predicate
+// reads the pieces above the if), and the renderer lines up a plug with one slot only.
+function spineFrom(order, i) {
+  const out = [];
+  while (i != null && i >= 0) {
+    const node = order[i], f = firstTop(node.piece);
+    if (node.piece.secondary && node.piece.secondary.type === "Message") out.push(i);
+    if (node.piece.body || f < 0) break;
+    i = node.inputs[f];
+  }
+  return out;
+}
 
 // A schedule: the pieces that `root` needs, in order. With `bind`, the first slot at the top of the
 // chain (following first inputs up from the root) is the body's input. `hook`: { block, name }, an
@@ -68,6 +90,7 @@ function compile(root, bind, hook) {
         block, piece: block.piece, params: paramsOf(block),
         inputs: block.piece.inputs.map((d) => {
           if (d.fromAbove) return FROM_ABOVE;
+          if (d.pred) return PRED;
           const c = block.getInputTargetBlock(d.name);
           if (!c && hook && hook.block === block && hook.name === d.name) return HOOK;
           return c ? c.id : null;
@@ -82,6 +105,15 @@ function compile(root, bind, hook) {
         node.hookUntil = !!(target && target.until);   // (the hook is the condition)
         if (target && node.body) node.body.hooked = true;
       }
+      if (block.piece.orelse) {   // (if … else: the second mouth)
+        const inner = block.getInputTargetBlock(block.piece.orelse.name);
+        node.orelse = inner ? compile(inner, true) : null;
+      }
+      const pd = predOf(block.piece);
+      if (pd) {   // (if: its predicate)
+        const c = block.getInputTargetBlock(pd.name);
+        node.pred = c ? compile(c, false) : null;
+      }
       if (block.piece.gaps) {   // its tools, by name (the first one, if two have the same name)
         node.tools = new Map();
         for (const g of block.gapInputs()) {
@@ -93,15 +125,16 @@ function compile(root, bind, hook) {
     }
   }
   let k = 0;
-  for (const node of order) node.inputs = node.inputs.map((id) => (id == null || id === HOOK ? id : id === FROM_ABOVE ? fromAbove(k++) : index.get(id)));
+  for (const node of order) node.inputs = node.inputs.map((id) => (id == null || id === HOOK || id === PRED ? id : id === FROM_ABOVE ? fromAbove(k++) : index.get(id)));
+  // an if's predicate's slots fed from above get the Messages of the pieces above the if
+  for (const node of order) if (node.pred !== undefined) node.predSpine = spineFrom(order, node.inputs[firstTop(node.piece)]);
   if (bind) {
     // up the spine (first inputs on top) to its top: an empty first slot there is the body's input;
-    // on the way, the pieces with Messages as second outputs, from the bottom up
-    order.spine = [];
+    // on the way, the pieces with Messages as second outputs, from the bottom up (not above a C)
+    order.spine = spineFrom(order, order.length - 1);
     let i = order.length - 1;
     for (;;) {
       const node = order[i], f = firstTop(node.piece);
-      if (node.piece.secondary && node.piece.secondary.type === "Message") order.spine.push(i);
       if (f < 0) break;
       if (node.inputs[f] == null) { node.inputs[f] = BOUND; break; }
       i = node.inputs[f];
@@ -131,15 +164,26 @@ function check(order, available) {
       check(node.body, 0);
       if (node.until) check(node.until, node.body.spine.length);
     }
+    if (node.piece.control === "if") {   // (in running order: the predicate, then the mouths)
+      if (!node.pred) throw new ProgramError(MISSING, node.block, predOf(node.piece).name);
+      check(node.pred, node.predSpine.length);
+      if (!node.body) throw new ProgramError(MISSING, node.block, node.piece.body.name);
+      check(node.body, 0);
+      if (node.piece.orelse) {
+        if (!node.orelse) throw new ProgramError(MISSING, node.block, node.piece.orelse.name);
+        check(node.orelse, 0);
+      }
+    }
     if (node.tools) for (const t of node.tools.values()) check(t, 0);
   }
 }
 
 // kind: "main" (the program), "body" (a time around a repeat), "cond" (its stop condition), "scope"
-// (the body of "only last message"), or "tool" (a tool that "append tool result" calls); owner: the C's
-// or "append tool result"'s node;
+// (the body of "only last message"), "pred" (an if's predicate), "branch" (the mouth an if runs), or
+// "tool" (a tool that "append tool result" calls); owner: the C's or "append tool result"'s node;
 // bound: what the body's (or tool's) first slot gets; more: fromAbove (the Messages for a condition),
-// hook (the hook's value, for a condition), entry (the transcript going into "only last message"), count (which
+// hook (the hook's value, for a condition), entry (the transcript going into "only last message", or
+// into an if, for its predicate's frame), count (which
 // time around a repeat this is, from 1, for a body and its condition), transcript (going into "add
 // tool result")
 const frame = (kind, order, owner, bound, more) =>
@@ -194,6 +238,22 @@ export class Machine {
         const out = result.length > f.entry.length ? Object.freeze([...f.entry, result[result.length - 1]]) : f.entry;
         return this.finish(this.frames[this.frames.length - 1], node, out, undefined);
       }
+      if (f.kind === "pred") {   // the predicate is done: into the mouth it chooses, or past the if
+        const yes = f.values[last] === true, entry = f.entry;
+        this.frames.pop();
+        const pf = this.frames[this.frames.length - 1], node = pf.order[pf.next];
+        if (begin) begin(node.block);
+        const branch = yes ? node.body : node.orelse;
+        if (!branch) return this.finish(pf, node, entry, undefined);
+        this.frames.push(frame("branch", branch, node, entry));
+        return { block: node.block, value: entry, type: "Transcript" };
+      }
+      if (f.kind === "branch") {   // the mouth's result is the if's output
+        const node = f.owner, result = f.values[last];
+        this.frames.pop();
+        if (begin) begin(node.block);
+        return this.finish(this.frames[this.frames.length - 1], node, result, undefined);
+      }
       if (f.kind === "tool") {   // the tool's result goes in the transcript
         const result = f.values[last];
         this.frames.pop();
@@ -220,6 +280,11 @@ export class Machine {
       if (!node.body) throw new ProgramError(MISSING, node.block, node.piece.body.name);
       this.frames.push(frame("scope", node.body, node, args[0], { entry: args[0] }));
       return { block: node.block, value: args[0], type: node.piece.body.type };
+    }
+    if (node.piece.control === "if") {   // (its predicate is the next steps)
+      if (!node.pred) throw new ProgramError(MISSING, node.block, predOf(node.piece).name);
+      this.frames.push(frame("pred", node.pred, node, undefined, { fromAbove: node.predSpine.map((i) => f.extra[i]), entry: args[0] }));
+      return { block: node.block, value: args[0], type: "Transcript" };
     }
     if (node.piece.control === "count") {   // (in a condition: how many times its repeat has gone around)
       if (f.kind !== "cond") throw new ProgramError("only works in a repeat's \"until\"", node.block);

@@ -455,3 +455,31 @@
 ## 2026-12-07 — checkbox × centered
 
 - Jim: the × in the checkboxes wasn't centered. It was a text character placed by its baseline, so its position depended on the font. Now it's an SVG path (two strokes, 9 px across, `stroke-width` 2.5, round caps) centered in the 18 px box; Blockly's character is kept hidden. `node --check` only; not seen in a browser.
+
+## 2026-12-07 — if and if … else
+
+- New pieces (Jim's spec): `if_then`, a C with a predicate notch on the right of its top arm, and `if_else`, an E with "if" on the top arm and "else" on the middle one. True runs the first mouth; false runs the second (if … else) or passes the transcript through (if). An empty predicate notch or mouth is "missing input!" in the jagged balloon.
+- The predicate's `contains` slots get their messages from "last message" pieces above the if, lined up like a repeat's condition (stretched plugs, stems). Spine walks now stop at a C, for repeats too (the machine and the renderer agreed only that far anyway).
+- Toolbox: "only last message" moved to the end of Append Messages; "Manipulate Transcripts" is now "Control Structures": repeat, if, if … else.
+- The machine was tested in Node against fake blocks (17 checks, all pass). The rendering hasn't been seen: no local server allowed in this session.
+
+## 2026-12-07 — checked in Chrome
+
+- With a local server (`python3 -m http.server 8765 --bind 127.0.0.1`) and the Chrome DevTools MCP. The page reads `/OPENROUTER_API_KEY.txt` itself into localStorage, so the key never shows up in the conversation.
+- Checked: if / if … else shapes and runs (both branches, also with real llama-3.3-70b); the predicate's plug alignment and a stem; error balloons at an empty predicate notch and an empty else mouth; beginning / end of execution lines and no glow at the end; the input box pulses, and stops on a click or on typing; the checkbox's × is centered to the pixel. No console errors.
+- "else" is now centered on its bar (it was centered below the slot's notch, 3 px low), left-aligned with "if" (it already was: both 12 px from the edge).
+
+## 2026-12-07 — colors
+
+- "append tool result" is #a4a1ff (`COLORS.dispatch`), "only last message" #ffa1c5 (new `COLORS.scope`), both with dark labels (Jim). Checked in Chrome.
+- "append tool result" is #dcc9ff instead (Jim).
+- And then #e8dbff (Jim).
+
+## 2026-12-07 — "stopped because …"
+
+- A run stopped by an edit ends with "stopped because the program was changed"; by an error while running, "stopped because of an error: <message>". Not after an error found before the start, nor after an edit once it's finished. An error with no piece now stops the glow too.
+- Checked in Chrome: an edit while waiting for the user, a runtime error (`times` in an if's predicate), an edit after the end (no second line), a check error (no lines), and a long line wrapping.
+
+## 2026-12-07 — wider left panel to begin with
+
+- `PANEL_W` 300 → 360 px, so "stopped because the program was changed" fits on one line (238 px text in Helvetica Neue, 234 in Arial, + rules, gaps, padding = 326 px; + ~17 px for a Windows scrollbar). Checked in Chrome with the saved width cleared. A saved width still takes precedence.

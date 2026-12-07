@@ -151,8 +151,8 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .msg .copy:hover { color: #111; border-color: #888; }
 .msg .cut { margin-top: 6px; padding-top: 4px; border-top: 1px dashed rgba(255, 255, 255, 0.6); font-size: 11px; font-style: italic; opacity: 0.9; }
 .msg.system { align-self: center; max-width: 90%; border-radius: 4px; background: #fff3cc; border: 1px solid #d8c68c; color: #333; }
-#feed .mark { display: flex; align-items: center; gap: 10px; color: #888; font-size: 12px; white-space: nowrap; }   /* "beginning / end of execution", centered on a rule */
-#feed .mark::before, #feed .mark::after { content: ""; flex: 1; border-top: 1px solid #bbb; }
+#feed .mark { display: flex; align-items: center; gap: 10px; color: #888; font-size: 12px; text-align: center; overflow-wrap: anywhere; }   /* "beginning / end of execution", "stopped because …", centered on a rule (a long one wraps) */
+#feed .mark::before, #feed .mark::after { content: ""; flex: 1 0 24px; border-top: 1px solid #bbb; }
 
 /* highlights, drawn in front of every piece (bot/ui.js drawHighlights) */
 .dfHighlights path { fill: none; pointer-events: none; stroke-linejoin: round; }

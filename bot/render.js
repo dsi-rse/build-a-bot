@@ -37,6 +37,13 @@
 // it when it isn't the last one. With a condition, the C has an output. A C without a stop condition
 // (only last message) has no notch, a shorter bottom bar, and always an output.
 //
+// An "if" is a C without a stop condition, with a notch on the right of its top arm for its predicate
+// (a Boolean, hanging to the right of the arm, which grows to its height). The predicate's square
+// slots get the messages of the pieces with square plugs above the if (the piece on its top, the one
+// above that, …, from the bottom up), lined up as a repeat lines up its body's: the if is made wide
+// enough, those pieces are stretched, and stems reach down past the pieces below them. "if … else"
+// is an E: a second mouth below the first, with "else" on the bar between them.
+//
 // An "e" piece (append tool result) has a gap for each tool, stacked on its left, each like a C's mouth:
 // a FunctionArguments plug (||) points down from the gap's top into the tool's slot, and the tool
 // plugs its FunctionResult (|) into the gap's bottom. Its second output is a hook: a stub on its
@@ -78,6 +85,7 @@ const G = {
   HOOKW: 12,     // a hook's width
   HOOKL: 14, HOOKT: 8, HOOKTH: 10,  // its stub (not reaching a slot): length, and its tip's depth and height
   CLEARGAP: 10,  // between a second output that isn't connected and the piece below it, which it clears
+  ELSEBAR: 30,   // the bar between an "if … else"'s mouths (with "else" on it)
 };
 G.ARMW = 2 * G.NX + G.NW;
 
@@ -107,7 +115,8 @@ class DataflowRenderer extends B.blockRendering.Renderer {
     draw(block, piece, L);
     // pieces whose hooks clear this one are drawn again if it changed width (after this pass)
     for (const c of block.getChildren(false)) {
-      if (c.dfClearFor !== undefined && Math.abs(c.dfClearFor - clearWidth(block)) > 0.5) requestAnimationFrame(() => { if (!c.isDisposed()) c.queueRender(); });
+      const at = c.outputConnection && c.outputConnection.targetConnection;
+      if (c.dfClearFor !== undefined && Math.abs(c.dfClearFor - clearWidth(block, at)) > 0.5) requestAnimationFrame(() => { if (!c.isDisposed()) c.queueRender(); });
     }
     for (const f of afterRender) f(block);
   }
@@ -119,9 +128,13 @@ const extentAbove = (block) => block.dfExtentAbove || 0;
 
 // the piece's first input on top (the one its spine goes up through)
 const firstTop = (piece) => piece.inputs.find((d) => !d.side && !d.fromAbove);
+// an if's predicate notch, and the predicate in it
+const predOf = (piece) => piece.inputs.find((d) => d.pred);
+const predicate = (block) => { const d = block.piece && predOf(block.piece); return d ? block.getInputTargetBlock(d.name) : null; };
 
 // How wide a piece with a second (square) plug has to be: a repeat whose body's spine it's on may
-// stretch it, so that its plug is right above the square slot in the repeat's condition.
+// stretch it, so that its plug is right above the square slot in the repeat's condition, and so may
+// an if that it's above (for its predicate's).
 function stretchOf(block) {
   let c = block, p = block.getParent();
   while (p && p.piece && !p.piece.body) {
@@ -130,18 +143,23 @@ function stretchOf(block) {
     c = p;
     p = p.getParent();
   }
-  if (p && p.piece && p.piece.body && p.getInputTargetBlock(p.piece.body.name) === c && p.dfStretch) return p.dfStretch.get(block.id) || 0;
-  return 0;
+  if (!(p && p.piece && p.piece.body && p.dfStretch)) return 0;
+  const first = firstTop(p.piece);
+  const into = p.getInputTargetBlock(p.piece.body.name) === c || (predOf(p.piece) && first && p.getInputTargetBlock(first.name) === c);
+  return into ? p.dfStretch.get(block.id) || 0 : 0;
 }
 
 // a Boolean piece and everything plugged into it (to its right): its size, where its square slots are
 // (xs), and where its empty Boolean slots are (empties: { x, y } of each one's wall and top)
 const boolSize = (b) => (b ? { w: b.dfBoolW || b.width, h: b.dfBoolH || b.height, xs: b.dfFromAboveXs || [], empties: b.dfEmptyBools || [] } : null);
 
-// how far right a piece reaches: with a C's condition, which hangs to its right
-function clearWidth(b) {
+// how far right a piece reaches, for what plugs into it at conn: with a C's condition, which hangs
+// to its right (and an if's predicate, for the piece on its top)
+function clearWidth(b, conn) {
   const cond = b.piece && b.piece.stop && b.getInputTargetBlock(b.piece.stop.name);
-  return b.width + (cond ? boolSize(cond).w : 0);
+  const pred = predicate(b), first = pred && firstTop(b.piece);
+  const onTop = !!(first && conn && b.getInput(first.name) && b.getInput(first.name).connection === conn);
+  return b.width + (cond ? boolSize(cond).w : 0) + (onTop ? boolSize(pred).w : 0);
 }
 
 // whether a piece's hook reaches into a slot (its C says so: see layout)
@@ -195,7 +213,7 @@ function layout(block, piece) {
     if (below) {
       const b = below.getSourceBlock(), left = below.getOffsetInBlock().x - G.NX;   // (this piece's left, in b)
       const reach = piece.secondary.hook ? G.HOOKT + G.HOOKW : plugWidth(piece.secondary.type);   // (the plug, from its left tip)
-      block.dfClearFor = clearWidth(b);
+      block.dfClearFor = clearWidth(b, below);
       W = Math.max(W, block.dfClearFor - left + G.CLEARGAP + reach + G.SQIN);
     }
   }
@@ -213,6 +231,8 @@ function layout(block, piece) {
   const top = oval ? G.ARC : 0;
   let bodyH = top + (oval ? G.OPADT + G.OPADB : 2 * G.PADY) + contentH + topLabelRow + bottomLabelRow;
   if (boolOut) bodyH = Math.max(bodyH, G.BOOLH);
+  const pred = piece.body ? predicate(block) : null;   // (an if's: the top arm is as tall as it)
+  if (pred) bodyH = Math.max(bodyH, boolSize(pred).h);
   let H = bodyTop + bodyH;
   if (egaps) {   // the gaps, top to bottom, with bars between them
     let y = H;
@@ -224,14 +244,22 @@ function layout(block, piece) {
     H = y - G.EBAR + G.EFOOT;
   }
   // a C: the mouth (as tall as the body in it), then the bottom bar (as tall as a stop condition)
+  // (an E, "if … else": a second mouth under the first, with a bar between them)
   let mouth = null, stopped = !stopName;
+  const mouths = [];
   if (bodyInput) {
     const inner = bodyInput.connection && bodyInput.connection.targetBlock();
     const cond = stopInput && stopInput.connection && stopInput.connection.targetBlock();
     const mtop = H, h = inner ? inner.height + extentAbove(inner) : G.MOUTH;
     mouth = { input: bodyInput, stop: stopInput, top: mtop, bottom: mtop + h, stems: [], hook: null };
+    mouths.push(mouth);
+    const elseInput = piece.orelse ? block.getInput(piece.orelse.name) : null;
+    if (elseInput) {
+      const e = elseInput.connection && elseInput.connection.targetBlock(), etop = mouth.bottom + G.ELSEBAR;
+      mouths.push({ input: elseInput, top: etop, bottom: etop + (e ? e.height + extentAbove(e) : G.MOUTH), label: piece.orelse.label });
+    }
     const cs = boolSize(cond);
-    H = mouth.bottom + (stopInput ? Math.max(G.FOOT, cs ? cs.h : 0) : G.EFOOT);
+    H = mouths[mouths.length - 1].bottom + (stopInput ? Math.max(G.FOOT, cs ? cs.h : 0) : G.EFOOT);
     if (stopInput) W = Math.max(W, G.CMINW);
     // a hook (the body's last piece's) into the first empty Boolean slot (x: its wall, y: its top,
     // from the condition's top left), or into the "until" notch itself
@@ -246,6 +274,7 @@ function layout(block, piece) {
       if (b.piece.secondary && b.piece.secondary.type === "Message") spine.push({ b, bottomY, below });
       below = Math.max(below, b.dfNaturalW || b.width);
       bottomY -= b.height;
+      if (b.piece.body) break;   // (not above a C: what's above it is its business, as in the machine)
       const first = firstTop(b.piece);
       b = first ? b.getInputTargetBlock(first.name) : null;
     }
@@ -268,6 +297,32 @@ function layout(block, piece) {
       const x = W + hookAt.x;
       stretch.set(inner.id, x - G.CARM + G.SQIN + G.HOOKW);
       mouth.hook = { x, y1: mouth.bottom, y2: mouth.bottom + hookAt.y, color: inner.piece.color };
+    }
+    // an if's predicate: its square slots (left to right) get the plugs of the pieces above the if
+    // with them (from the bottom up), in the same way. Those pieces' left edges are the if's (they're
+    // on its first slot's spine), and the predicate's top is the if's top.
+    if (pred) {
+      const above = [];
+      let b = n && inputs[0].connection && inputs[0].connection.targetBlock(), bottomY = 0, below = 0;
+      while (b && b.piece) {
+        if (b.piece.secondary && b.piece.secondary.type === "Message") above.push({ b, bottomY, below });
+        below = Math.max(below, b.dfNaturalW || b.width);
+        bottomY -= b.height;
+        if (b.piece.body) break;
+        const first = firstTop(b.piece);
+        b = first ? b.getInputTargetBlock(first.name) : null;
+      }
+      const pxs = boolSize(pred).xs, pp = Math.min(pxs.length, above.length);
+      for (let k = 0; k < pp; k++) {
+        const sp = above[k];
+        W = Math.max(W, sp.b.dfNaturalW - G.SQIN - G.SQW - pxs[k]);
+        if (sp.bottomY < 0) W = Math.max(W, sp.below + 6 - pxs[k]);
+      }
+      for (let k = 0; k < pp; k++) {
+        const sp = above[k], plugX = W + pxs[k];
+        stretch.set(sp.b.id, plugX + G.SQIN + G.SQW);
+        if (sp.bottomY < 0) mouth.stems.push({ x: plugX, y1: sp.bottomY, y2: G.SQH, color: sp.b.piece.color });
+      }
     }
     const oldHook = block.dfHookId, newHook = hookAt ? inner.id : null;
     block.dfHookId = newHook;
@@ -302,7 +357,7 @@ function layout(block, piece) {
     block.dfFromAboveXs = [...(fromAbove ? [G.SQX] : []), ...(rs ? rs.xs.map((x) => x + W) : [])];
     block.dfEmptyBools = rightInput ? (rs ? rs.empties.map((e) => ({ x: e.x + W, y: e.y })) : [{ x: W, y: G.R }]) : [];
   }
-  return { W, H, bodyTop, top, rows, slots, oval, topLabelRow, outLabel, contentW, mouth, egaps, second, out, outType, rightInput };
+  return { W, H, bodyTop, top, rows, slots, oval, topLabelRow, outLabel, contentW, mouth, mouths, egaps, second, out, outType, rightInput };
 }
 
 // A "w" piece (and, or): two gaps opening upward, each taking a Boolean on its left wall (its right
@@ -390,13 +445,13 @@ function draw(block, piece, L) {
     d += ` H ${W - R} a ${R},${R} 0 0 1 ${R},${R}`;
     // (with no inputs, the top edge is drawn by the line above)
     if (L.rightInput) d += ` l ${-TD},${TH / 2} l ${TD},${TH / 2}`;   // a Boolean input's notch, on the right edge
-    if (mouth) {
+    for (const m of L.mouths) {
       const r = 4, A = G.CARM, t = piece.body.type;
-      d += ` V ${mouth.top - R} a ${R},${R} 0 0 1 ${-R},${R}`;                                   // into the mouth
+      d += ` V ${m.top - R} a ${R},${R} 0 0 1 ${-R},${R}`;                                       // into the mouth
       d += ` H ${A + NX + plugWidth(t)} ${plug(t)} H ${A + r} a ${r},${r} 0 0 0 ${-r},${r}`;      // the plug pointing down
-      d += ` V ${mouth.bottom - r} a ${r},${r} 0 0 0 ${r},${r}`;
+      d += ` V ${m.bottom - r} a ${r},${r} 0 0 0 ${r},${r}`;
       d += ` H ${A + NX} ${notch(t)} H ${W - R} a ${R},${R} 0 0 1 ${R},${R}`;                  // the slot for the body
-      if (mouth.stop) d += ` V ${mouth.bottom + R} l ${-TD},${TH / 2} l ${TD},${TH / 2}`;          // the "until" notch
+      if (m.stop) d += ` V ${m.bottom + R} l ${-TD},${TH / 2} l ${TD},${TH / 2}`;                  // the "until" notch
     }
     if (L.egaps) {
       const r = 4, A = G.CARM;
@@ -430,7 +485,7 @@ function draw(block, piece, L) {
 
   // connections: inputs at their notches, the output at its plug (or a Boolean's at its triangle)
   for (const s of slots) if (s.inp && s.inp.connection) s.inp.connection.setOffsetInBlock(s.x + NX, s.y);
-  if (mouth && mouth.input.connection) mouth.input.connection.setOffsetInBlock(G.CARM + NX, mouth.bottom);
+  for (const m of L.mouths) if (m.input.connection) m.input.connection.setOffsetInBlock(G.CARM + NX, m.bottom);
   if (mouth && mouth.stop && mouth.stop.connection) mouth.stop.connection.setOffsetInBlock(W, mouth.bottom + R);
   if (L.rightInput && L.rightInput.connection) L.rightInput.connection.setOffsetInBlock(W, R);
   if (L.egaps) for (const g of L.egaps) if (g.inp.connection) g.inp.connection.setOffsetInBlock(G.CARM + NX, g.bottom);
@@ -438,7 +493,7 @@ function draw(block, piece, L) {
     if (out === "left") block.outputConnection.setOffsetInBlock(0, R);
     else block.outputConnection.setOffsetInBlock(NX, H);
   }
-  const conns = [block.outputConnection, ...slots.map((s) => s.inp && s.inp.connection), mouth && mouth.input.connection, mouth && mouth.stop && mouth.stop.connection,
+  const conns = [block.outputConnection, ...slots.map((s) => s.inp && s.inp.connection), ...L.mouths.map((m) => m.input.connection), mouth && mouth.stop && mouth.stop.connection,
     L.rightInput && L.rightInput.connection, ...(L.egaps || []).map((g) => g.inp.connection)];
   for (const c of conns) {
     if (!c) continue;
@@ -482,6 +537,10 @@ function drawDecorations(block, piece, L) {
       svg("path", { fill: hk.color, d: `M ${hk.x},${hk.y1 - 1} ${tip.replace(/V [-\d.]+$/, `V ${hk.y1 - 1}`)} Z` }, g);
       svg("path", { class: "dfStem", fill: "none", d: `M ${hk.x},${hk.y1} ${tip}` }, g);
     }
+  }
+  for (const m of L.mouths) if (m.label) {   // ("else": on the bar above its mouth, as far left as the piece's label, centered on the bar)
+    const t = svg("text", { class: "blocklyText", x: G.PADX, y: m.top - G.ELSEBAR / 2, "dominant-baseline": "central" }, g);
+    t.textContent = m.label;
   }
   if (L.mouth && piece.stop) {   // just left of its notch, styled like the piece's label
     const t = svg("text", { class: "blocklyText", x: L.W - G.TD - 6, y: L.mouth.bottom + G.R + G.TH / 2, "text-anchor": "end", "dominant-baseline": "central" }, g);
