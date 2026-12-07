@@ -24,7 +24,7 @@ export const TOOLS = {
   // verbatim passages from Project Gutenberg books that match a regex (common/gutenberg.js, which
   // also has GUTENBERG_PROMPT, the rules to put in a system prompt)
   gutenberg: {
-    signature: "gutenberg(author, title, regex, num_sentences)",
+    signature: "gutenberg(author, title, regex, length)",
     run: async (args) => raw(await gutenberg(args)),
   },
 };

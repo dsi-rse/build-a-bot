@@ -489,3 +489,8 @@
 - New: `common/gutenberg.js` (+ `gutenberg-worker.js`), `lib/hyparquet/` (1.34.3, vendored), `TOOLS.gutenberg` in tools.js, async tool pieces, `raw()` results in toolcall.js. Details in README "The gutenberg tool".
 - Found while planning: R2's HEAD had no CORS header and Range preflights got 403; Jim changed the bucket's CORS policy (GET + HEAD, Range, exposed Content-Length/Content-Range/ETag), rechecked with curl and Chrome. Books are stored with `Content-Encoding: br`, so the browser decompresses them; `DecompressionStream("brotli")` isn't in Chrome 158.
 - Checked: Node tests (normalization, sentence windows, merging, errors, the real catalog); Chrome (3.61 MB for the catalog in 5 requests, the memory cache, the regex timeout); a real llama-3.3-70b tool loop in dev-test quoting Alice verbatim. The prompt's first example (from Alice) let the model skip searching; it's from Pride and Prejudice now.
+
+## 2026-12-07 — `length`; the shortest gutenberg system prompt
+
+- The fourth argument is `length` now (Jim: a narrower piece), in the library, its error message, `GUTENBERG_PROMPT`, and the piece's label.
+- Measured the shortest system prompt that works with llama-3.3-70b (six questions, ~300 runs): the best is 265 characters, 27/30; the full `GUTENBERG_PROMPT` (1389) gets 11/18. The sentence that matters is "If nothing matches, reply with only another call": without it, 0/18. Table and failure causes in README "The gutenberg tool". `GUTENBERG_PROMPT` itself isn't changed (Jim's call).
