@@ -494,3 +494,8 @@
 
 - The fourth argument is `length` now (Jim: a narrower piece), in the library, its error message, `GUTENBERG_PROMPT`, and the piece's label.
 - Measured the shortest system prompt that works with llama-3.3-70b (six questions, ~300 runs): the best is 265 characters, 27/30; the full `GUTENBERG_PROMPT` (1389) gets 11/18. The sentence that matters is "If nothing matches, reply with only another call": without it, 0/18. Table and failure causes in README "The gutenberg tool". `GUTENBERG_PROMPT` itself isn't changed (Jim's call).
+- Then `length` → `N` (Jim). The piece is 235 px wide. The prompt measurements above were made with `length`, not rerun.
+
+## 2026-12-07 — cost rule: 100
+
+- `MAX_UNANSWERED` 10 → 100 (Jim): "append LLM completion" stops calling the model after 100 completions with no user or system message since (tool results, ipython, don't reset it). A runaway loop without prompts now makes up to 100 paid calls before it goes quiet.

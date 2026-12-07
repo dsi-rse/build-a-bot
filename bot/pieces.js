@@ -272,7 +272,7 @@ export const stops = (block) => !!(block.getInputTargetBlock(block.piece.stop.na
 
 // LLM completions (assistant messages) since the last user or system message (Jim, 2026-12-07: a
 // system prompt counts the same as the user's, so a reasoning loop's prompts each reset the count)
-const MAX_UNANSWERED = 10;
+const MAX_UNANSWERED = 100;   // (it was 10 until 2026-12-07: Jim)
 const PROMPTS = ["user", "system"];
 function completionsSincePrompt(transcript) {
   let n = 0;

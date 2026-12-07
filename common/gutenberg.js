@@ -1,6 +1,6 @@
 // Verbatim text from Project Gutenberg books, for a tool that an LLM calls:
 //
-//     gutenberg({ author, title, regex, length }) → a promise of the result text
+//     gutenberg({ author, title, regex, N }) → a promise of the result text
 //
 // It finds the books whose author and title match (in the catalog), searches each one's text for the
 // regular expression, and returns each match with the sentences around it, verbatim:
@@ -40,15 +40,15 @@ const MAX_SPANS = 100000;    // matches found in one book, at most (more than en
 // The README of the tool, for a system prompt.
 export const GUTENBERG_PROMPT = `You can search the full text of public-domain books from Project Gutenberg. To search, write a message that is only a tool call like this one, with nothing before or after it, and then stop:
 
-[gutenberg(author='Jane Austen', title='Pride and Prejudice', regex='universally acknowledged', length=3)]
+[gutenberg(author='Jane Austen', title='Pride and Prejudice', regex='universally acknowledged', N=3)]
 
 - author and title choose the books: every word you give has to be in the author's name and in the title (case and punctuation don't matter). Every edition that matches is searched (10 at most).
 - regex is a JavaScript regular expression, and it's case-sensitive. In the text it searches, a line break inside a paragraph is a single space, paragraphs are separated by \\n\\n, all quotes are straight (' and "), and underscores (italics) are left out.
-- length is how many sentences you get for each match: the sentence with the match and the ones around it (3: one before and one after).
+- N is how many sentences you get for each match: the sentence with the match and the ones around it (3: one before and one after).
 - The answer comes back as a RESULT: for each match, a line "authors; title; lines first-last of total:" and then the book's exact text between \`\`\` fences. Quote it exactly. If there are no matches, search again with fewer words or other words that the book would use. If it's an ERROR, change the call and try again.
 - A message with a tool call has nothing else in it. Never write a RESULT yourself.`;
 
-const ARGS = ["author", "title", "regex", "length"];
+const ARGS = ["author", "title", "regex", "N"];
 
 export async function gutenberg(args) {
   args = args || {};
@@ -57,8 +57,8 @@ export async function gutenberg(args) {
     if (!(k in args)) throw new Error(`missing argument '${k}'`);
     if (typeof args[k] !== "string") throw new Error(`'${k}' must be a string, like ${k}='…'`);
   }
-  const n = args.length ?? DEFAULT_SENTENCES;
-  if (!Number.isInteger(n) || n < 1 || n > MAX_SENTENCES) throw new Error(`'length' (a number of sentences) must be a whole number from 1 to ${MAX_SENTENCES}`);
+  const n = args.N ?? DEFAULT_SENTENCES;
+  if (!Number.isInteger(n) || n < 1 || n > MAX_SENTENCES) throw new Error(`'N' (a number of sentences) must be a whole number from 1 to ${MAX_SENTENCES}`);
   if (!args.regex) throw new Error("'regex' is empty");
   if (!words(args.author).length && !words(args.title).length) throw new Error("give an author or a title (or both)");
   try { new RegExp(args.regex, "gu"); } catch (e) { throw new Error("invalid regex: " + e.message); }
