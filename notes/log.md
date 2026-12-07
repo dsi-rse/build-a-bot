@@ -433,3 +433,25 @@
 ## 2026-12-07 — a new reasoning test problem
 
 - The original test problems' texts (five chairs, train timetable) were never written down and couldn't be found. Wrote a new five-chairs seating puzzle for Jim, in README "Reasoning". A brute-force check over all 120 seatings found exactly one answer, and dropping any one clue gives more than one.
+
+## 2026-12-07 — no reasoning pieces
+
+- Removed "begin reasoning", "continue reasoning", and "end reasoning" (Jim: a reasoning loop can use system prompts). `upgradeProgram()` turns them into "append system prompt" with the same text, so old saves still load. Their default texts are kept in README "Reasoning".
+- Consequence: they were user messages, which reset the 10-completion cost rule; system prompts don't. A reasoning turn now has 10 completions in all, so its guard has to be "or 8 times" or less. Not changed: Jim's call.
+- Not tested in a browser (no server) or with real models (no key here): `node --check` only. The earlier reasoning tests all used user messages.
+
+## 2026-12-07 — system prompts reset the cost rule
+
+- Jim: a system message counts the same as a user message for the 10-completion cost rule (`completionsSincePrompt()` in pieces.js). Reasoning loops can again be guarded with "or 10 times".
+- A repeat { append system prompt → append LLM completion } with no condition is no longer stopped by the rule: it makes real calls until paused.
+- `node --check` only; not run in a browser.
+
+## 2026-12-07 — beginning of execution; the waiting input box pulses
+
+- A run starts with "beginning of execution" at the top of the transcript view, the same kind of line as "end of execution" (`markLine()`; `clearTranscript()` empties the view; `renderTranscript` leaves the beginning line in place).
+- While a piece waits for the user, the input box's ring pulses like the running piece's, until a click in the box or any input; then it's steady. Every new question pulses again.
+- `node --check` only; not run in a browser.
+
+## 2026-12-07 — checkbox × centered
+
+- Jim: the × in the checkboxes wasn't centered. It was a text character placed by its baseline, so its position depended on the font. Now it's an SVG path (two strokes, 9 px across, `stroke-width` 2.5, round caps) centered in the 18 px box; Blockly's character is kept hidden. `node --check` only; not seen in a browser.

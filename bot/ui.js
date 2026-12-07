@@ -3,7 +3,7 @@
 // restart); and the OpenRouter key dialog. Programs are saved in localStorage as they change.
 import { definePieces, toolbox, theme, newProgram, upgradeProgram } from "./pieces.js";
 import { Machine, Cancelled } from "./machine.js";
-import { renderTranscript, markEnd } from "./transcript.js";
+import { renderTranscript, clearTranscript, markLine } from "./transcript.js";
 import { savedKey, checkKey, onKeyLost } from "./openrouter.js";
 import { GEOMETRY, afterRender } from "./render.js";
 
@@ -644,7 +644,7 @@ export function start(opts) {
     return new Promise((resolve, reject) => {
       asking = { resolve, reject };
       reply.disabled = sendBtn.disabled = false;
-      reply.classList.add("bot-current");
+      reply.classList.add("bot-current", "pulsing");   // (it pulses until the user clicks in it or types)
       reply.focus();
     });
   }
@@ -652,9 +652,12 @@ export function start(opts) {
     const a = asking;
     asking = null;
     reply.disabled = sendBtn.disabled = true;
-    reply.classList.remove("bot-current");
+    reply.classList.remove("bot-current", "pulsing");
     return a;
   }
+  const calm = () => reply.classList.remove("pulsing");
+  reply.addEventListener("pointerdown", calm);
+  reply.addEventListener("input", calm);
   // the input box grows with its text, up to half of the panel's bottom part, and then scrolls
   function fitReply() {
     const max = Math.max(0, Math.floor(convo.clientHeight / 2));
@@ -807,7 +810,7 @@ export function start(opts) {
     if (aborter) { aborter.abort(); aborter = null; }   // (e.g. an LLM call under way)
     if (asking) endAsk().reject(new Cancelled());
     glow(null);
-    if (!keepView) renderTranscript(feed, []);
+    if (!keepView) clearTranscript(feed);
     status("");
     hideOops();
   }
@@ -818,7 +821,9 @@ export function start(opts) {
     const signal = aborter.signal;
     // what the pieces get from outside the program (see pieces.js)
     const outside = { askUser, signal, preview: (v) => { if (!signal.aborted && Array.isArray(v)) renderTranscript(feed, v); } };
-    try { machine = new Machine(ws, outside); return true; } catch (e) { fail(e); return false; }
+    try { machine = new Machine(ws, outside); } catch (e) { fail(e); return false; }
+    markLine(feed, "beginning of execution", "begin");
+    return true;
   }
   // one piece; false if the program can't go on
   function stepOnce() {
@@ -830,7 +835,7 @@ export function start(opts) {
         if (machine !== m) return false;   // started over meanwhile
         glow(r.block);
         if (r.type === "Transcript") renderTranscript(feed, r.value);
-        if (m.done) { glow(null); markEnd(feed); setState("done"); }   // (the glow stops; a line ends the transcript)
+        if (m.done) { glow(null); markLine(feed, "end of execution", "end"); setState("done"); }   // (the glow stops; a line ends the transcript)
         return !m.done;
       } catch (e) {
         if (!(e instanceof Cancelled) && machine === m) fail(e);

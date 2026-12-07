@@ -95,16 +95,6 @@ export const PIECES = {
     inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" }, params: [],
     run: async ([transcript], params, outside) => addMessage(transcript, "user", await outside.askUser()),
   },
-  // Reasoning: the harness's prompts to the LLM, as user messages (blue, like the user's own), with
-  // their text filled in to begin with: the begin, continue, and end phases of a reasoning loop
-  // (the shortest begin and continue texts that, in tests on llama-3.3-70b, gave one short step per
-  // message and ended with END REASONING: see notes/README.md "Reasoning")
-  ...harnessPrompt("begin_reasoning", "begin reasoning",
-    'Write only your first step, then stop: you will be asked for the next one. When you have the answer and have checked it, write "END REASONING".'),
-  ...harnessPrompt("continue_reasoning", "continue reasoning",
-    'Write only your next step, then stop. If you have the answer and have checked it, write "END REASONING" instead.'),
-  ...harnessPrompt("end_reasoning", "end reasoning",
-    "Now write your final answer to the user, who hasn't seen your reasoning. Make the answer complete on its own."),
   // f applied again and again: x, f(x), f(f(x)), … until the condition in its "until" notch is true
   // (after a time around), and then that transcript is its output. With no condition, forever.
   repeat: {
@@ -179,10 +169,10 @@ export const PIECES = {
     ],
     // One whole message (the model's next turn); the view shows it as it streams in.
     // So that a loop can't use up the class's credits: after MAX_UNANSWERED completions with no user
-    // message since, there's no call (no cost), just an empty assistant message, as if the model had
-    // lost interest. (A canned conversation of up to that many completions still works.)
+    // or system message since, there's no call (no cost), just an empty assistant message, as if the
+    // model had lost interest. (A canned conversation of up to that many completions still works.)
     run: async ([transcript], { MODEL, TEMP }, outside) => {
-      if (completionsSinceUser(transcript) >= MAX_UNANSWERED) return addMessage(transcript, "assistant", "");
+      if (completionsSincePrompt(transcript) >= MAX_UNANSWERED) return addMessage(transcript, "assistant", "");
       let cut = false;   // (at the length limit: the view says so, the model isn't told)
       outside.preview(addMessage(transcript, "assistant", "", { streaming: true }));   // (it's coming)
       let text;
@@ -255,21 +245,13 @@ export function emptyBoolSlots(cond) {
 // whether a C stops (and so has an output): with a condition in its "until" notch, or a hook in it
 export const stops = (block) => !!(block.getInputTargetBlock(block.piece.stop.name) || (hookTarget(block) || {}).until);
 
-// a piece that adds a user message with the given text (which can be changed)
-function harnessPrompt(type, label, text) {
-  return { [type]: {
-    label, shape: "rect", color: COLORS.user,
-    inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" },
-    params: [{ name: "TEXT", kind: "textbox", value: text }],
-    run: ([transcript], { TEXT }) => addMessage(transcript, "user", TEXT),
-  } };
-}
-
-// LLM completions (assistant messages) since the last user message
+// LLM completions (assistant messages) since the last user or system message (Jim, 2026-12-07: a
+// system prompt counts the same as the user's, so a reasoning loop's prompts each reset the count)
 const MAX_UNANSWERED = 10;
-function completionsSinceUser(transcript) {
+const PROMPTS = ["user", "system"];
+function completionsSincePrompt(transcript) {
   let n = 0;
-  for (let i = transcript.length - 1; i >= 0 && transcript[i].role !== "user"; i--) if (transcript[i].role === "assistant") n++;
+  for (let i = transcript.length - 1; i >= 0 && !PROMPTS.includes(transcript[i].role); i--) if (transcript[i].role === "assistant") n++;
   return n;
 }
 
@@ -280,6 +262,7 @@ let ToggleLabel = null;
 let Counter = null;
 const ARROWS = 13;    // a counter's arrows: their column's width
 const CHECKBOX = 18;  // a checkbox's size: big enough for an easy-to-see ×
+const CROSS = 9;      // the ×'s width and height, centered in the box
 const WIDGETS = {
   textbox: (p) => {
     const f = new TextBox(p.value || "");
@@ -335,7 +318,8 @@ export function definePieces() {
   B.FieldMultilineInput = BlocklyMultiline.FieldMultilineInput;
   B.FieldMultilineInput.showHint = false;      // no "⏎ newline / ⇧⏎ commit" bar
   B.FieldMultilineInput.enterCommits = false;  // Enter makes a new line
-  // a checkbox with a bigger box and its × centered in it (the box's color is in bot.css)
+  // a checkbox with a bigger box and its × centered in it (the box's color is in bot.css). The × is
+  // drawn as two strokes, not a character, so that it's exactly centered whatever the font.
   // a checkbox's label: clicking it clicks the checkbox (dragging it drags the piece, as usual)
   ToggleLabel = class extends B.FieldLabel {
     constructor(text, target) { super(text); this.target = target; this.EDITABLE = true; this.SERIALIZABLE = false; }
@@ -345,15 +329,21 @@ export function definePieces() {
     }
   };
   CheckBox = class extends B.FieldCheckbox {
+    initView() {
+      super.initView();
+      const c = CHECKBOX / 2, r = CROSS / 2;
+      this.cross = B.utils.dom.createSvgElement("path", { class: "dfCross", d: `M ${c - r} ${c - r} L ${c + r} ${c + r} M ${c + r} ${c - r} L ${c - r} ${c + r}` }, this.fieldGroup_);
+      this.showCross();
+    }
+    doValueUpdate_(v) { super.doValueUpdate_(v); this.showCross(); }
+    showCross() {   // (Blockly shows and hides its character; the character stays hidden, the × shows instead)
+      if (this.textElement_) this.textElement_.style.display = "none";
+      if (this.cross) this.cross.style.display = this.getValueBoolean() ? "" : "none";
+    }
     updateSize_() {
       super.updateSize_();
       this.size_.width = this.size_.height = CHECKBOX;
       if (this.borderRect_) { this.borderRect_.setAttribute("width", CHECKBOX); this.borderRect_.setAttribute("height", CHECKBOX); }
-      if (this.textElement_) {
-        this.textElement_.setAttribute("x", CHECKBOX / 2);
-        this.textElement_.setAttribute("y", CHECKBOX / 2 + 1);
-        this.textElement_.setAttribute("text-anchor", "middle");
-      }
     }
   };
   // a whole number, with arrows on its right that count it up and down (clicking the number edits it)
@@ -551,7 +541,7 @@ export const paramsOf = (block) => Object.fromEntries(block.piece.params.map((p)
 // The toolbox's sections, and the pieces in each, in order. (Every program has its one "new
 // transcript": START.)
 export const CATEGORIES = {
-  "Append Messages": ["add_system_prompt", "add_user_input", "add_llm_completion", "add_tool_result", "begin_reasoning", "continue_reasoning", "end_reasoning"],
+  "Append Messages": ["add_system_prompt", "add_user_input", "add_llm_completion", "add_tool_result"],
   "Manipulate Transcripts": ["only_last", "repeat"],
   "Stopping Conditions": ["times", "last_message", "contains"],
   "Boolean Operators": ["not", "and", "or"],
@@ -577,11 +567,15 @@ export const theme = () => B.Theme.defineTheme("dataflow", {
 // - "last message" had a drop-down for the role (PERSONA, then ROLE); now it takes the last message
 // - repeat had an "only last message" checkbox (ONLY_LAST); now that's a C of its own, so a repeat
 //   with it checked becomes that C with the repeat inside
+// - there were "begin / continue / end reasoning" pieces (user messages with editable text); now a
+//   reasoning loop uses "append system prompt", so each becomes one with the same text
+const REASONING = ["begin_reasoning", "continue_reasoning", "end_reasoning"];
 export function upgradeProgram(json) {
   const up = (b) => {   // (returns what goes in b's place)
     if (!b || typeof b !== "object") return b;
     for (const inp of Object.values(b.inputs || {})) if (inp.block) inp.block = up(inp.block);
     if (b.next && b.next.block) b.next.block = up(b.next.block);
+    if (REASONING.includes(b.type)) b.type = "add_system_prompt";
     if (b.type === "last_message" && b.fields) { delete b.fields.PERSONA; delete b.fields.ROLE; }
     if (b.type === "repeat" && b.fields && "ONLY_LAST" in b.fields) {
       const on = b.fields.ONLY_LAST === "TRUE";

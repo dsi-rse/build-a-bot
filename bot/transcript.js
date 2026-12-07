@@ -25,12 +25,16 @@ export const isTranscript = (v) => Array.isArray(v) && v.every((m) => m && ROLES
 // messages after what the new transcript has in common with the shown one are redrawn: a transcript
 // that grows without end (a repeat) stays cheap to show. If the reader has scrolled up, the view
 // stays there; otherwise it follows the end.
+//
+// The view can start with a "beginning of execution" line (markLine(el, …, "begin")), which stays
+// until clearTranscript(); an "end of execution" line after the messages goes at the next render.
 export function renderTranscript(el, transcript) {
   const t = transcript || [], shown = el.dfShown || [];
   const following = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+  const head = el.firstChild && el.firstChild.classList.contains("begin") ? 1 : 0;
   let keep = 0;
   while (keep < t.length && keep < shown.length && t[keep] === shown[keep]) keep++;
-  while (el.childNodes.length > keep) el.lastChild.remove();
+  while (el.childNodes.length > head + keep) el.lastChild.remove();
   for (let i = keep; i < t.length; i++) {
     const m = t[i], d = document.createElement("div");
     d.className = "msg " + m.role;
@@ -45,14 +49,20 @@ export function renderTranscript(el, transcript) {
   if (following || !keep) el.scrollTop = el.scrollHeight;
 }
 
-// The line under the last message when the program has finished ("end of execution", centered on a
-// rule). It's not a message: the next renderTranscript() takes it away (it's past the messages).
-export function markEnd(el) {
+export function clearTranscript(el) {
+  el.textContent = "";
+  el.dfShown = [];
+}
+
+// A line across the view, its text centered on a rule: "beginning of execution" (kind "begin", at the
+// top, when a run starts) or "end of execution" (kind "end", after the messages, when it finishes).
+// They aren't messages: no model sees them.
+export function markLine(el, text, kind) {
   const following = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
   const d = document.createElement("div");
-  d.className = "end";
-  d.textContent = "end of execution";
-  el.appendChild(d);
+  d.className = "mark " + kind;
+  d.textContent = text;
+  if (kind === "begin") el.prepend(d); else el.appendChild(d);
   if (following) el.scrollTop = el.scrollHeight;
 }
 

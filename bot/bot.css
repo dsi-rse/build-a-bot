@@ -113,6 +113,11 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 #reply:focus { border-color: var(--accent); }
 #reply:disabled { background: #e8e8e8; border-color: var(--light); }
 #reply.bot-current { border-color: #fff; box-shadow: 0 0 0 2px #fff, 0 0 4px 2px rgba(0, 0, 0, 0.45); }
+#reply.bot-current.pulsing { animation: dfReplyPulse 0.125s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;   /* (like the running piece's: 250 ms; until clicked or typed in) */ }
+@keyframes dfReplyPulse {
+  from { border-color: #ffffff; box-shadow: 0 0 0 2px #ffffff, 0 0 4px 2px rgba(0, 0, 0, 0.45); }
+  to { border-color: #ffff00; box-shadow: 0 0 0 2px #ffff00, 0 0 4px 2px rgba(0, 0, 0, 0.45); }
+}
 /* (it stays near the bottom as the box grows: where it is when the box is smallest) */
 #send { position: absolute; right: -21px; bottom: 3px; width: 42px; height: 42px; border-radius: 50%; padding: 0;
         border: 1px solid #bbb; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); cursor: pointer; display: flex;
@@ -146,8 +151,8 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .msg .copy:hover { color: #111; border-color: #888; }
 .msg .cut { margin-top: 6px; padding-top: 4px; border-top: 1px dashed rgba(255, 255, 255, 0.6); font-size: 11px; font-style: italic; opacity: 0.9; }
 .msg.system { align-self: center; max-width: 90%; border-radius: 4px; background: #fff3cc; border: 1px solid #d8c68c; color: #333; }
-#feed .end { display: flex; align-items: center; gap: 10px; color: #888; font-size: 12px; white-space: nowrap; }   /* "end of execution", centered on a rule */
-#feed .end::before, #feed .end::after { content: ""; flex: 1; border-top: 1px solid #bbb; }
+#feed .mark { display: flex; align-items: center; gap: 10px; color: #888; font-size: 12px; white-space: nowrap; }   /* "beginning / end of execution", centered on a rule */
+#feed .mark::before, #feed .mark::after { content: ""; flex: 1; border-top: 1px solid #bbb; }
 
 /* highlights, drawn in front of every piece (bot/ui.js drawHighlights) */
 .dfHighlights path { fill: none; pointer-events: none; stroke-linejoin: round; }
@@ -183,7 +188,7 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 /* a checkbox's label clicks it (pieces.js ToggleLabel): it's an editable field, styled as a label */
 .dataflow-renderer .blocklyLabelField.blocklyEditableField > text { fill: #fff; cursor: pointer; }
 .dataflow-renderer .dfDark > .blocklyLabelField.blocklyEditableField > text { fill: #222; }
-.dataflow-renderer .blocklyCheckboxField text { fill: #1c1c1c !important; font-weight: bold !important; font-size: 17px !important; }
+.dataflow-renderer .blocklyCheckboxField .dfCross { fill: none; stroke: #1c1c1c; stroke-width: 2.5px; stroke-linecap: round; pointer-events: none; }   /* (the ×: pieces.js CheckBox) */
 /* the text box's editor wraps as the box does */
 .blocklyHtmlTextAreaInput { white-space: pre-wrap !important; overflow-wrap: anywhere; }
 
