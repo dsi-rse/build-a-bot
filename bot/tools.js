@@ -1,6 +1,9 @@
 // The tools a bot can call (see toolcall.js for how an LLM calls them). Each one's run(args) takes
-// the call's keyword arguments and returns a value (which goes back to the LLM as JSON), or throws an
-// Error whose message says what's wrong, as helpfully as it can: the LLM reads it and can try again.
+// the call's keyword arguments and returns a value (which goes back to the LLM as JSON, or as it is if
+// it's raw(text)) or a promise of one, or throws an Error whose message says what's wrong, as
+// helpfully as it can: the LLM reads it and can try again.
+import { raw } from "./toolcall.js";
+import { gutenberg } from "../common/gutenberg.js";
 
 export const TOOLS = {
   // the current time, in UTC (ISO 8601): it takes no arguments, and anything given is ignored
@@ -17,6 +20,12 @@ export const TOOLS = {
       if (typeof args.expression !== "string") throw new Error("'expression' must be a string, like expression='1 + 2'");
       return calculate(args.expression);
     },
+  },
+  // verbatim passages from Project Gutenberg books that match a regex (common/gutenberg.js, which
+  // also has GUTENBERG_PROMPT, the rules to put in a system prompt)
+  gutenberg: {
+    signature: "gutenberg(author, title, regex, num_sentences)",
+    run: async (args) => raw(await gutenberg(args)),
   },
 };
 

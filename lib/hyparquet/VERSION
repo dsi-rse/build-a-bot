@@ -1,0 +1,2 @@
+hyparquet 1.34.3 (npm, MIT): src/*.js copied as is (plain ESM, no dependencies), except src/node.js
+  (Node-only: it imports 'fs'; index.js doesn't use it) and src/types.d.ts. Import ./index.js.

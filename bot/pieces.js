@@ -227,13 +227,14 @@ export const PIECES = {
     control: "tools",
   },
   // the tools (tools.js): each one takes a call's arguments (its slot is bound to them, as a C's
-  // body's first slot is) and returns the text of the result message
+  // body's first slot is) and returns the text of the result message (a tool can take a while, e.g.
+  // downloading a book: the piece glows meanwhile)
   ...Object.fromEntries(Object.entries(TOOLS).map(([name, tool]) => ["tool_" + name, {
     label: tool.signature, shape: "rect", color: COLORS.tools,
     inputs: [{ name: "ARGS", type: "FunctionArguments" }], output: { type: "FunctionResult" }, params: [],
     tool: name,
-    run: ([args]) => {
-      try { return formatResult(tool.run(args)); } catch (e) { return formatError(e.message); }
+    run: async ([args]) => {
+      try { return formatResult(await tool.run(args)); } catch (e) { return formatError(e.message); }
     },
   }])),
 };

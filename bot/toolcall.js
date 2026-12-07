@@ -20,7 +20,11 @@ export function toolCall(text) {
   }
 }
 
-export const formatResult = (value) => "RESULT: " + JSON.stringify(value);
+// (a tool's value is JSON, unless it's raw(text): text with lines of its own, e.g. quotes from a book,
+// which goes on the lines after "RESULT:" as it is, not as one long escaped string)
+class Raw { constructor(text) { this.text = String(text); } }
+export const raw = (text) => new Raw(text);
+export const formatResult = (value) => (value instanceof Raw ? "RESULT:\n" + value.text : "RESULT: " + JSON.stringify(value));
 export const formatError = (message) => "ERROR: " + message;
 export const BAD_CALL = formatError("incorrectly formatted tool call");
 export const UNKNOWN_TOOL = formatError("tool not recognized");

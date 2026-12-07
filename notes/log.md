@@ -483,3 +483,9 @@
 ## 2026-12-07 — wider left panel to begin with
 
 - `PANEL_W` 300 → 360 px, so "stopped because the program was changed" fits on one line (238 px text in Helvetica Neue, 234 in Arial, + rules, gaps, padding = 326 px; + ~17 px for a Windows scrollbar). Checked in Chrome with the saved width cleared. A saved width still takes precedence.
+
+## 2026-12-07 — the gutenberg tool
+
+- New: `common/gutenberg.js` (+ `gutenberg-worker.js`), `lib/hyparquet/` (1.34.3, vendored), `TOOLS.gutenberg` in tools.js, async tool pieces, `raw()` results in toolcall.js. Details in README "The gutenberg tool".
+- Found while planning: R2's HEAD had no CORS header and Range preflights got 403; Jim changed the bucket's CORS policy (GET + HEAD, Range, exposed Content-Length/Content-Range/ETag), rechecked with curl and Chrome. Books are stored with `Content-Encoding: br`, so the browser decompresses them; `DecompressionStream("brotli")` isn't in Chrome 158.
+- Checked: Node tests (normalization, sentence windows, merging, errors, the real catalog); Chrome (3.61 MB for the catalog in 5 requests, the memory cache, the regex timeout); a real llama-3.3-70b tool loop in dev-test quoting Alice verbatim. The prompt's first example (from Alice) let the model skip searching; it's from Pride and Prejudice now.
