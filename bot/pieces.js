@@ -44,8 +44,8 @@
 //            value: a textbox's text to begin with (so the toolbox's copy comes with it).
 //            required: a message; left empty, the program stops before it starts, with that error.
 //            A textbox grows with its text and wraps it past maxWidth (default TEXTBOX_MAX_W;
-//            Infinity: never); with fitBelow, it's at least wide enough that its row is as wide as
-//            the rows of controls below it.
+//            Infinity: never); with fitRows, it's at least wide enough that its row is as wide as
+//            the piece's other rows (its label, the rows of controls below it).
 //
 // Types are shapes: a Transcript is a trapezoid, a Boolean a triangle on the left,
 // FunctionArguments two narrow prongs (||), and a FunctionResult one (|) (see render.js).
@@ -149,10 +149,10 @@ export const PIECES = {
   // into the if (Jim, 2026-12-08: it looks at what it's ultimately connected to, as "times" does). No
   // assistant message: false.
   contains: {
-    label: "last message", shape: "rect", color: COLORS.stop, dark: true,
+    label: "last message contains", shape: "rect", color: COLORS.stop, dark: true,
     inputs: [], output: { type: "Boolean", side: "left" },
     params: [
-      { name: "TEXT", kind: "textbox", label: "contains", fitBelow: true, required: "contains what?" },
+      { name: "TEXT", kind: "textbox", fitRows: true, required: "contains what?" },   // (on a row of its own, as wide as the label: Jim)
       { name: "WORD", kind: "checkbox", suffix: "whole word" },
       { name: "CASE", kind: "checkbox", suffix: "case-sensitive" },
     ],
@@ -319,7 +319,7 @@ const WIDGETS = {
     const f = new TextBox(p.value || "");
     f.maxDisplayLength = Infinity;   // the piece grows to show all of it
     f.maxWidth = p.maxWidth || TEXTBOX_MAX_W;
-    f.fitBelow = !!p.fitBelow;
+    f.fitRows = !!p.fitRows;
     return f;
   },
   dropdown: (p) => new Menu(p.options),
@@ -534,14 +534,14 @@ export function definePieces() {
       return text.split("\n").flatMap((line) => wrap(line, max, (t) => measure.measureText(t).width))
         .map((l) => l.replace(/\s/g, B.Field.NBSP)).join("\n");
     }
-    // how wide this has to be for its row to be as wide as the rows of controls below it
-    widthBelow() {
+    // how wide this has to be for its row to be as wide as the piece's other rows
+    widthOfRows() {
       const block = this.getSourceBlock(), rows = block ? block.inputList : [];
       const i = rows.findIndex((inp) => inp.fieldRow.includes(this));
       if (i < 0) return 0;
       const rowWidth = (fields) => fields.reduce((s, f) => s + f.getSize().width, 0) + Math.max(0, fields.length - 1) * 6;
       let w = 0;
-      for (const inp of rows.slice(i + 1)) if (!inp.connection) w = Math.max(w, rowWidth(inp.fieldRow.filter((f) => f.isVisible())));
+      for (const inp of rows) if (inp !== rows[i] && !inp.connection) w = Math.max(w, rowWidth(inp.fieldRow.filter((f) => f.isVisible())));
       const others = rows[i].fieldRow.filter((f) => f !== this && f.isVisible());
       return w - rowWidth(others) - (others.length ? 6 : 0);
     }
@@ -551,12 +551,12 @@ export function definePieces() {
     }
     updateSize_() {
       super.updateSize_();
-      this.setWidth_(Math.min(this.maxW(), Math.max(this.fitBelow ? 0 : TEXTBOX_MIN_W, this.size_.width)));
+      this.setWidth_(Math.min(this.maxW(), Math.max(this.fitRows ? 0 : TEXTBOX_MIN_W, this.size_.width)));
     }
-    // (measured each time the piece is laid out: the controls below may be measured after this)
+    // (measured each time the piece is laid out: the other rows may be measured after this)
     getSize() {
       const size = super.getSize();
-      if (this.fitBelow) this.setWidth_(Math.max(size.width, this.widthBelow()));
+      if (this.fitRows) this.setWidth_(Math.max(size.width, this.widthOfRows()));
       return this.size_;
     }
     setWidth_(w) {

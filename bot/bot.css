@@ -110,10 +110,10 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 /* (it grows with its text, up to half of the panel's bottom part, and then scrolls: ui.js fitReply) */
 #reply { display: block; width: 100%; box-sizing: border-box; font: 14px var(--font); padding: 7px 26px 7px 9px; border: 1px solid #bbb;
          border-radius: 8px; resize: none; outline: none; min-height: 3.4em; height: 3.4em; overflow-y: hidden; background: #fff; }
-#reply:focus { border-color: var(--accent); }
+#reply:focus { border-color: #1f7aec; }   /* (the user's blue: the send button, "append user input", the user's balloons) */
 #reply:disabled { background: #e8e8e8; border-color: var(--light); }
-/* (waiting for the user: a ring like the running piece's) */
-#reply.bot-current { border-color: #ffff00; box-shadow: 0 0 0 2px #ffff00, 0 0 4px 2px rgba(0, 0, 0, 0.45); }
+/* (waiting for the user: a ring in the user's blue, Jim, 2026-12-08) */
+#reply.bot-current { border-color: #1f7aec; box-shadow: 0 0 0 2px #1f7aec; }
 /* (it stays near the bottom as the box grows: where it is when the box is smallest) */
 #send { position: absolute; right: -21px; bottom: 3px; width: 42px; height: 42px; border-radius: 50%; padding: 0;
         border: 1px solid #bbb; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); cursor: pointer; display: flex;
