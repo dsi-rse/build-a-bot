@@ -606,6 +606,12 @@ export function start(opts) {
   new ResizeObserver(() => { B.svgResize(ws); fitReply(); tbox.fitStrip(); requestAnimationFrame(placeUndo); }).observe($("blockly"));
   // ⌘Z / Ctrl+Z undo, ⌘Y / Ctrl+Y (or with Shift+Z) redo, except while typing in a text field
   for (const name of ["undo", "redo"]) B.ShortcutRegistry.registry.unregister(name);
+  // Pieces aren't shown selected (Jim, 2026-12-08), so the keys that change the selected piece would
+  // change one that doesn't look selected (Backspace deleting a piece the student last clicked, say):
+  // they're off. Deleting, duplicating, and moving are by the context menu, the trash can, and drags.
+  for (const name of ["delete", "cut", "copy", "paste", "duplicate", "disconnect", "start_move", "start_move_stack"]) {
+    if (B.ShortcutRegistry.registry.getRegistry()[name]) B.ShortcutRegistry.registry.unregister(name);
+  }
   document.addEventListener("keydown", (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const k = e.key.toLowerCase();
@@ -649,7 +655,7 @@ export function start(opts) {
     return new Promise((resolve, reject) => {
       asking = { resolve, reject };
       reply.disabled = sendBtn.disabled = false;
-      reply.classList.add("bot-current", "pulsing");   // (it pulses until the user clicks in it or types)
+      reply.classList.add("bot-current");
       reply.focus();
     });
   }
@@ -657,12 +663,9 @@ export function start(opts) {
     const a = asking;
     asking = null;
     reply.disabled = sendBtn.disabled = true;
-    reply.classList.remove("bot-current", "pulsing");
+    reply.classList.remove("bot-current");
     return a;
   }
-  const calm = () => reply.classList.remove("pulsing");
-  reply.addEventListener("pointerdown", calm);
-  reply.addEventListener("input", calm);
   // the input box grows with its text, up to half of the panel's bottom part, and then scrolls
   function fitReply() {
     const max = Math.max(0, Math.floor(convo.clientHeight / 2));
@@ -765,16 +768,15 @@ export function start(opts) {
     if (b && b.getSvgRoot()) b.getSvgRoot().classList.add("bot-current");
     drawHighlights();
   };
-  // The highlights (the selected piece, the running piece) are drawn as copies of the pieces'
-  // outlines in Blockly's bubble layer, which is in front of every piece: a piece's own outline is
-  // covered by the pieces stacked on it (they're its children, drawn after it).
+  // The running piece's highlight is drawn as a copy of its outline in Blockly's bubble layer, which
+  // is in front of every piece: a piece's own outline is covered by the pieces stacked on it (they're
+  // its children, drawn after it). (Pieces aren't shown selected: Jim, 2026-12-08. Its yellow outline
+  // is the running piece's now.)
   const highlights = B.utils.dom.createSvgElement("g", { class: "dfHighlights" }, ws.getBubbleCanvas());
-  let dragging = false, highlightQueued = false;
+  let highlightQueued = false;
   function drawHighlights() {
     highlights.textContent = "";
-    const sel = B.common.getSelected();
     const items = [];
-    if (sel && sel.pathObject && !dragging && !sel.isInFlyout && !sel.isDisposed()) items.push([sel, "dfSelected"]);
     if (current && !current.isDisposed() && current.pathObject) items.push([current, "dfRunning"]);
     for (const [b, cls] of items) {
       const xy = b.getRelativeToSurfaceXY();
@@ -787,10 +789,7 @@ export function start(opts) {
     requestAnimationFrame(() => { highlightQueued = false; drawHighlights(); });
   };
   afterRender.add(queueHighlights);
-  ws.addChangeListener((e) => {
-    if (e.type === B.Events.BLOCK_DRAG) dragging = !!e.isStart;
-    queueHighlights();
-  });
+  ws.addChangeListener(() => queueHighlights());
   function setState(s) {
     state = s;
     const running = s === "running";

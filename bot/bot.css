@@ -112,12 +112,8 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
          border-radius: 8px; resize: none; outline: none; min-height: 3.4em; height: 3.4em; overflow-y: hidden; background: #fff; }
 #reply:focus { border-color: var(--accent); }
 #reply:disabled { background: #e8e8e8; border-color: var(--light); }
-#reply.bot-current { border-color: #fff; box-shadow: 0 0 0 2px #fff, 0 0 4px 2px rgba(0, 0, 0, 0.45); }
-#reply.bot-current.pulsing { animation: dfReplyPulse 0.125s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;   /* (like the running piece's: 250 ms; until clicked or typed in) */ }
-@keyframes dfReplyPulse {
-  from { border-color: #ffffff; box-shadow: 0 0 0 2px #ffffff, 0 0 4px 2px rgba(0, 0, 0, 0.45); }
-  to { border-color: #ffff00; box-shadow: 0 0 0 2px #ffff00, 0 0 4px 2px rgba(0, 0, 0, 0.45); }
-}
+/* (waiting for the user: a ring like the running piece's) */
+#reply.bot-current { border-color: #ffff00; box-shadow: 0 0 0 2px #ffff00, 0 0 4px 2px rgba(0, 0, 0, 0.45); }
 /* (it stays near the bottom as the box grows: where it is when the box is smallest) */
 #send { position: absolute; right: -21px; bottom: 3px; width: 42px; height: 42px; border-radius: 50%; padding: 0;
         border: 1px solid #bbb; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); cursor: pointer; display: flex;
@@ -150,18 +146,19 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .msg:hover .copy { display: block; }
 .msg .copy:hover { color: #111; border-color: #888; }
 .msg .cut { margin-top: 6px; padding-top: 4px; border-top: 1px dashed rgba(255, 255, 255, 0.6); font-size: 11px; font-style: italic; opacity: 0.9; }
-.msg.system { align-self: center; max-width: 90%; border-radius: 4px; background: #ffffbf; border: 1px solid #d8c68c; color: #333; }
+/* (the same yellow and outline as "append system prompt": COLORS.system, COLORS.outline in pieces.js) */
+.msg.system { align-self: center; max-width: 90%; border-radius: 4px; background: #ffffbf; border: 1px solid #8c8c8c; color: #333; }
 #feed .mark { display: flex; align-items: center; gap: 10px; color: #888; font-size: 12px; text-align: center; overflow-wrap: anywhere; }   /* "beginning / end of execution", "stopped because …", centered on a rule (a long one wraps) */
 #feed .mark::before, #feed .mark::after { content: ""; flex: 1 0 24px; border-top: 1px solid #bbb; }
 
 /* highlights, drawn in front of every piece (bot/ui.js drawHighlights) */
 .dfHighlights path { fill: none; pointer-events: none; stroke-linejoin: round; }
-/* both a sharp 3 px outline with a soft dark halo: the selected piece's is yellow, the running piece's
-   pulses between white and yellow (a sine, period 250 ms) */
-.dfHighlights .dfRunning, .dfHighlights .dfSelected { stroke-width: 3px; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 5px rgba(0, 0, 0, 0.3)); }
-.dfHighlights .dfSelected { stroke: #ffff00; }
-.dfHighlights .dfRunning { stroke: #fff; animation: dfPulse 0.125s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;   /* (there and back: 250 ms) */ }
-@keyframes dfPulse { from { stroke: #ffffff; } to { stroke: #ffff00; } }
+/* (pieces aren't shown selected, Jim, 2026-12-08: Blockly's own 3 px orange outline of the selected
+   piece is the usual outline, except while it's being dragged: then it stays, Jim) */
+.dataflow-renderer.dataflow-theme .blocklyBlock.blocklySelected:not(.blocklyDragging) > .blocklyPath { stroke: #8c8c8c; stroke-width: 1px; }
+/* the running piece: a sharp 3 px yellow outline with a soft dark halo (it was the selected piece's,
+   while pieces were shown selected; the running piece's pulsed between white and yellow) */
+.dfHighlights .dfRunning { stroke: #ffff00; stroke-width: 3px; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 5px rgba(0, 0, 0, 0.3)); }
 
 /* (Blockly outlines the workspace: a line right under the bar, even under the chosen tab) */
 .blocklyMainBackground { stroke: none !important; }
@@ -180,7 +177,11 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .dfArrow path { fill: #777; }
 .dfArrow:hover path { fill: #222; }
 .dfLabel { fill: rgba(255, 255, 255, 0.85); font: 10px "Helvetica Neue", Helvetica, Arial, sans-serif; }
-.dataflow-renderer .blocklyFieldRect { fill: #fff !important; fill-opacity: 1 !important; stroke: rgba(0, 0, 0, 0.15); }
+/* widgets: white, with a thin border in the pieces' outline color (so a text box shows on a pale piece;
+   more specific than Blockly's own "stroke: none" and its white hover border, or they'd win) */
+.dataflow-renderer .blocklyFieldRect { fill: #fff !important; fill-opacity: 1 !important; }
+.dataflow-renderer.dataflow-theme .blocklyEditableField:not(.blocklyCheckboxField) > .blocklyFieldRect { stroke: #8c8c8c; stroke-width: 1px; }
+.dataflow-renderer.dataflow-theme .blocklyEditableField:not(.blocklyCheckboxField):not(.blocklyEditing):hover > .blocklyFieldRect { stroke: #555; stroke-width: 1px; }
 /* checkboxes: a lighter shade of the piece's color, with a big, dark × */
 .dataflow-renderer .blocklyCheckboxField .blocklyFieldRect { fill: rgba(255, 255, 255, 0.4) !important; stroke: rgba(255, 255, 255, 0.75); }
 /* (on a light piece: a white box with a grey edge) */
@@ -189,6 +190,8 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .dataflow-renderer .blocklyLabelField.blocklyEditableField > text { fill: #fff; cursor: pointer; }
 .dataflow-renderer .dfDark > .blocklyLabelField.blocklyEditableField > text { fill: #222; }
 .dataflow-renderer .blocklyCheckboxField .dfCross { fill: none; stroke: #1c1c1c; stroke-width: 2.5px; stroke-linecap: round; pointer-events: none; }   /* (the ×: pieces.js CheckBox) */
+/* a drop-down's menu (pieces.js Menu): the browser's own, from an invisible <select> over the box */
+.dfMenu { position: fixed; z-index: 1000; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; font: 14px var(--font); }
 /* the text box's editor wraps as the box does */
 .blocklyHtmlTextAreaInput { white-space: pre-wrap !important; overflow-wrap: anywhere; }
 

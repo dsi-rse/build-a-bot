@@ -310,6 +310,7 @@ let TextBox = null;   // (made in definePieces, once the multiline field is load
 let CheckBox = null;
 let ToggleLabel = null;
 let Counter = null;
+let Menu = null;
 const ARROWS = 13;    // a counter's arrows: their column's width
 const CHECKBOX = 18;  // a checkbox's size: big enough for an easy-to-see ×
 const CROSS = 9;      // the ×'s width and height, centered in the box
@@ -321,7 +322,7 @@ const WIDGETS = {
     f.fitBelow = !!p.fitBelow;
     return f;
   },
-  dropdown: (p) => new B.FieldDropdown(p.options),
+  dropdown: (p) => new Menu(p.options),
   number: (p) => new B.FieldNumber(p.value, p.min, p.max, p.precision),
   counter: (p) => new Counter(p.value, p.min, p.max, 1),
   checkbox: (p) => new CheckBox(p.value ? "TRUE" : "FALSE", undefined, { checkCharacter: "\u00d7" }),
@@ -470,6 +471,26 @@ export function definePieces() {
     }
   };
   // a whole number, with arrows on its right that count it up and down (clicking the number edits it)
+  // A drop-down whose box opens the browser's own menu, in place (Jim, 2026-12-08: Blockly's opened a
+  // pop-up card with a pointer, below it). An invisible <select> is put over the box and its picker
+  // opened; if the browser can't (no showPicker), Blockly's menu opens instead.
+  Menu = class extends B.FieldDropdown {
+    showEditor_(e) {
+      const root = this.getSvgRoot(), r = root && (this.borderRect_ || root).getBoundingClientRect();
+      if (!r || typeof HTMLSelectElement.prototype.showPicker !== "function") return super.showEditor_(e);
+      const sel = document.createElement("select");
+      sel.className = "dfMenu";
+      for (const [text, value] of this.getOptions(false)) sel.add(new Option(text, value, false, value === this.getValue()));
+      Object.assign(sel.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+      document.body.appendChild(sel);
+      let gone = false;
+      const done = () => { if (!gone) { gone = true; setTimeout(() => sel.remove(), 0); } };   // (not during its own events)
+      sel.addEventListener("change", () => { if (sel.value !== this.getValue()) this.setValue(sel.value); done(); });
+      sel.addEventListener("blur", done);
+      sel.focus();
+      try { sel.showPicker(); } catch (err) { done(); super.showEditor_(e); }
+    }
+  };
   Counter = class extends B.FieldNumber {
     initView() {
       super.initView();

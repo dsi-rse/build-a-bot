@@ -588,3 +588,17 @@ Checked in Chrome:
   - Only the assistant message is searched (a system prompt with "yes", the reply "no" → else).
   - No assistant message → false.
 - No console errors.
+
+## 2026-12-08 — no selection; a steady execution pointer; widget borders; a native model menu
+
+Jim's changes, all checked in Chrome:
+- **Pieces aren't shown selected.** Our yellow outline of the selection is gone, and so is Blockly's own 3 px orange outline (`.blocklySelected`). The orange stays while a piece is dragged (Jim, mid-change).
+  - The keys that act on the selection are off (delete, cut, copy, paste, duplicate, disconnect, move): with nothing shown selected, Backspace would delete the piece last clicked. Checked: Backspace and Delete after a click leave the piece.
+- **The running piece** has the steady yellow outline that selection had (it pulsed white–yellow). The input box waiting for the user has a steady yellow ring (it pulsed until clicked).
+- **Widgets** get a thin #8c8c8c border: the system prompt's text box, the counter, the contains text box, the model drop-down, the temperature.
+- **The system balloon** in the transcript view: the block's yellow (#ffffbf, already) and now the blocks' grey outline (it was tan, #d8c68c).
+- **The model drop-down** opens the browser's own menu in place: an invisible `<select>` over the box, and `showPicker()`.
+  - Checked with a trusted click: the select opens, Blockly's pop-up doesn't, choosing sets the model, and one undo restores it.
+  - Fixed on the way: removing the select inside its own change event fired its blur, which removed it again and threw, before the value was set. Now the value is set first, and the select is removed once, after the event.
+  - The native menu itself can't be seen in page screenshots.
+- Correction (Jim): the widget borders didn't show. Blockly's own rule (`.dataflow-renderer.dataflow-theme .blocklyEditableField > rect { stroke: none }`, and its white hover border) was more specific than ours. Now ours is more specific. The computed stroke is #8c8c8c, 1 px on the system prompt's text box, the counter, the contains text box, the model drop-down, and the temperature; checkboxes are unchanged; also checked in a screenshot. (Last time only a screenshot was looked at, not the computed style.)
