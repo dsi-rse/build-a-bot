@@ -153,6 +153,10 @@ export async function complete({ prompt, model, temperature, stop, signal, onTex
 // maxTokens (at most MAX_TOKENS). onText(textSoFar) is called as it grows; the whole text is returned.
 // onFinish(reason) is called at the end: "stop" (the model ended its turn) or "length" (cut off).
 export async function chat({ messages, model, temperature, signal, onText, onFinish, maxTokens }) {
+  // (an empty conversation, e.g. a completion right after "new transcript": OpenRouter refuses no
+  // messages at all, "Input required: specify "prompt" or "messages"", so it gets one empty system
+  // message; checked 2026-12-08 on all of MODELS)
+  if (!messages.length) messages = [{ role: "system", content: "" }];
   const body = { model, messages, temperature: +temperature, max_tokens: cap(maxTokens), stream: true };
   const route = ROUTES[model];
   if (route && route.provider) body.provider = route.provider;   // (where "ipython" was checked)

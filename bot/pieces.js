@@ -10,23 +10,18 @@
 //            label on its bottom bar between them), or "e" (gaps stacked on its left: one for each tool,
 //            see gaps, or the two mouths of "if … else", see orelse)
 //   color    its fill (dark: true if it's light, so that its label is dark)
-//   inputs   [{ name, type, label?, fromAbove?, side? }]: the slots on top, left to right. A label is
-//            only for when there's more than one (a lone input's meaning is obvious). A fromAbove slot
-//            has no plug in it: it gets a second output from above (in a repeat's "until" condition,
-//            the square slots, left to right, get the messages of the pieces with square plugs at the
-//            bottom of the repeat's body, from the bottom up; the repeat lines them up). Boolean
-//            inputs come from the side: side "right" (a notch on the piece's right edge) or "gap" (a
-//            notch on the left wall of one of a "w" piece's gaps). pred: true (with side "right", on a
-//            C): an if's predicate, on the right of its top arm; it isn't fed into the piece, the machine
-//            evaluates it first (machine.js), and its square slots get the messages of the pieces with
-//            square plugs above the if, from the bottom up (the if lines them up).
+//   inputs   [{ name, type, label?, side? }]: the slots on top, left to right. A label is only for
+//            when there's more than one (a lone input's meaning is obvious). Boolean inputs come from
+//            the side: side "right" (a notch on the piece's right edge) or "gap" (a notch on the left
+//            wall of one of a "w" piece's gaps). pred: true (with side "right", on a C): an if's
+//            predicate, on the right of its top arm; it isn't fed into the piece, the machine evaluates
+//            it first (machine.js).
 //   output   { type, label?, side? }: the plug on the bottom (none: the piece is where a program
 //            ends). side: "left" for a Boolean, a triangle pointing left (into an "until" notch).
-//   secondary { name, type, of(output, params) }: a second output, as a plug on the far right of the
-//            bottom, computed from the piece's output. With hook: true (a Boolean), it's a hook instead:
-//            when the piece is on the spine that feeds a C's condition (a repeat's body, the pieces
-//            above an if), it reaches into one of the condition's empty Boolean slots (or the empty
-//            notch itself), and it's computed by the machine (see hookPairs).
+//   secondary { name, type: "Boolean", hook: true }: a second output, a hook on the far right of the
+//            bottom: when the piece is on the spine that feeds a C's condition (a repeat's body, the
+//            pieces above an if), it reaches into one of the condition's empty Boolean slots (or the
+//            empty notch itself), and it's computed by the machine (see hookPairs).
 //   gaps     { prefix, type }: an "e" piece's gaps, as many as there are pieces in them, plus an empty
 //            one at the end: inputs prefix + 0, 1, … of the type, inside the bottom of each gap (they're
 //            optional). The top of each gap has a plug pointing down, as a C's mouth does.
@@ -52,12 +47,14 @@
 //            Infinity: never); with fitBelow, it's at least wide enough that its row is as wide as
 //            the rows of controls below it.
 //
-// Types are shapes: a Transcript is a trapezoid, a Message a square, a Boolean a triangle on the left,
+// Types are shapes: a Transcript is a trapezoid, a Boolean a triangle on the left,
 // FunctionArguments two narrow prongs (||), and a FunctionResult one (|) (see render.js).
-//   run      (inputs, params, outside) => output, or a promise of it. `outside` is what comes from
-//            outside the program: outside.askUser() is a promise of what the user types,
+//   run      (inputs, params, outside, peek) => output, or a promise of it. `outside` is what comes
+//            from outside the program: outside.askUser() is a promise of what the user types,
 //            outside.signal aborts when the program is started over, and outside.preview(value)
-//            shows a value that's still being made (a message as it streams in).
+//            shows a value that's still being made (a message as it streams in). peek.transcript, in
+//            a condition: the transcript it's about (a repeat's that time around, or the one going
+//            into an if).
 //   canStart a piece that can be the program's START (there's exactly one in each program)
 //
 // Types are Blockly connection checks: an output only plugs into a slot of the same type.
@@ -71,11 +68,11 @@ const B = window.Blockly;
 
 // (the pieces that add messages have the colors of those messages in the transcript view: see bot.css)
 export const COLORS = {
-  control: "#fdd09a",   // new transcript, repeat, if, if … else, times: light orange, so that the grey outlines between nested ones show (the old orange, #d9a02b, hid them), with dark labels
-  system: "#fff3cc",    // append system prompt: a pale yellow (Jim), so its label is dark (dark: true)
+  control: "#fdd09a",   // new transcript, repeat, if, if … else: light orange, so that the grey outlines between nested ones show (the old orange, #d9a02b, hid them), with dark labels
+  system: "#ffffbf",    // append system prompt: a pale yellow (Jim, 2026-12-08; it was #fff3cc, which leaned orange), so its label is dark (dark: true)
   user: "#1f7aec",      // append user input
   llm: "#8a63d2",       // append LLM completion
-  message: "#d0eff6",   // messages: taking one out of a transcript (last message) and testing it (contains): very light cyan (farther from the user's blue), so their labels are dark
+  stop: "#d0eff6",      // stopping conditions (times, last message contains): very light cyan (farther from the user's blue), so their labels are dark (Jim, 2026-12-08)
   tools: "#4fa84f",     // the tools (their results are ipython messages, in the same green)
   logic: "#dcdcdc",     // Boolean operators (not, and, or): light grey, with dark labels (dark: true)
   dispatch: "#e8dbff",  // append tool result: pale violet (Jim, 2026-12-07; it was the control pieces' light orange, then #a4a1ff, #dcc9ff), with a dark label
@@ -132,7 +129,7 @@ export const PIECES = {
   // has gone around N times, and then true. Alone in the notch, the repeat goes around exactly N
   // times; with "or", at most N; with "and", at least N. The machine counts (machine.js).
   times: {
-    label: "", shape: "rect", color: COLORS.control, dark: true,
+    label: "", shape: "rect", color: COLORS.stop, dark: true,
     inputs: [], output: { type: "Boolean", side: "left" },
     params: [{ name: "N", kind: "counter", inline: true, suffix: "times", value: 1, min: 1, max: 1000000 }],
     control: "count",
@@ -147,23 +144,24 @@ export const PIECES = {
     body: { name: "BODY", type: "Transcript" },
     control: "only_last",
   },
-  // the same transcript, and (on the far right) its last message (null if there's none)
-  last_message: {
-    label: "last message", shape: "rect", color: COLORS.message, dark: true,
-    inputs: [{ name: "IN", type: "Transcript" }], output: { type: "Transcript" }, params: [],
-    secondary: { name: "MSG", type: "Message", of: (t) => t[t.length - 1] || null },
-    run: ([transcript]) => transcript,
-  },
-  // whether a message contains the text (no message: false)
+  // Whether the last LLM completion (assistant message) in the transcript of the condition it's in
+  // contains the text: in a repeat's "until", that time around's; in an if's predicate, the one going
+  // into the if (Jim, 2026-12-08: it looks at what it's ultimately connected to, as "times" does). No
+  // assistant message: false.
   contains: {
-    label: "contains", shape: "rect", color: COLORS.message, dark: true,
-    inputs: [{ name: "MSG", type: "Message", fromAbove: true }], output: { type: "Boolean", side: "left" },
+    label: "last message", shape: "rect", color: COLORS.stop, dark: true,
+    inputs: [], output: { type: "Boolean", side: "left" },
     params: [
-      { name: "TEXT", kind: "textbox", inline: true, fitBelow: true, required: "contains what?" },
+      { name: "TEXT", kind: "textbox", label: "contains", fitBelow: true, required: "contains what?" },
       { name: "WORD", kind: "checkbox", suffix: "whole word" },
       { name: "CASE", kind: "checkbox", suffix: "case-sensitive" },
     ],
-    run: ([message], { TEXT, WORD, CASE }) => !!message && !!findFirst({ str: TEXT, word: WORD === "TRUE", cs: CASE === "TRUE" }, message.text),
+    run: (inputs, { TEXT, WORD, CASE }, outside, peek) => {
+      const t = (peek && peek.transcript) || [];
+      let m = null;
+      for (let i = t.length - 1; i >= 0 && !m; i--) if (t[i].role === "assistant") m = t[i];
+      return !!m && !!findFirst({ str: TEXT, word: WORD === "TRUE", cs: CASE === "TRUE" }, m.text);
+    },
   },
   // Boolean operators: Booleans go right to left, into a notch on the right of "not", or into the left
   // walls of the gaps of "and" and "or"
@@ -240,7 +238,7 @@ export const PIECES = {
 };
 
 // A piece's first slot on top (the one a chain's spine goes up through: as in machine.js), if any.
-export const firstTopDef = (piece) => (piece ? piece.inputs.find((d) => !d.side && !d.fromAbove) : undefined);
+export const firstTopDef = (piece) => (piece ? piece.inputs.find((d) => !d.side) : undefined);
 const predDef = (piece) => piece.inputs.find((d) => d.pred);
 // A C's condition: a repeat's "until", an if's predicate ({ name } of its notch), or null.
 export function condOf(c) {
@@ -266,12 +264,10 @@ export function feedSpine(c) {
   }
   return out;
 }
-export const hasMessagePlug = (b) => !!(b.piece && b.piece.secondary && b.piece.secondary.type === "Message");
 export const hasHook = (b) => !!(b.piece && b.piece.secondary && b.piece.secondary.hook);
 // Where the hooks ("append tool result"'s) on the spine that feeds a C's condition go: from the bottom
 // up, into the condition's empty Boolean slots, left to right ({ hook, block, name }), or, with no
-// condition, the first one into the empty notch itself ({ hook, notch: true }). The square (Message)
-// plugs pair with the condition's square slots in the same way (render.js, machine.js).
+// condition, the first one into the empty notch itself ({ hook, notch: true }) (render.js, machine.js).
 export function hookPairs(c) {
   const cond = condOf(c);
   if (!cond) return [];
@@ -554,7 +550,7 @@ export function definePieces() {
       piece,
       isStart_: false,
       init() {
-        for (const inp of piece.inputs) if (!inp.fromAbove) this.appendValueInput(inp.name).setCheck(inp.type);
+        for (const inp of piece.inputs) this.appendValueInput(inp.name).setCheck(inp.type);
         let row = this.appendDummyInput("LABEL");   // (an inline first param goes right of the label)
         if (piece.label) row.appendField(piece.label);
         if (piece.body) { this.appendValueInput(piece.body.name).setCheck(piece.body.type); row = null; }
@@ -671,7 +667,7 @@ export const paramsOf = (block) => Object.fromEntries(block.piece.params.map((p)
 export const CATEGORIES = {
   "Append Messages": ["add_system_prompt", "add_user_input", "add_llm_completion", "add_tool_result", "only_last"],
   "Control Structures": ["repeat", "if_then", "if_else"],
-  "Stopping Conditions": ["times", "last_message", "contains"],
+  "Stopping Conditions": ["times", "contains"],
   "Boolean Operators": ["not", "and", "or"],
   "Tools": Object.keys(TOOLS).map((name) => "tool_" + name),
 };
@@ -692,7 +688,8 @@ export const theme = () => B.Theme.defineTheme("dataflow", {
 });
 
 // A saved program from an older version of the language, brought up to date:
-// - "last message" had a drop-down for the role (PERSONA, then ROLE); now it takes the last message
+// - "last message" is gone (2026-12-08: "contains" looks at the last LLM completion itself), so it's
+//   taken out of its chain: what was above it goes where it was
 // - repeat had an "only last message" checkbox (ONLY_LAST); now that's a C of its own, so a repeat
 //   with it checked becomes that C with the repeat inside
 // - there were "begin / continue / end reasoning" pieces (user messages with editable text); now a
@@ -701,10 +698,17 @@ const REASONING = ["begin_reasoning", "continue_reasoning", "end_reasoning"];
 export function upgradeProgram(json) {
   const up = (b) => {   // (returns what goes in b's place)
     if (!b || typeof b !== "object") return b;
-    for (const inp of Object.values(b.inputs || {})) if (inp.block) inp.block = up(inp.block);
+    for (const [name, inp] of Object.entries(b.inputs || {})) if (inp.block) {
+      inp.block = up(inp.block);
+      if (!inp.block) delete b.inputs[name];
+    }
     if (b.next && b.next.block) b.next.block = up(b.next.block);
     if (REASONING.includes(b.type)) b.type = "add_system_prompt";
-    if (b.type === "last_message" && b.fields) { delete b.fields.PERSONA; delete b.fields.ROLE; }
+    if (b.type === "last_message") {
+      const above = b.inputs && b.inputs.IN && b.inputs.IN.block;
+      if (above && "x" in b) { above.x = b.x; above.y = b.y; }   // (a program's last piece: the one above it is now)
+      return above || null;
+    }
     if (b.type === "repeat" && b.fields && "ONLY_LAST" in b.fields) {
       const on = b.fields.ONLY_LAST === "TRUE";
       delete b.fields.ONLY_LAST;
@@ -717,7 +721,7 @@ export function upgradeProgram(json) {
     }
     return b;
   };
-  if (json && json.blocks && Array.isArray(json.blocks.blocks)) json.blocks.blocks = json.blocks.blocks.map(up);
+  if (json && json.blocks && Array.isArray(json.blocks.blocks)) json.blocks.blocks = json.blocks.blocks.map(up).filter(Boolean);
   return json;
 }
 

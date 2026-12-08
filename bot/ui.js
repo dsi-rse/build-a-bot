@@ -686,8 +686,8 @@ export function start(opts) {
   endAsk();
 
   // ---------------------------------------------------------------- the error balloon
-  // A jagged speech balloon pointing right at what's wrong: a slot (named), a slot fed from above
-  // ("fromAbove"), a C's mouth (named), or the piece. It follows the view and goes away with any change.
+  // A jagged speech balloon pointing right at what's wrong: a slot (named), a C's mouth (named), a
+  // widget ("field:NAME"), or the piece. It follows the view and goes away with any change.
   const oopsEl = $("oops");
   let oops = null;   // { block, site, message }
   function showOops(block, site, message) { oops = { block, site, message }; placeOops(); }
@@ -695,8 +695,7 @@ export function start(opts) {
   function sitePoint(block, site) {
     const xy = block.getRelativeToSurfaceXY(), G = GEOMETRY;
     let x = xy.x + block.width, y = xy.y + 12;   // (the piece: its top right)
-    if (site === "fromAbove") { x = xy.x + G.SQX + G.SQW / 2; y = xy.y + G.SQH / 2; }
-    else if (site && site.startsWith("field:") && block.getField(site.slice(6))) {   // (the widget: its top middle)
+    if (site && site.startsWith("field:") && block.getField(site.slice(6))) {   // (the widget: its top middle)
       const f = block.getField(site.slice(6)), g = f.getSvgRoot(), m = /translate\(([-\d.]+),\s*([-\d.]+)\)/.exec(g.getAttribute("transform") || "");
       x = xy.x + (m ? +m[1] : 0) + f.getSize().width / 2; y = xy.y + (m ? +m[2] : 0) + 2;
     }

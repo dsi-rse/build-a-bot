@@ -567,3 +567,24 @@ Jim found three problems:
   - A "last message" stem past another one into a second `contains`.
   - The grey preview with its hook.
   - All the scenarios (21 drops, 10 second-output snaps, 5 take-outs) pass. No console errors.
+
+## 2026-12-08 — "last message" gone; "last message contains"; colors; empty conversations
+
+Jim's changes:
+- **"last message" is removed.** "contains" is now "last message contains" (two rows, then the checkboxes) with no slot on top. It looks into the transcript of the condition it's in, the way "times" looks at its repeat: in "until", the transcript after that time around; in an if's predicate, the one going into the if. It searches the last assistant message only.
+  - Dropped: testing user or system messages, and choosing which message.
+  - With it went all the square-plug machinery: Message plugs and slots, `fromAbove`, their pairing, stretching, stems, snapping, and the "fromAbove" error site. Hooks keep the spine machinery (`hooksFrom()`, `feedSpine()`, `hookPairs()`).
+  - `upgradeProgram()` splices "last message" out of old saves.
+- **Colors:** "times" is the stopping-condition light blue too (#d0eff6, `COLORS.stop`, was `COLORS.message`). "append system prompt" is #ffffbf (was #fff3cc), and so are the system balloons in the transcript view.
+- **An LLM completion with an empty transcript** (right after START) got "OpenRouter: Input required: specify "prompt" or "messages"". OpenRouter refuses `messages: []` (checked with curl). `chat()` now sends one empty system message instead; checked on all four `MODELS` (all answer).
+
+Checked in Chrome:
+- All drag scenarios: 19 drops (the ones with "last message" rewritten or dropped), 4 hook snaps, 5 take-outs.
+- Screenshots: the toolbox, and the new piece in "until" and in a predicate.
+- Old saves upgrade: chain, root, alone, on top.
+- Real llama-3.3-70b runs:
+  - A completion right after START.
+  - A repeat until "YES" stops at once.
+  - Only the assistant message is searched (a system prompt with "yes", the reply "no" → else).
+  - No assistant message → false.
+- No console errors.
