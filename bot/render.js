@@ -189,6 +189,9 @@ function layout(block, piece) {
     .filter((r) => r.fields.length);
   // an "e" piece's gaps, each with the tool in it (if any); the piece is as wide as its widest tool
   const egaps = piece.gaps ? block.gapInputs().map((inp) => ({ inp, tool: inp.connection && inp.connection.targetBlock() })) : null;
+  // (there's always an empty gap at the end: tidy() adds it after a piece goes in the last one, so
+  // until then it's drawn without an input, and the preview of a piece going in already has it)
+  if (egaps && egaps.length && egaps[egaps.length - 1].tool) egaps.push({ inp: null, tool: null });
   const oval = piece.shape === "oval" && !inputs.length;
   const labels = inputs.map((inp) => (defs[inp.name] && defs[inp.name].label) || "");
   const topLabelRow = labels[inputs.length - 1] ? G.LABEL + 4 : 0;   // the rightmost slot's label goes in the body
@@ -488,13 +491,13 @@ function draw(block, piece, L) {
   for (const m of L.mouths) if (m.input.connection) m.input.connection.setOffsetInBlock(G.CARM + NX, m.bottom);
   if (mouth && mouth.stop && mouth.stop.connection) mouth.stop.connection.setOffsetInBlock(W, mouth.bottom + R);
   if (L.rightInput && L.rightInput.connection) L.rightInput.connection.setOffsetInBlock(W, R);
-  if (L.egaps) for (const g of L.egaps) if (g.inp.connection) g.inp.connection.setOffsetInBlock(G.CARM + NX, g.bottom);
+  if (L.egaps) for (const g of L.egaps) if (g.inp && g.inp.connection) g.inp.connection.setOffsetInBlock(G.CARM + NX, g.bottom);
   if (block.outputConnection) {
     if (out === "left") block.outputConnection.setOffsetInBlock(0, R);
     else block.outputConnection.setOffsetInBlock(NX, H);
   }
   const conns = [block.outputConnection, ...slots.map((s) => s.inp && s.inp.connection), ...L.mouths.map((m) => m.input.connection), mouth && mouth.stop && mouth.stop.connection,
-    L.rightInput && L.rightInput.connection, ...(L.egaps || []).map((g) => g.inp.connection)];
+    L.rightInput && L.rightInput.connection, ...(L.egaps || []).map((g) => g.inp && g.inp.connection)];
   for (const c of conns) {
     if (!c) continue;
     const o = c.getOffsetInBlock();

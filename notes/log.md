@@ -499,3 +499,32 @@
 ## 2026-12-07 — cost rule: 100
 
 - `MAX_UNANSWERED` 10 → 100 (Jim): "append LLM completion" stops calling the model after 100 completions with no user or system message since (tool results, ipython, don't reset it). A runaway loop without prompts now makes up to 100 paid calls before it goes quiet.
+
+## 2026-12-08 — dragging and snapping: a usability tune-up
+
+Jim: hard to grab pieces, click them together, or snap them apart; the snap preview flickers; it doesn't show the assembled shape; pieces jump after connecting. For a classroom, this has to be dependable. New `bot/drag.js` (details in README "Dragging and snapping").
+
+- **Measured first**, with a drag harness in Chrome (DevTools MCP; real pointer events, one per frame; scripts in the session scratchpad, not kept): 18 drop scenarios (a piece onto a chain's top, under a producer, tall stacks into root / child / nested mouths and an else mouth, conditions into "until", tools into gaps, inserting into a chain, Booleans into not / and / an if's predicate, last message above an if).
+- **Baseline:**
+  - Every mouth (root repeat, child repeat, if … else's else) flickered on **every** frame while held still (20 of 20), and the drop didn't connect. The cause: the marker made the mouth taller, which moved its slot out of the 28-unit snap radius, so the preview went away, the mouth shrank, and so on.
+  - Pieces jumped on or after the drop: 46 (tool gap, `tidy()` a tick later), 53–89 (a condition or Boolean whose marker lacked its inner pieces), 81–116 (inserting a stack: the marker was one piece), 5.7 (dropping under a producer moved the producer).
+  - Blockly's bump moved pieces that were already there by 83–101 units when a piece was dropped near them without connecting.
+  - A piece out of the toolbox drifted from the pointer (19 units for a point 150 in).
+- **Changes:**
+  - Snap radius 48 (at least 38 screen px), kept up to 1.4× (hysteresis), preference 16.
+  - A custom previewer: the marker is the whole dragged stack, all of it drawn; it takes the marker out without Blockly's heal, which had left the copy's upper pieces in the mouth.
+  - Anchoring of the target connection during the preview (no events) and after the drop (move events in the drop's group).
+  - Taking a piece out anchors the slot it left.
+  - "Append tool result" draws its trailing gap early.
+  - Bumping only moves a just-dropped, unconnected piece.
+  - A piece out of the toolbox stays under the pointer.
+- **After:**
+  - All 21 drop scenarios (plus hooks into "until" and an "or", and a last message into a repeat with a condition): 0 toggles while held, all connect, the target connection moves 0, nothing moves between the last preview frame and 600 ms after the drop, undo and redo exact.
+  - The same at zoom 0.5, with offsets of about 30, and with 4-frame swipes; 1.5 too, except scenarios whose pieces were off screen (a harness limit).
+  - Sweeping through each target and out: one on, one off (4 for and / or: both gaps).
+  - 5 take-out scenarios: the slot moves 0, undo / redo exact.
+  - Toolbox drag-out: the grabbed point stays exactly under the pointer, one undo step.
+  - Typing that grows a piece inside a chain: the editor stays on its field, nothing else moves.
+  - A real ▶ run of a program built by dragging. No console errors.
+- **Jim (during this work):** a C mustn't close around a chain without an empty slot at its top (his screenshot: a repeat around START → user input → LLM); "the shapes of connectors and their ability to snap together is isomorphic to type-correctness". `DragChecker` now refuses: a chain whose top has no empty slot going into a mouth or gap (also when the C is the one dragged), and a piece without a top slot going onto the top of a chain that's in a mouth. Checked in Chrome: those three are refused; a repeat around an open chain, and START on a free chain, still connect. Old saves with such a body still load (only drags are checked), and the machine still ignores the binding there.
+- **Rule chosen (Claude; for Jim to confirm):** the slot that's dropped on stays put, so a root repeat that takes a tall stack grows **upward** (its top and what's above it move up), as child pieces already did.

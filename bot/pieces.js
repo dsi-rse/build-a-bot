@@ -305,14 +305,66 @@ const TEXTBOX_MIN_W = 140;   // so that an empty one is still a box to click in
 const TEXTBOX_MAX_W = 480;   // wider than this, its text wraps (at spaces, or anywhere in a long word)
 const TEXTBOX_TOOLBOX_MAX_W = 240;   // (in the toolbox: so that prefilled text doesn't make it wide)
 
-// Dragging won't connect a piece below a C whose "until" is empty (it would never get anything).
+// A piece's first slot on top (the one a chain's spine goes up through: as in machine.js), if any.
+const firstTopDef = (piece) => (piece ? piece.inputs.find((d) => !d.side && !d.fromAbove) : undefined);
+// Whether a slot is one whose chain gets a binding from above (a C's mouths, an "e" piece's gaps:
+// the plug pointing down from the mouth's or gap's top goes into the first empty slot at the top of
+// the chain in it).
+function isBinding(block, name) {
+  const p = block.piece;
+  if (!p || !name) return false;
+  if ((p.body && p.body.name === name) || (p.orelse && p.orelse.name === name)) return true;
+  return !!(p.gaps && name.startsWith(p.gaps.prefix) && /^\d+$/.test(name.slice(p.gaps.prefix.length)));
+}
+// whether the chain ending at block (following first slots up) has an empty slot at its top
+// (an insertion marker counts as empty: it's where the piece being dragged would go)
+function openTop(block) {
+  for (let b = block; b; ) {
+    const f = firstTopDef(b.piece);
+    if (!f) return false;
+    const t = b.getInputTargetBlock(f.name);
+    if (!t || t.isInsertionMarker()) return true;
+    b = t;
+  }
+  return true;
+}
+// whether a piece is on the spine of a chain in a mouth or gap (down through first slots to one)
+function inMouth(block) {
+  for (let c = block; ;) {
+    const p = c.getParent(), inp = p && p.piece && p.getInputWithBlock(c);
+    if (!inp) return false;
+    if (isBinding(p, inp.name)) return true;
+    const f = firstTopDef(p.piece);
+    if (!f || f.name !== inp.name) return false;
+    c = p;
+  }
+}
+
+// Dragging only connects what fits, as the shapes say:
+// - nothing below a C whose "until" is empty (it would never get anything);
+// - a chain goes into a mouth (or a gap) only if there's an empty slot at its top, for the plug
+//   pointing down from the mouth's top: not a chain that starts with "new transcript" (Jim). So no C
+//   closes around one, and no piece without a slot on top goes on top of a chain that's in a mouth.
 // Only drags are checked, so loading and undo connect whatever was connected.
 export class DragChecker extends B.ConnectionChecker {
   doDragChecks(a, b, distance) {
     if (!super.doDragChecks(a, b, distance)) return false;
-    const out = a.type === B.ConnectionType.OUTPUT_VALUE ? a : b.type === B.ConnectionType.OUTPUT_VALUE ? b : null;
+    const T = B.ConnectionType;
+    const out = a.type === T.OUTPUT_VALUE ? a : b.type === T.OUTPUT_VALUE ? b : null;
     const block = out && out.getSourceBlock();
-    return !(block && block.piece && block.piece.stop && !stops(block));
+    if (block && block.piece && block.piece.stop && !stops(block)) return false;
+    const inp = out === a ? b : a;
+    if (!out || !inp || inp.type !== T.INPUT_VALUE) return true;
+    const parent = inp.getSourceBlock(), name = inp.getParentInput() && inp.getParentInput().name;
+    if (!parent || !parent.piece) return true;
+    const occupant = inp.targetBlock();
+    const orphan = occupant && !occupant.isInsertionMarker() && occupant !== block ? occupant : null;
+    // into a mouth or gap: (what's there now goes on the top of the chain, if it can)
+    if (isBinding(parent, name)) return openTop(block) && (!orphan || openTop(orphan));
+    // onto the top of a chain in a mouth or gap
+    const f = firstTopDef(parent.piece);
+    if (f && f.name === name && inMouth(parent)) return openTop(block);
+    return true;
   }
 }
 B.registry.register(B.registry.Type.CONNECTION_CHECKER, "botChecker", DragChecker, true);

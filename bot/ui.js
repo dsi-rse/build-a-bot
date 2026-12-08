@@ -6,6 +6,7 @@ import { Machine, Cancelled } from "./machine.js";
 import { renderTranscript, clearTranscript, markLine } from "./transcript.js";
 import { savedKey, checkKey, onKeyLost } from "./openrouter.js";
 import { GEOMETRY, afterRender } from "./render.js";
+import { installDragging } from "./drag.js";
 
 const B = window.Blockly;
 const $ = (id) => document.getElementById(id);
@@ -266,11 +267,12 @@ export function start(opts) {
     trashcan: true,
     zoom: { controls: false, wheel: true, startScale: 0.8, maxScale: 2.5, minScale: 0.05, scaleSpeed: 1.1, pinch: true },
     move: { scrollbars: false, drag: true, wheel: false },   // the wheel zooms; dragging the background pans
-    plugins: { flyoutsVerticalToolbox: "botFlyout", metricsManager: "botMetrics", connectionChecker: "botChecker" },
+    plugins: { flyoutsVerticalToolbox: "botFlyout", metricsManager: "botMetrics", connectionChecker: "botChecker", connectionPreviewer: "botPreviewer" },
   });
   ws.options.moveOptions.drag = true;   // Blockly turns dragging off when there are no scrollbars
   contextMenus(ws);
   tidyTrash(ws);
+  installDragging(ws);
   ws.MAX_UNDO = MAX_UNDO;
   window.workspace = ws;
 
