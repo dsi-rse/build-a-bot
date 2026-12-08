@@ -24,9 +24,9 @@
 //            ends). side: "left" for a Boolean, a triangle pointing left (into an "until" notch).
 //   secondary { name, type, of(output, params) }: a second output, as a plug on the far right of the
 //            bottom, computed from the piece's output. With hook: true (a Boolean), it's a hook instead:
-//            when the piece is the last one in a repeat's mouth, it reaches into the first empty Boolean
-//            slot of the repeat's condition (or the empty "until" notch itself), and it's computed by the
-//            machine (see hookTarget).
+//            when the piece is on the spine that feeds a C's condition (a repeat's body, the pieces
+//            above an if), it reaches into one of the condition's empty Boolean slots (or the empty
+//            notch itself), and it's computed by the machine (see hookPairs).
 //   gaps     { prefix, type }: an "e" piece's gaps, as many as there are pieces in them, plus an empty
 //            one at the end: inputs prefix + 0, 1, … of the type, inside the bottom of each gap (they're
 //            optional). The top of each gap has a plug pointing down, as a C's mouth does.
@@ -239,18 +239,47 @@ export const PIECES = {
   }])),
 };
 
-// Where an "append tool result"'s hook goes, when it's the last piece in a repeat's mouth: the first
-// empty Boolean slot of the repeat's condition, left to right ({ hook, block, name }), or the empty
-// "until" notch itself ({ hook, until: true }). Null if there's no such piece there, or no empty slot.
-export function hookTarget(repeat) {
-  const p = repeat.piece;
-  if (!p || !p.body || !p.stop) return null;
-  const inner = repeat.getInputTargetBlock(p.body.name);
-  if (!inner || !inner.piece || !(inner.piece.secondary && inner.piece.secondary.hook)) return null;
-  const cond = repeat.getInputTargetBlock(p.stop.name);
-  if (!cond) return { hook: inner, until: true };
-  const slot = emptyBoolSlots(cond)[0];
-  return slot ? { hook: inner, block: slot.block, name: slot.name } : null;
+// A piece's first slot on top (the one a chain's spine goes up through: as in machine.js), if any.
+export const firstTopDef = (piece) => (piece ? piece.inputs.find((d) => !d.side && !d.fromAbove) : undefined);
+const predDef = (piece) => piece.inputs.find((d) => d.pred);
+// A C's condition: a repeat's "until", an if's predicate ({ name } of its notch), or null.
+export function condOf(c) {
+  const p = c.piece;
+  if (!p || !p.body) return null;
+  if (p.stop) return { name: p.stop.name };
+  const d = predDef(p);
+  return d ? { name: d.name } : null;
+}
+// The spine that feeds a C's condition, from the bottom up: a repeat's body (from its last piece
+// up), an if's top (from the piece on its first slot up). Following first slots; not above a C
+// (what's above it is the C's business). Empty for a C without a condition.
+export function feedSpine(c) {
+  const p = c.piece, cond = condOf(c);
+  if (!cond) return [];
+  let b = c.getInputTargetBlock(p.stop ? p.body.name : firstTopDef(p).name);
+  const out = [];
+  while (b && b.piece) {
+    out.push(b);
+    if (b.piece.body) break;
+    const f = firstTopDef(b.piece);
+    b = f ? b.getInputTargetBlock(f.name) : null;
+  }
+  return out;
+}
+export const hasMessagePlug = (b) => !!(b.piece && b.piece.secondary && b.piece.secondary.type === "Message");
+export const hasHook = (b) => !!(b.piece && b.piece.secondary && b.piece.secondary.hook);
+// Where the hooks ("append tool result"'s) on the spine that feeds a C's condition go: from the bottom
+// up, into the condition's empty Boolean slots, left to right ({ hook, block, name }), or, with no
+// condition, the first one into the empty notch itself ({ hook, notch: true }). The square (Message)
+// plugs pair with the condition's square slots in the same way (render.js, machine.js).
+export function hookPairs(c) {
+  const cond = condOf(c);
+  if (!cond) return [];
+  const hooks = feedSpine(c).filter(hasHook);
+  if (!hooks.length) return [];
+  const expr = c.getInputTargetBlock(cond.name);
+  if (!expr) return [{ hook: hooks[0], notch: true }];
+  return emptyBoolSlots(expr).slice(0, hooks.length).map((s, k) => ({ hook: hooks[k], block: s.block, name: s.name }));
 }
 // a condition's empty Boolean slots, left to right ({ block, name }); the renderer lists their
 // positions in the same order (render.js dfEmptyBools)
@@ -268,7 +297,7 @@ export function emptyBoolSlots(cond) {
   return out;
 }
 // whether a C stops (and so has an output): with a condition in its "until" notch, or a hook in it
-export const stops = (block) => !!(block.getInputTargetBlock(block.piece.stop.name) || (hookTarget(block) || {}).until);
+export const stops = (block) => !!(block.getInputTargetBlock(block.piece.stop.name) || hookPairs(block).some((p) => p.notch));
 
 // LLM completions (assistant messages) since the last user or system message (Jim, 2026-12-07: a
 // system prompt counts the same as the user's, so a reasoning loop's prompts each reset the count)
@@ -305,8 +334,6 @@ const TEXTBOX_MIN_W = 140;   // so that an empty one is still a box to click in
 const TEXTBOX_MAX_W = 480;   // wider than this, its text wraps (at spaces, or anywhere in a long word)
 const TEXTBOX_TOOLBOX_MAX_W = 240;   // (in the toolbox: so that prefilled text doesn't make it wide)
 
-// A piece's first slot on top (the one a chain's spine goes up through: as in machine.js), if any.
-const firstTopDef = (piece) => (piece ? piece.inputs.find((d) => !d.side && !d.fromAbove) : undefined);
 // Whether a slot is one whose chain gets a binding from above (a C's mouths, an "e" piece's gaps:
 // the plug pointing down from the mouth's or gap's top goes into the first empty slot at the top of
 // the chain in it).
@@ -340,11 +367,32 @@ function inMouth(block) {
   }
 }
 
+// whether a Boolean expression has a "times" in it
+const hasTimes = (b) => b.getDescendants(false).some((d) => d.piece && d.piece.control === "count" && !d.isInsertionMarker());
+// what a Boolean slot ends up in, following Boolean pieces down: "until" (a repeat's), "pred" (an if's
+// predicate), or null (neither, yet)
+function condContext(block, name) {
+  for (let b = block, n = name; b && b.piece;) {
+    if (b.piece.body) {
+      if (b.piece.stop && b.piece.stop.name === n) return "until";
+      const pd = predDef(b.piece);
+      return pd && pd.name === n ? "pred" : null;
+    }
+    const out = b.outputConnection && b.outputConnection.targetConnection;
+    if (!out || !out.getParentInput()) return null;
+    n = out.getParentInput().name;
+    b = out.getSourceBlock();
+  }
+  return null;
+}
+
 // Dragging only connects what fits, as the shapes say:
 // - nothing below a C whose "until" is empty (it would never get anything);
 // - a chain goes into a mouth (or a gap) only if there's an empty slot at its top, for the plug
 //   pointing down from the mouth's top: not a chain that starts with "new transcript" (Jim). So no C
-//   closes around one, and no piece without a slot on top goes on top of a chain that's in a mouth.
+//   closes around one, and no piece without a slot on top goes on top of a chain that's in a mouth;
+// - "times" only goes where it ends up in a repeat's "until" (it counts that repeat's times around),
+//   not in an if's predicate.
 // Only drags are checked, so loading and undo connect whatever was connected.
 export class DragChecker extends B.ConnectionChecker {
   doDragChecks(a, b, distance) {
@@ -357,6 +405,8 @@ export class DragChecker extends B.ConnectionChecker {
     if (!out || !inp || inp.type !== T.INPUT_VALUE) return true;
     const parent = inp.getSourceBlock(), name = inp.getParentInput() && inp.getParentInput().name;
     if (!parent || !parent.piece) return true;
+    const boolean = (out.getCheck() || []).includes("Boolean");
+    if (boolean && hasTimes(block) && condContext(parent, name) === "pred") return false;
     const occupant = inp.targetBlock();
     const orphan = occupant && !occupant.isInsertionMarker() && occupant !== block ? occupant : null;
     // into a mouth or gap: (what's there now goes on the top of the chain, if it can)

@@ -18,9 +18,16 @@
 // - The snap radius is bigger than Blockly's 28 workspace units (about 22 px at the start's zoom), and
 //   never less than SNAP.px on the screen when zoomed out; a preview that's shown stays shown a bit
 //   farther than it takes to show it, so it doesn't flicker at the edge.
+// - Second outputs snap too (Jim: shapes are types, so whatever fits should snap): a "last message"'s
+//   square plug to a free square slot of a condition, a hook to a free Boolean slot of one (or its
+//   empty notch), and a "contains"'s square slot to a free square plug. These aren't Blockly
+//   connections (a piece has one parent), so each one is offered as the real connection that makes
+//   that pairing: the dragged piece into the repeat's mouth or above the if, above the pieces of its
+//   kind that are already paired (so it takes the next slot), or the condition into its notch or slot.
 // - Only a piece that was just dropped (and didn't connect) is ever bumped away from a connection,
 //   and pieces taken out of the toolbox stay under the pointer where they were grabbed (see below).
-import { afterRender } from "./render.js";
+import { afterRender, GEOMETRY as G } from "./render.js";
+import { condOf, feedSpine, firstTopDef, emptyBoolSlots, hasMessagePlug, hasHook } from "./pieces.js";
 
 const B = window.Blockly;
 
@@ -140,7 +147,14 @@ class Previewer extends B.InsertionMarkerPreviewer {
   }
   previewConnection(dragged, stat) {
     if (dragged === this.draggedConn && stat === this.staticConn) return super.previewConnection(dragged, stat);
-    this.unanchor();
+    // (from one preview to another: the first one is taken out and the program drawn without it now,
+    // so that the new target connection is measured where it really is. Measured in the shape the old
+    // preview gave it, it was anchored in the wrong place, which brought the old target back in reach,
+    // and the two previews took turns, every frame, the whole program jumping up and down.)
+    if (this.markerConn || this.fadedBlock || this.anchor || this.home) {
+      this.hidePreview();
+      B.renderManagement.triggerQueuedRenders();
+    }
     const at = where(stat), root = stat.getSourceBlock().getRootBlock();
     const home = { root, xy: root.getRelativeToSurfaceXY() };
     super.previewConnection(dragged, stat);
@@ -174,6 +188,77 @@ class Previewer extends B.InsertionMarkerPreviewer {
   }
 }
 B.registry.register(B.registry.Type.CONNECTION_PREVIEWER, "botPreviewer", Previewer, true);
+
+// ---------------------------------------------------------------- second outputs
+const xyOf = (b) => b.getRelativeToSurfaceXY();
+const add = (p, dx, dy) => ({ x: p.x + dx, y: p.y + dy });
+// a dragged stack's spine, from its root up (as feedSpine: following first slots, not above a C)
+function spineUp(b) {
+  const out = [];
+  while (b && b.piece) {
+    out.push(b);
+    if (b.piece.body) break;
+    const f = firstTopDef(b.piece);
+    b = f ? b.getInputTargetBlock(f.name) : null;
+  }
+  return out;
+}
+// a square plug's middle (on its piece's bottom edge), and a hook's tip (a stub: it isn't hooked)
+const plugPoint = (b) => add(xyOf(b), (b.dfSecondaryX || 0) + G.SQW / 2, b.height);
+const hookPoint = (b) => add(xyOf(b), (b.dfSecondaryX || 0) - G.HOOKT, b.height + G.HOOKL - G.HOOKTH / 2);
+// the slot at the bottom of a C's feeding spine (a repeat's mouth, an if's top), and a piece's first slot
+const bottomConn = (c) => c.getInput(c.piece.stop ? c.piece.body.name : firstTopDef(c.piece).name).connection;
+const topConn = (b) => b.getInput(firstTopDef(b.piece).name).connection;
+
+// The connections offered for second outputs, for the dragged stack R: { local, neighbour, distance,
+// virtual: { d, target } }, where distance is between the plug and the slot (d: the dragged one's
+// point from local; target: the static one's point).
+function virtualCandidates(R, ws) {
+  const out = [], up = spineUp(R);
+  const dMsg = up.find(hasMessagePlug), dHook = up.find(hasHook);
+  const boolRoot = !!(R.piece && R.piece.output && R.piece.output.side === "left" && (R.dfFromAboveXs || []).length);
+  const local = R.outputConnection;
+  if (!local || local.isConnected() || (!dMsg && !dHook && !boolRoot)) return out;
+  const lp = where(local);
+  const offer = (neighbour, P, T) => {
+    if (!neighbour || !ws.connectionChecker.canConnect(local, neighbour, true, Infinity)) return;
+    out.push({ local, neighbour, distance: Math.hypot(P.x - T.x, P.y - T.y), virtual: { d: { x: P.x - lp.x, y: P.y - lp.y }, target: T } });
+  };
+  for (const c of ws.getAllBlocks(false)) {
+    const cond = c.piece && !c.isInFlyout && c.getRootBlock() !== R && condOf(c);
+    if (!cond) continue;
+    const spine = feedSpine(c), expr = c.getInputTargetBlock(cond.name);
+    // (not while it's being previewed: what's free in it has changed)
+    if (spine.some((b) => b.isInsertionMarker()) || (expr && expr.getDescendants(false).some((b) => b.isInsertionMarker()))) continue;
+    const msgs = spine.filter(hasMessagePlug), hooks = spine.filter(hasHook);
+    if (dMsg && expr) {   // a square plug: to the next free square slot
+      const xs = expr.dfFromAboveXs || [], m = msgs.length;
+      if (m < xs.length) offer(m ? topConn(msgs[m - 1]) : bottomConn(c), plugPoint(dMsg), add(xyOf(expr), xs[m] + G.SQW / 2, 0));
+    }
+    if (dHook) {   // a hook: to the next free Boolean slot (or the empty notch)
+      const h = hooks.length, e = expr && (expr.dfEmptyBools || [])[h];
+      const T = !expr ? (h ? null : add(where(c.getInput(cond.name).connection), 0, G.TH / 2)) : e ? add(xyOf(expr), e.x, e.y + G.TH / 2) : null;
+      if (T) offer(h ? topConn(hooks[h - 1]) : bottomConn(c), hookPoint(dHook), T);
+    }
+    if (boolRoot) {   // a condition's (first) square slot: to the plug it would get, in the notch or an empty slot
+      const S = add(xyOf(R), R.dfFromAboveXs[0] + G.SQW / 2, 0);
+      const into = [];
+      if (!expr) into.push({ conn: c.getInput(cond.name).connection, before: 0 });
+      else emptyBoolSlots(expr).forEach((sl, t) => {
+        const e = (expr.dfEmptyBools || [])[t];
+        if (e) into.push({ conn: sl.block.getInput(sl.name).connection, before: (expr.dfFromAboveXs || []).filter((x) => x < e.x).length });
+      });
+      for (const { conn, before } of into) if (msgs[before]) offer(conn, S, plugPoint(msgs[before]));
+    }
+  }
+  return out;
+}
+// a second-output candidate's distance now (its static point was taken when it was offered: the
+// preview changes the condition's shape, but not where the target connection is)
+const vDistance = (cand) => {
+  const p = where(cand.local), v = cand.virtual;
+  return Math.hypot(p.x + v.d.x - v.target.x, p.y + v.d.y - v.target.y);
+};
 
 // called once, with the workspace
 export function installDragging(ws) {
@@ -236,6 +321,23 @@ export function installDragging(ws) {
         return;
       }
     }
+  };
+  // second outputs: their candidates compete with Blockly's (the closest wins)
+  const candidate = DS.getConnectionCandidate;
+  DS.getConnectionCandidate = function (delta) {
+    let best = candidate.call(this, delta);
+    const R = this.block;
+    if (!R || R.isInFlyout) return best;
+    const radius = this.getSearchRadius(), cur = this.connectionCandidate;
+    const consider = (v) => { if (v.distance <= radius && (!best || v.distance < best.distance)) best = v; };
+    if (cur && cur.virtual) consider({ ...cur, distance: vDistance(cur) });
+    for (const v of virtualCandidates(R, this.workspace)) consider(v);
+    return best;
+  };
+  const better = DS.currCandidateIsBetter;
+  DS.currCandidateIsBetter = function (cur, delta, cand) {
+    if (cur.virtual) return cand.distance > vDistance(cur) - B.config.currentConnectionPreference;
+    return better.call(this, cur, delta, cand);
   };
   // undo and redo put pieces back where they were: no anchors then
   const undo = ws.undo.bind(ws);

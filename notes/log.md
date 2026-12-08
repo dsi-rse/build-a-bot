@@ -528,3 +528,42 @@ Jim: hard to grab pieces, click them together, or snap them apart; the snap prev
   - A real ▶ run of a program built by dragging. No console errors.
 - **Jim (during this work):** a C mustn't close around a chain without an empty slot at its top (his screenshot: a repeat around START → user input → LLM); "the shapes of connectors and their ability to snap together is isomorphic to type-correctness". `DragChecker` now refuses: a chain whose top has no empty slot going into a mouth or gap (also when the C is the one dragged), and a piece without a top slot going onto the top of a chain that's in a mouth. Checked in Chrome: those three are refused; a repeat around an open chain, and START on a free chain, still connect. Old saves with such a body still load (only drags are checked), and the machine still ignores the binding there.
 - **Rule chosen (Claude; for Jim to confirm):** the slot that's dropped on stays put, so a root repeat that takes a tall stack grows **upward** (its top and what's above it move up), as child pieces already did.
+
+## 2026-12-08 — second outputs fit as their shapes say
+
+Jim: an "append tool result" couldn't go into an "or", and above an if its hook didn't reach the predicate. Claude listed the other mismatches between shapes and what snaps; Jim chose all but two: the spine stays stopped at a C, and an unhooked tool result's plain message stays an error. He added: "last message" and "contains" have Message connectors that should fit by themselves.
+
+- **One pairing model** (`feedSpine()`, `hookPairs()` in pieces.js), used by the renderer and the machine. It applies on the spine that feeds a C's condition (a repeat's body, the pieces above an if): square plugs pair with the condition's square slots, and hooks with its empty Boolean slots, both from the bottom up and left to right, or the first hook with the empty notch.
+  - Before, hooks were only for the last piece in a repeat's mouth.
+  - Now there are hooks into an if's predicate (and into its empty notch), and hooks from higher up a spine, with a stem down past the pieces below.
+  - Machine: `hookIn(k)`, `hookSpine` / `predHooks`, `node.hooked`, `node.hookPred`. `hookTarget()` is gone.
+- **`times`** doesn't snap where it would end up in an if's predicate (directly, or in a not / and / or).
+- **Second outputs snap** (`virtualCandidates()` in drag.js): each one is offered as the real connection that makes the pairing (into the mouth / onto the if's top, above the pieces already paired; or the condition into its notch or empty slot), with its distance measured from where its partner was when it was offered.
+- Checked in Chrome:
+  - All 21 earlier drop scenarios still pass. `ifPred` now uses `or(contains, contains)`: with `times` in it, it's refused, as it should be.
+  - 10 second-output scenarios: right connection, no flicker, no jumps, undo / redo exact.
+  - The drawings: a hook into an if … else's notch, and a hook stem past a "last message" into an `or`.
+  - `times`: refused in an if's predicate, in an `or` there, and in a `not` there; accepted in "until", in an `or` there, and in a loose `or`.
+  - Real runs without an LLM (a system prompt plays the model):
+    - A tool result above an if … else with its hook in the notch: "hello" → THEN; "[time()]" → RESULT, then ELSE.
+    - A repeat whose body is tool result → last message, with `or(3 times, <hook>)`: "hello" stops at once; "[time()]" runs 3 times.
+  - No console errors.
+
+## 2026-12-08 — hooks in previews and highlights; nested repeats; a shaking preview
+
+Jim found three problems:
+- **The preview and the yellow outline left out the hook** (onto an if, into "until"). Stems and hooks are drawn by their C, not their piece. Now the C records their outlines by piece: a marker's is drawn like the marker (grey), and the highlights include them. Checked in Chrome: the grey preview's hook goes into the if's notch and into "until"; the selected tool result's outline goes down into the notch.
+- **A repeat couldn't go into a repeat's mouth** when its "until" had `times`. The new `times` check took every slot on a C, the mouth included, for a predicate. Now it's only for Boolean connections, and only the if's predicate notch counts.
+- **The program shook** while "append user input" was dragged down through an if in a repeat. Two previews (the if's top slot, its mouth) took turns every frame, and the program jumped between y = 115 and 178. The new target was measured in the shape the old preview had given the program. Now the old preview is taken out and the program drawn without it first.
+  - Measured: 8–11 alternations per pass before; 0 reversals after (A → B → A while holding still), in 9 configurations: an if in a repeat, empty or not, if … else, a repeat in a repeat, and a tall stack, a tool result, and a last message dragged through.
+- All the earlier scenarios pass (21 drops, 10 second-output snaps, 5 take-outs). No console errors.
+
+## 2026-12-08 — hooks and stems in their pieces' outlines
+
+- Jim: the yellow outline of a hooked "append tool result" had a line across the hook, where the piece's own bottom edge was (onto an if, into "until").
+- Now a paired piece draws its hook, or its square plug's stem, as part of its own outline, down to its slot. The C gives it the length (`dfDrop`) and no longer draws stems or hooks itself. Last round's additions are gone: outlines by piece, the marker style for stems, the highlight extras in ui.js.
+- Checked in Chrome:
+  - Selected tool results with continuous outlines (onto an if, into "until", past a "last message" into an `or`).
+  - A "last message" stem past another one into a second `contains`.
+  - The grey preview with its hook.
+  - All the scenarios (21 drops, 10 second-output snaps, 5 take-outs) pass. No console errors.

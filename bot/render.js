@@ -47,10 +47,12 @@
 // An "e" piece (append tool result) has a gap for each tool, stacked on its left, each like a C's mouth:
 // a FunctionArguments plug (||) points down from the gap's top into the tool's slot, and the tool
 // plugs its FunctionResult (|) into the gap's bottom. Its second output is a hook: a stub on its
-// bottom right, pointing left. When it's the last piece in a C's mouth, the hook reaches the first
-// empty Boolean slot of the C's condition (or the empty "until" notch): the piece is stretched so that
-// the hook is right above the slot, and the C draws it going down and into the slot, as a stem.
-import { hookTarget } from "./pieces.js";
+// bottom right, pointing left. On the spine that feeds a C's condition (a repeat's body, the pieces
+// above an if), the hooks, from the bottom up, reach the condition's empty Boolean slots, left to
+// right (or the first one the empty notch itself: hookPairs in pieces.js), as the square plugs reach
+// its square slots: each piece is stretched so that its hook is right above its slot, and it draws the
+// hook going down (past the pieces below it) and into the slot, as part of its own outline.
+import { hookPairs } from "./pieces.js";
 
 const B = window.Blockly;
 const INPUT_VALUE = (B.inputs && B.inputs.inputTypes ? B.inputs.inputTypes : B.inputTypes).VALUE;
@@ -132,21 +134,26 @@ const firstTop = (piece) => piece.inputs.find((d) => !d.side && !d.fromAbove);
 const predOf = (piece) => piece.inputs.find((d) => d.pred);
 const predicate = (block) => { const d = block.piece && predOf(block.piece); return d ? block.getInputTargetBlock(d.name) : null; };
 
-// How wide a piece with a second (square) plug has to be: a repeat whose body's spine it's on may
-// stretch it, so that its plug is right above the square slot in the repeat's condition, and so may
-// an if that it's above (for its predicate's).
-function stretchOf(block) {
+// The C whose condition a piece's spine feeds (see feedSpine in pieces.js): the repeat whose body's
+// spine it's on, or the if that it's above. Or null.
+function spineOwner(block) {
   let c = block, p = block.getParent();
   while (p && p.piece && !p.piece.body) {
     const first = firstTop(p.piece);
-    if (!first || p.getInputTargetBlock(first.name) !== c) return 0;
+    if (!first || p.getInputTargetBlock(first.name) !== c) return null;
     c = p;
     p = p.getParent();
   }
-  if (!(p && p.piece && p.piece.body && p.dfStretch)) return 0;
+  if (!(p && p.piece && p.piece.body)) return null;
   const first = firstTop(p.piece);
-  const into = p.getInputTargetBlock(p.piece.body.name) === c || (predOf(p.piece) && first && p.getInputTargetBlock(first.name) === c);
-  return into ? p.dfStretch.get(block.id) || 0 : 0;
+  const into = (p.piece.stop && p.getInputTargetBlock(p.piece.body.name) === c) || (predOf(p.piece) && first && p.getInputTargetBlock(first.name) === c);
+  return into ? p : null;
+}
+// How wide a piece with a second output (a square plug, a hook) has to be: the C whose condition its
+// spine feeds may stretch it, so that its plug or hook is right above its slot in the condition.
+function stretchOf(block) {
+  const p = spineOwner(block);
+  return p && p.dfStretch ? p.dfStretch.get(block.id) || 0 : 0;
 }
 
 // a Boolean piece and everything plugged into it (to its right): its size, where its square slots are
@@ -164,8 +171,26 @@ function clearWidth(b, conn) {
 
 // whether a piece's hook reaches into a slot (its C says so: see layout)
 function isHooked(block) {
-  const p = block.getParent();
-  return !!(p && p.piece && p.piece.body && p.dfHookId === block.id && p.getInputTargetBlock(p.piece.body.name) === block);
+  const p = spineOwner(block);
+  return !!(p && p.dfHookIds && p.dfHookIds.has(block.id));
+}
+
+// The pieces with square plugs (msgs) and with hooks (hooks) on a spine, from b up, from the bottom
+// up, each with how far down it ends (bottomY: b's bottom is at y) and how wide the pieces below it are
+function spineWalk(b, y) {
+  const msgs = [], hooks = [];
+  let bottomY = y, below = 0;
+  while (b && b.piece) {
+    const s = b.piece.secondary;
+    if (s && s.hook) hooks.push({ b, bottomY, below });
+    else if (s && s.type === "Message") msgs.push({ b, bottomY, below });
+    below = Math.max(below, b.dfNaturalW || b.width);
+    bottomY -= b.height;
+    if (b.piece.body) break;   // (not above a C: what's above it is its business, as in the machine)
+    const first = firstTop(b.piece);
+    b = first ? b.getInputTargetBlock(first.name) : null;
+  }
+  return { msgs, hooks };
 }
 
 function layout(block, piece) {
@@ -254,7 +279,7 @@ function layout(block, piece) {
     const inner = bodyInput.connection && bodyInput.connection.targetBlock();
     const cond = stopInput && stopInput.connection && stopInput.connection.targetBlock();
     const mtop = H, h = inner ? inner.height + extentAbove(inner) : G.MOUTH;
-    mouth = { input: bodyInput, stop: stopInput, top: mtop, bottom: mtop + h, stems: [], hook: null };
+    mouth = { input: bodyInput, stop: stopInput, top: mtop, bottom: mtop + h };
     mouths.push(mouth);
     const elseInput = piece.orelse ? block.getInput(piece.orelse.name) : null;
     if (elseInput) {
@@ -264,82 +289,87 @@ function layout(block, piece) {
     const cs = boolSize(cond);
     H = mouths[mouths.length - 1].bottom + (stopInput ? Math.max(G.FOOT, cs ? cs.h : 0) : G.EFOOT);
     if (stopInput) W = Math.max(W, G.CMINW);
-    // a hook (the body's last piece's) into the first empty Boolean slot (x: its wall, y: its top,
-    // from the condition's top left), or into the "until" notch itself
-    const target = hookTarget(block);
-    const hookAt = !target ? null : target.until ? { x: 0, y: G.R } : cs && cs.empties[0];
-    stopped = !stopName || !!cond || !!(target && target.until);   // (a C without a stop condition always has an output)
-    // the pieces with square plugs on the body's spine, from the bottom up, each with how far down it
-    // ends and how wide the pieces below it are
-    const spine = [];
-    let b = inner, bottomY = mouth.bottom, below = 0;
-    while (b && b.piece) {
-      if (b.piece.secondary && b.piece.secondary.type === "Message") spine.push({ b, bottomY, below });
-      below = Math.max(below, b.dfNaturalW || b.width);
-      bottomY -= b.height;
-      if (b.piece.body) break;   // (not above a C: what's above it is its business, as in the machine)
-      const first = firstTop(b.piece);
-      b = first ? b.getInputTargetBlock(first.name) : null;
-    }
-    // the C wide enough that each square slot of the condition is right of its piece's natural plug
-    // (and a stem clears the pieces below its piece); then each piece stretched to put its plug there
-    const xs = cs ? cs.xs : [], pairs = Math.min(xs.length, spine.length);
-    for (let k = 0; k < pairs; k++) {
-      const sp = spine[k];
-      W = Math.max(W, G.CARM + sp.b.dfNaturalW - G.SQIN - G.SQW - xs[k]);
-      if (sp.bottomY < mouth.bottom) W = Math.max(W, G.CARM + sp.below + 6 - xs[k]);
-    }
-    if (hookAt) W = Math.max(W, G.CARM + inner.dfNaturalW - G.SQIN - G.HOOKW - hookAt.x);
-    const stretch = new Map();
-    for (let k = 0; k < pairs; k++) {
-      const sp = spine[k], plugX = W + xs[k];
-      stretch.set(sp.b.id, plugX - G.CARM + G.SQIN + G.SQW);
-      if (sp.bottomY < mouth.bottom) mouth.stems.push({ x: plugX, y1: sp.bottomY, y2: mouth.bottom + G.SQH, color: sp.b.piece.color });
-    }
-    if (hookAt) {
-      const x = W + hookAt.x;
-      stretch.set(inner.id, x - G.CARM + G.SQIN + G.HOOKW);
-      mouth.hook = { x, y1: mouth.bottom, y2: mouth.bottom + hookAt.y, color: inner.piece.color };
+    // The hooks on the body's spine, from the bottom up, go into the condition's empty Boolean slots,
+    // left to right (x: its wall, y: its top, from the condition's top left), or the first into the
+    // "until" notch itself (hookPairs). The C is made wide enough that each slot (square or Boolean) is
+    // right of its piece's natural plug or hook (and a stem clears the pieces below its piece); then
+    // each piece is stretched to put its plug or hook there.
+    const pairs = hookPairs(block);   // (for an if: its predicate's, below)
+    const rp = stopInput ? pairs : [];
+    stopped = !stopName || !!cond || rp.some((p) => p.notch);   // (a C without a stop condition always has an output)
+    // (each paired piece draws its own plug or hook down to its slot, as part of its outline: drop is
+    // how far below the piece's bottom edge the slot is, its plug's end or its hook's notch's top)
+    const stretch = new Map(), drop = new Map(), hookIds = new Set();
+    if (stopInput) {
+      const { msgs: spine, hooks: hspine } = spineWalk(inner, mouth.bottom);
+      const xs = cs ? cs.xs : [], np = Math.min(xs.length, spine.length);
+      const hats = rp.map((p, k) => (p.notch ? { x: 0, y: G.R } : cs.empties[k]));
+      for (let k = 0; k < np; k++) {
+        const sp = spine[k];
+        W = Math.max(W, G.CARM + sp.b.dfNaturalW - G.SQIN - G.SQW - xs[k]);
+        if (sp.bottomY < mouth.bottom) W = Math.max(W, G.CARM + sp.below + 6 - xs[k]);
+      }
+      hats.forEach((e, k) => {
+        const sp = hspine[k];
+        W = Math.max(W, G.CARM + sp.b.dfNaturalW - G.SQIN - G.HOOKW - e.x);
+        if (sp.bottomY < mouth.bottom) W = Math.max(W, G.CARM + sp.below + 6 - e.x);
+      });
+      for (let k = 0; k < np; k++) {
+        const sp = spine[k], plugX = W + xs[k];
+        stretch.set(sp.b.id, plugX - G.CARM + G.SQIN + G.SQW);
+        drop.set(sp.b.id, mouth.bottom + G.SQH - sp.bottomY);
+      }
+      hats.forEach((e, k) => {
+        const sp = hspine[k], x = W + e.x;
+        stretch.set(sp.b.id, x - G.CARM + G.SQIN + G.HOOKW);
+        hookIds.add(sp.b.id);
+        drop.set(sp.b.id, mouth.bottom + e.y - sp.bottomY);
+      });
     }
     // an if's predicate: its square slots (left to right) get the plugs of the pieces above the if
-    // with them (from the bottom up), in the same way. Those pieces' left edges are the if's (they're
-    // on its first slot's spine), and the predicate's top is the if's top.
-    if (pred) {
-      const above = [];
-      let b = n && inputs[0].connection && inputs[0].connection.targetBlock(), bottomY = 0, below = 0;
-      while (b && b.piece) {
-        if (b.piece.secondary && b.piece.secondary.type === "Message") above.push({ b, bottomY, below });
-        below = Math.max(below, b.dfNaturalW || b.width);
-        bottomY -= b.height;
-        if (b.piece.body) break;
-        const first = firstTop(b.piece);
-        b = first ? b.getInputTargetBlock(first.name) : null;
-      }
-      const pxs = boolSize(pred).xs, pp = Math.min(pxs.length, above.length);
+    // with them (from the bottom up), and its empty Boolean slots their hooks (or the first hook goes
+    // in the empty notch), in the same way. Those pieces' left edges are the if's (they're on its first
+    // slot's spine), and the predicate's top is the if's top.
+    if (predOf(piece)) {
+      const { msgs: above, hooks: habove } = spineWalk(n && inputs[0].connection && inputs[0].connection.targetBlock(), 0);
+      const ps = boolSize(pred), pxs = ps ? ps.xs : [], pp = Math.min(pxs.length, above.length);
+      const hats = pairs.map((p, k) => (p.notch ? { x: 0, y: G.R } : ps.empties[k]));
       for (let k = 0; k < pp; k++) {
         const sp = above[k];
         W = Math.max(W, sp.b.dfNaturalW - G.SQIN - G.SQW - pxs[k]);
         if (sp.bottomY < 0) W = Math.max(W, sp.below + 6 - pxs[k]);
       }
+      hats.forEach((e, k) => {
+        const sp = habove[k];
+        W = Math.max(W, sp.b.dfNaturalW - G.SQIN - G.HOOKW - e.x);
+        if (sp.bottomY < 0) W = Math.max(W, sp.below + 6 - e.x);
+      });
       for (let k = 0; k < pp; k++) {
         const sp = above[k], plugX = W + pxs[k];
         stretch.set(sp.b.id, plugX + G.SQIN + G.SQW);
-        if (sp.bottomY < 0) mouth.stems.push({ x: plugX, y1: sp.bottomY, y2: G.SQH, color: sp.b.piece.color });
+        drop.set(sp.b.id, G.SQH - sp.bottomY);
       }
+      hats.forEach((e, k) => {
+        const sp = habove[k], x = W + e.x;
+        stretch.set(sp.b.id, x + G.SQIN + G.HOOKW);
+        hookIds.add(sp.b.id);
+        drop.set(sp.b.id, e.y - sp.bottomY);
+      });
     }
-    const oldHook = block.dfHookId, newHook = hookAt ? inner.id : null;
-    block.dfHookId = newHook;
-    if (oldHook !== newHook) for (const id of [oldHook, newHook]) {   // (its stub comes and goes)
-      const hb = id && block.workspace.getBlockById(id);
+    const oldHooks = block.dfHookIds || new Set();
+    block.dfHookIds = hookIds;
+    for (const id of new Set([...oldHooks, ...hookIds])) if (oldHooks.has(id) !== hookIds.has(id)) {   // (their stubs come and go)
+      const hb = block.workspace.getBlockById(id);
       if (hb) requestAnimationFrame(() => { if (!hb.isDisposed()) hb.queueRender(); });
     }
-    const old = block.dfStretch;
+    const old = block.dfStretch, oldDrop = block.dfDrop;
     block.dfStretch = stretch;
+    block.dfDrop = drop;
     // (the stretched pieces are drawn again, after this rendering pass: Blockly ignores requests made
     // during one; this piece then is drawn again too, and comes out the same)
     for (const [id, w] of stretch) {
       const sb = block.workspace.getBlockById(id);
-      if (sb && Math.abs(sb.width - w) > 0.5 && (!old || old.get(id) !== w)) requestAnimationFrame(() => { if (!sb.isDisposed()) sb.queueRender(); });
+      if (sb && ((Math.abs(sb.width - w) > 0.5 && (!old || old.get(id) !== w)) || !oldDrop || oldDrop.get(id) !== drop.get(id))) requestAnimationFrame(() => { if (!sb.isDisposed()) sb.queueRender(); });
     }
     if (old) for (const id of old.keys()) {   // pieces no longer stretched go back to their own width
       const sb = !stretch.has(id) && block.workspace.getBlockById(id);
@@ -349,7 +379,8 @@ function layout(block, piece) {
   const fed = n && inputs[0].connection && inputs[0].connection.targetBlock();
   block.dfExtentAbove = n ? (fed ? fed.height + extentAbove(fed) : 0) : 0;
   const hook = !!(piece.secondary && piece.secondary.hook);
-  const second = piece.secondary ? { type: piece.secondary.type, hook, hooked: hook && isHooked(block), x: W - G.SQIN - (hook ? G.HOOKW : plugWidth(piece.secondary.type)) } : null;
+  const owner = piece.secondary && spineOwner(block), dropped = owner && owner.dfDrop ? owner.dfDrop.get(block.id) : undefined;
+  const second = piece.secondary ? { type: piece.secondary.type, hook, hooked: hook && isHooked(block), drop: dropped, x: W - G.SQIN - (hook ? G.HOOKW : plugWidth(piece.secondary.type)) } : null;
   block.dfSecondaryX = second ? second.x : null;
   const outType = piece.output && piece.output.type;
   const out = piece.output ? (piece.output.side === "left" ? "left" : stopped ? "bottom" : null) : null;
@@ -430,7 +461,12 @@ function draw(block, piece, L) {
   // the bottom edge, right to left, to x: the second plug (if any), then the output's (if it's here)
   // (a hook that doesn't reach a slot: a stub going down, its tip pointing left)
   const hookStub = (x) => ` H ${x + G.HOOKW} V ${H + G.HOOKL} H ${x} l ${-G.HOOKT},${-G.HOOKTH / 2} l ${G.HOOKT},${-G.HOOKTH / 2} V ${H}`;
-  const secondPlug = () => (second.hook ? (second.hooked ? "" : hookStub(second.x)) : ` H ${second.x + plugWidth(second.type)} ${plug(second.type)}`);
+  // (a hook that reaches its slot: down to it, its tip pointing left into the notch)
+  const hookDown = (x, dy) => ` H ${x + G.HOOKW} V ${H + dy + TH} H ${x} l ${-TD},${-TH / 2} l ${TD},${-TH / 2} V ${H}`;
+  // (a square plug lined up with its slot: as long as it takes to reach it, past the pieces below)
+  const squareDown = (x, dy) => ` H ${x + G.SQW} v ${dy} h ${-G.SQW} v ${-dy}`;
+  const secondPlug = () => (second.hook ? (second.hooked ? (second.drop !== undefined ? hookDown(second.x, second.drop) : "") : hookStub(second.x))
+    : second.type === "Message" && second.drop !== undefined ? squareDown(second.x, second.drop) : ` H ${second.x + plugWidth(second.type)} ${plug(second.type)}`);
   const bottom = (x) => (second ? secondPlug() : "") +
     (out === "bottom" ? ` H ${NX + plugWidth(outType)} ${plug(outType)}` : "") + ` H ${x}`;
   // the left edge, bottom to top: a Boolean's triangle pointing left
@@ -527,20 +563,6 @@ function drawDecorations(block, piece, L) {
   const label = (text, x, y) => { const t = svg("text", { class: "dfLabel", x, y }, g); t.textContent = text; };
   for (const s of L.slots) if (s.label) label(s.label, s.x + G.NX, s.y + G.NH + G.LABEL + 2);
   if (L.outLabel) label(L.outLabel, G.NX + G.NW + 6, L.H - 5);
-  if (L.mouth) {   // stems: square plugs reaching down past the pieces below them, to their slots
-    // (filled, with an outline on its sides and end only: it continues the plug, with no line across)
-    for (const st of L.mouth.stems) {
-      svg("rect", { x: st.x, y: st.y1 - 1, width: G.SQW, height: st.y2 - st.y1 + 1, fill: st.color }, g);
-      svg("path", { class: "dfStem", fill: "none", d: `M ${st.x},${st.y1} V ${st.y2} H ${st.x + G.SQW} V ${st.y1}` }, g);
-    }
-    // the hook: down from the bottom of the body's last piece, and its tip into the slot
-    const hk = L.mouth.hook;
-    if (hk) {
-      const { TD, TH, HOOKW } = G, tip = `V ${hk.y2} l ${-TD},${TH / 2} l ${TD},${TH / 2} H ${hk.x + HOOKW} V ${hk.y1}`;
-      svg("path", { fill: hk.color, d: `M ${hk.x},${hk.y1 - 1} ${tip.replace(/V [-\d.]+$/, `V ${hk.y1 - 1}`)} Z` }, g);
-      svg("path", { class: "dfStem", fill: "none", d: `M ${hk.x},${hk.y1} ${tip}` }, g);
-    }
-  }
   for (const m of L.mouths) if (m.label) {   // ("else": on the bar above its mouth, as far left as the piece's label, centered on the bar)
     const t = svg("text", { class: "blocklyText", x: G.PADX, y: m.top - G.ELSEBAR / 2, "dominant-baseline": "central" }, g);
     t.textContent = m.label;
@@ -551,7 +573,9 @@ function drawDecorations(block, piece, L) {
   }
 }
 
-// A piece's decorations (stems, a hook, "until") are drawn in front of the pieces inside it. Clicking
+// A piece's decorations ("until", "else", the slots' labels) are drawn in front of the pieces inside it.
+// (Stems and hooks are part of their own pieces' outlines: the pieces they pass are below them on the
+// spine, which are the pieces they're in, so they're in front of those anyway.) Clicking
 // a piece brings it to the front (Blockly moves it, and each piece it's in, to the end of its
 // parent's children, a frame later), which would put it in front of them, so afterwards they go back
 // in front.
