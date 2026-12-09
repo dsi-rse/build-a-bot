@@ -724,7 +724,20 @@ export function upgradeProgram(json) {
       if (!inp.block) delete b.inputs[name];
     }
     if (b.next && b.next.block) b.next.block = up(b.next.block);
+    const gaps = PIECES[b.type] && PIECES[b.type].gaps;
+    if (gaps && b.inputs) {   // (if a tool was dropped from a gap: the others move up, and one gap stays empty)
+      const re = new RegExp("^" + gaps.prefix + "(\\d+)$");
+      const full = Object.keys(b.inputs).filter((k) => re.test(k)).sort((x, y) => re.exec(x)[1] - re.exec(y)[1]);
+      const moved = full.map((k) => b.inputs[k]);
+      full.forEach((k) => delete b.inputs[k]);
+      moved.forEach((inp, i) => { b.inputs[gaps.prefix + i] = inp; });
+      const n = moved.length + 1;
+      b.extraState = { ...(b.extraState || {}) };
+      if (n > 1) b.extraState.gaps = n; else delete b.extraState.gaps;
+      if (!Object.keys(b.extraState).length) delete b.extraState;
+    }
     if (REASONING.includes(b.type)) b.type = "add_system_prompt";
+    if (/^tool_/.test(b.type) && !(b.type.slice(5) in TOOLS)) return null;   // (a tool that's gone, e.g. count, 2026-12-09)
     if (b.type === "last_message") {
       const above = b.inputs && b.inputs.IN && b.inputs.IN.block;
       if (above && "x" in b) { above.x = b.x; above.y = b.y; }   // (a program's last piece: the one above it is now)

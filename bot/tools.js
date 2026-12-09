@@ -3,7 +3,7 @@
 // it's raw(text)) or a promise of one, or throws an Error whose message says what's wrong, as
 // helpfully as it can: the LLM reads it and can try again.
 import { raw } from "./toolcall.js";
-import { gutenberg, regexSpans } from "../common/gutenberg.js";
+import { gutenberg } from "../common/gutenberg.js";
 
 export const TOOLS = {
   // the current time, in UTC (ISO 8601): it takes no arguments, and anything given is ignored
@@ -19,22 +19,6 @@ export const TOOLS = {
       if (!("expression" in args)) throw new Error("missing argument 'expression'");
       if (typeof args.expression !== "string") throw new Error("'expression' must be a string, like expression='1 + 2'");
       return calculate(args.expression);
-    },
-  },
-  // how many times a regex matches in a string: count(string='strawberry', regex='r') → 3. The regex is
-  // matched as gutenberg's is (regexSpans in common/gutenberg.js: a JavaScript regex, case-sensitive,
-  // empty matches skipped, in a worker with a time limit)
-  count: {
-    signature: "count(string, regex)",
-    run: async (args) => {
-      for (const k of Object.keys(args)) if (k !== "string" && k !== "regex") throw new Error(`unexpected argument '${k}': the arguments are 'string' and 'regex'`);
-      for (const k of ["string", "regex"]) {
-        if (!(k in args)) throw new Error(`missing argument '${k}'`);
-        if (typeof args[k] !== "string") throw new Error(`'${k}' must be a string, like ${k}='${k === "string" ? "strawberry" : "r"}'`);
-      }
-      if (!args.regex) throw new Error("'regex' is empty");
-      try { new RegExp(args.regex, "gu"); } catch (e) { throw new Error("invalid regex: " + e.message); }
-      return (await regexSpans(args.string, args.regex)).length / 2;
     },
   },
   // verbatim passages from Project Gutenberg books that match a regex (common/gutenberg.js, which

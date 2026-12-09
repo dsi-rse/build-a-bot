@@ -623,3 +623,25 @@ Jim: `count(word, letter)` → `count(word, regex)`, with the same regex matchin
 ## 2026-12-09 — count's `word` is `string`
 
 Jim: `count(word, regex)` → `count(string, regex)`, since it doesn't have to be a single word. Only the name changed (signature, checks, messages). `word=` is now an unexpected argument. Rechecked in Node, same cases as before.
+
+## 2026-12-09 — why llama-3.3-70b says strawberry has 2 r's despite `RESULT: 3`
+
+Jim's bot: START → system prompt ("You have a case-insensitive letter-counting tool … Trust the tool result: it's more accurate than you.") → repeat { user input → only last message { repeat { LLM completion (llama-3.3-70b, temperature 0.7) → append tool result [count] } } }. Asked `How many times does the letter R appear in "strawberry"?`, it always answers 2.
+- **Reproduced in Chrome** (DevTools MCP, the page on localhost:8000, the program loaded as JSON, fetch wrapped to log requests). The bot sends what it should: system, user, assistant `[count(string='strawberry', regex='r')]`, ipython `RESULT: 3`. The reply: "The letter R appears 2 times in the word "strawberry"."
+- **Then probed OpenRouter directly** (Python, scripts in the session scratchpad, not kept; DeepInfra turbo unless noted; 3–4 samples each at 0.7). llama-3.3-70b ignores the tool result's content and answers from its own belief:
+  - `RESULT: 3` → 2 (also on CoreWeave fp16, also with no system prompt or a plain one, also as a raw-token prompt through /completions, so it isn't the provider's template).
+  - `RESULT: 7` → 2, as ipython and as a user message.
+  - A false calculator `RESULT: 5` for 12345*6789 → "83810205" (the true value). **The earlier calculator check (log, 2026-12-03) only showed that the model can multiply these numbers itself.**
+  - "Quote exactly what the tool returned" after `RESULT: 12345` or `RESULT: banana` → "The tool returned: 2". "Repeat the previous message verbatim" → the strawberry answer.
+  - A string it can't know (`qkzxwqpqmvqtzqqhrq`, 7 q's): `RESULT: 7` → 7, but a false `RESULT: 11` → 6 or 7 (it counts itself). Mississippi, false `RESULT: 9` → 4.
+  - Other formats: `{"result": 3}`, `{"output": 3}`, "Result: 3", "The count tool returned 3." → 2. A bare `3` → 3, but a bare false `7` → 2 and `11` (random string) → 11 only 1 time in 3, so that's agreement, not reading.
+  - A user message "The tool says the answer is 3. Please answer the question using it." → 3; with 7 → it argues back ("does not appear 7 times"). So it isn't reading the tool message; the instruction just tipped it to an answer it half-believes.
+  - **qwen-2.5-72b (DeepInfra) and gemma-3-27b (Parasail) answer 3** from the same `RESULT: 3`. (Gemma's later calls got an HTTP 422, and role `tool` an HTTP 400; not pursued.)
+- Not tried: llama-3.1-8b, other llama-3.3 providers, the system prompt asking it to quote the result before answering.
+
+## 2026-12-09 — the count tool is removed
+
+Jim: no strawberry exercise (too much to explain), so `count` is gone from `TOOLS` (bot/tools.js; it was committed as 23c121e). Its finding about llama-3.3-70b ignoring tool results stays in the README.
+- Saves with a `tool_count` piece (Jim's bot has one) would have failed to load ("couldn't load all of this program"). `upgradeProgram()` (pieces.js) now drops any `tool_<name>` piece whose tool isn't in `TOOLS`, and for a piece with gaps ("append tool result") renumbers the remaining tools from TOOL0 and sets `extraState.gaps` to their number + 1, so there's still exactly one empty gap. (On load, events are off, so `tidy()` doesn't fix it.)
+- Checked in Chrome: the tab's saved bot with count loads, without it; the toolbox lists time, calculator, gutenberg; a save with gaps count / calculator / time (gaps 4) upgrades to calculator / time / empty and loads like that.
+- Not done: Llama 3.2 3B on OpenRouter (only Parasail serves it, and it answered every call with 429 "temporarily rate-limited upstream" for over 10 minutes). llama-3.1-70b's only provider, Amazon Bedrock, refuses a conversation that doesn't end with a user message, so it can't be used for tool calls.
