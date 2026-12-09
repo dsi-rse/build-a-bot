@@ -604,3 +604,22 @@ Jim's changes, all checked in Chrome:
 - Correction (Jim): the widget borders didn't show. Blockly's own rule (`.dataflow-renderer.dataflow-theme .blocklyEditableField > rect { stroke: none }`, and its white hover border) was more specific than ours. Now ours is more specific. The computed stroke is #8c8c8c, 1 px on the system prompt's text box, the counter, the contains text box, the model drop-down, and the temperature; checkboxes are unchanged; also checked in a screenshot. (Last time only a screenshot was looked at, not the computed style.)
 - The input box's ring while it waits for the user is the user's blue (#1f7aec: the send button, "append user input", the user's balloons), not yellow (Jim). So is its border when it has the focus (it was `--accent`, #1155cc). The dark halo is gone (it was there for the yellow on white).
 - "last message contains" is the piece's label, on one line, and the text box is alone on the row below, at least as wide as the label (`fitRows`, was `fitBelow`: the rows below only). Jim. Checked in Chrome: on the workspace, in the toolbox, in an `or`, and with long text, which wraps at 480 px.
+
+## 2026-12-09 — the count tool
+
+Jim asked for a tool `[count(word='strawberry', letter='r')]`, after `calculate` and before `gutenberg`.
+- `count` in `TOOLS` (bot/tools.js), between `calculator` and `gutenberg`. The toolbox's Tools section and the tool pieces come from `TOOLS` in key order, so the piece `tool_count` ("count(word, letter)") sits between them.
+- It ignores case ('Strawberry', 'R' → 3) and counts characters by code point. Errors: a missing, extra, or non-string argument, and a `letter` that isn't exactly one character.
+- Checked in Node through `toolCall()` + `TOOLS.count.run`: strawberry/r → 3, Strawberry/R → 3, empty word → 0, and each error. Not yet checked in the browser or with a real LLM.
+
+## 2026-12-09 — count takes a regex
+
+Jim: `count(word, letter)` → `count(word, regex)`, with the same regex matching as gutenberg.
+- `TOOLS.count.run` (bot/tools.js) calls `regexSpans(word, regex)` from common/gutenberg.js and returns the number of spans. So it's the same algorithm: JavaScript regex, flags `gu`, case-sensitive, non-overlapping matches, empty matches skipped, run in gutenberg's worker with its time limit (directly, in Node). It's async now.
+- So the case-insensitivity of the first version is gone: 'Strawberry' with regex='R' → 0 (use `[rR]`).
+- Same argument checks as gutenberg: an empty regex, and an invalid one (`invalid regex: …`, checked before the worker).
+- Checked in Node through `toolCall()`: strawberry/r → 3, strawberry/rr → 1, banana/ana → 1 (non-overlapping), banana/a* → 3 (empty matches skipped), `\bw` in "hello world" → 1, and each error. Not yet checked in the browser (where it goes through the worker) or with a real LLM.
+
+## 2026-12-09 — count's `word` is `string`
+
+Jim: `count(word, regex)` → `count(string, regex)`, since it doesn't have to be a single word. Only the name changed (signature, checks, messages). `word=` is now an unexpected argument. Rechecked in Node, same cases as before.
