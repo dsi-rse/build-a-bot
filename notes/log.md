@@ -672,3 +672,7 @@ Jim:
 
 - Day 3 chat page: the header's controls are centered (`justify-content: center`).
 - Jim asked about products of four one- or two-digit numbers for the Day 4 problem. Tested six (README "Day 4's prompts and problem"): the easy ones are right with or without reasoning, and the hard ones are worse with it (the one hard multiplication fails the same way in a step). The opt-in prompt mostly doesn't trigger for them. The worksheet still uses 58 × 67 × 13.
+
+## 2026-12-09 — more Day 4 candidates: five chairs, multi-hop facts, trick problems
+
+Jim suggested the five-chairs puzzle (it often works for him, but slowly), multi-hop factual questions, and trick word problems. Results in README "Day 4's prompts and problem". The five chairs: 9/10 without reasoning, 8/8 with, 43–123 s; capping at 5 steps didn't make it faster. Added to Problem 1 as a second problem. Multi-hop facts and trick problems: llama-3.3-70b gets them right without reasoning. The goat crossing gets worse with reasoning (8/10 → 3/8), so Problem 3 has it as "does reasoning always help?". Graded by a judge model (spot-checked), since a regex grader misread "Ana, Cal, Ben, Eli, Dee".

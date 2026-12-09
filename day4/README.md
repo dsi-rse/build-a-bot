@@ -44,6 +44,14 @@ What is 58 × 67 × 13?
 
 (The answer is 50,518.) Ask your Day 2 chatbot, which doesn't reason, the same question, several times. How often is each one right? Watch the reasoning in the Transcript tab as it runs: how many steps does it take, and are they really one step each?
 
+Then try a logic puzzle (it takes a minute or two to reason through):
+
+```
+Five people, Ana, Ben, Cal, Dee, and Eli, sit in a row of five chairs, numbered 1 to 5 from left to right. Ben is not in an end chair. Ana sits immediately to the left of Cal. Dee sits somewhere to the right of Ben, but not next to him. Eli sits somewhere to the right of Cal. Who sits in each chair?
+```
+
+(The answer: Ana in 1, Cal in 2, Ben in 3, Eli in 4, Dee in 5.)
+
 ## Problem 2: reasoning effort
 
 Some problems would keep the LLM reasoning for a long time, and a loop that never writes `END REASONING` would run forever. Change your bot so that it reasons for **at most 5 steps**, then writes its final answer anyway.
@@ -75,6 +83,12 @@ What is 4837 × 2963?
 ```
 
 (the answer is 14,332,031), and with questions of your own. Does it choose well? Is it right more often when it reasons?
+
+Does reasoning always help? Try this one, with and without reasoning:
+
+```
+A farmer needs to cross a river with a goat. His boat can carry him and one animal. How does he get across with the goat in the fewest trips?
+```
 
 This is the hardest problem of the week.
 
