@@ -105,7 +105,7 @@ The headers and end-of-turn marks from Part 1 are still there: each piece adds o
 - **▶** runs the program (and becomes **⏸**, pause). **▶|** runs one piece at a time, and **↺** starts over.
 - The **Transcript** tab shows the transcript as the program runs (system messages are yellow, yours are blue, the LLM's are purple), and its input box is where you type when the program is waiting at "append user input".
 - Each tab across the top is a program. **+** makes a new one, and the double-square button copies one. Your programs are saved in your browser, and you'll see them again on Days 3 and 4.
-- "Show all" at the top of the Toolbox shows all the pieces we'll use this week. You won't need them today.
+- The **Full Toolbox** tab has all the pieces we'll use this week. You won't need them today.
 
 ## Problem: build a basic chatbot
 

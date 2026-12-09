@@ -2,7 +2,7 @@
 
 ## ▶ [Open the app: dsi-rse.github.io/build-a-bot/day4](https://dsi-rse.github.io/build-a-bot/day4/)
 
-The Toolbox now has every piece, in sections. Your bots from Days 2 and 3 are in the tabs. (Use the double-square button on a tab to copy a bot before changing it.)
+The **Full Toolbox** has every piece, in sections. Your bots from Days 2 and 3 are in the tabs. (Use the double-square button on a tab to copy a bot before changing it.)
 
 A *reasoning loop* makes an LLM think before it answers. Instead of answering the user's question at once, the bot asks the LLM for one step of the solution at a time, adding each step to the transcript, until the LLM says it's done. Then it asks for the final answer, which is written with all of those steps in front of it. Reasoning models do something like this internally. Today you'll build it out of pieces you already know.
 

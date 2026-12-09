@@ -20,13 +20,13 @@ and the tool's result is a message that starts with `RESULT:` (or `ERROR:`, if s
 
 # Part 1: A chatbot that can read books
 
-This is an ordinary chatbot: type a message at the bottom and press Enter (Shift+Enter makes a new line). At the top you can choose the **model** and the **temperature**, start a **new conversation**, and check **Use Project Gutenberg**.
+This is an ordinary chatbot: type a message at the bottom and press Enter (Shift+Enter makes a new line). At the top you can **restart** the conversation, choose the **model** and the **temperature**, and turn on the **Project Gutenberg tool**.
 
-With **Use Project Gutenberg** checked, the chatbot has a tool, `gutenberg`, that searches the full text of the books on [Project Gutenberg](https://www.gutenberg.org/) (about 75,000 public-domain books) and returns the passages that match. The **system prompt** at the top of the conversation tells the LLM how to use it. Read it! You can edit it (and **reset** it). When the box is unchecked, there's no tool and the system prompt isn't sent (it's greyed out). Checking or unchecking it starts a new conversation.
+With the **Project Gutenberg tool** checked, the chatbot has a tool, `gutenberg`, that searches the full text of the books on [Project Gutenberg](https://www.gutenberg.org/) (about 75,000 public-domain books) and returns the passages that match. Then the conversation starts with a **system prompt** that tells the LLM how to use the tool. Read it! You can edit it (and **reset** it). When the box is unchecked, there's no tool and no system prompt. Checking or unchecking it restarts the conversation.
 
 ## Problem: the same questions, without and with the tool
 
-Ask each of these questions, first with **Use Project Gutenberg unchecked**, then (in a new conversation) **checked**:
+Ask each of these questions, first with the **Project Gutenberg tool unchecked**, then **checked**:
 
 ```
 In Moby-Dick, what exactly is written on the marble tablet in memory of Captain Ezekiel Hardy in the Whaleman's Chapel?
@@ -51,7 +51,7 @@ Also try:
 
 # Part 2: Build a chatbot with tools
 
-The Toolbox has the pieces from Day 2 and these new ones:
+The **Toolbox** tab has the pieces from Day 2 and these new ones:
 
 - **append tool result**: if the transcript's last message is a tool call, it calls that tool and adds the tool's result as a message (an `ipython` message: that's Llama's name for the role of a tool's result). Put the tools you want to allow in its gaps; it always has an empty gap at the end for one more. If the last message *isn't* a tool call, it adds nothing, and its **hook** (the little arm on its bottom right) is true. The hook reaches into the "until" of the repeat it's in.
 - **repeat** (with **until**): the same repeat as Day 2's, but it stops when the condition in its "until" notch is true, after each time around. Then the transcript goes on, out of its bottom. A repeat whose "until" is empty repeats forever.
@@ -60,7 +60,7 @@ The Toolbox has the pieces from Day 2 and these new ones:
 - **calculator(expression)**: arithmetic with `+`, `-`, `*`, `/`, `**` (power), `%` (remainder), and parentheses.
 - **gutenberg(author, title, regex, N)**: the Part 1 tool.
 
-Check **Show all** at the top of the Toolbox to see every piece, including ones for Day 4.
+The **Full Toolbox** tab has every piece, including the ones for Day 4.
 
 ## Problem 1: a chatbot with a clock and a calculator
 

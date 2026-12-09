@@ -29,23 +29,22 @@ export function startChat(opts) {
   document.body.insertAdjacentHTML("afterbegin", `
 <main class="chat">
   <header id="chathead">
-    <label class="gut"><input type="checkbox" id="usegut"> Use Project Gutenberg</label>
-    <span class="grow"></span>
+    <button id="newchat" title="forget the conversation and start a new one">restart</button>
     <label>model <select id="model"></select></label>
     <label>temperature <input id="temp" type="number" min="0" max="2" step="0.1"></label>
-    <button id="newchat" title="forget the conversation and start a new one">new conversation</button>
+    <label class="gut"><input type="checkbox" id="usegut"> Project Gutenberg tool</label>
   </header>
   <div id="chatscroll">
     <div id="column">
       <div id="sysbox" class="msg system">
-        <div class="syshead"><span>system prompt</span><span class="off">not sent: Project Gutenberg is off</span><button id="resetprompt" title="put back the prompt this page started with">reset</button></div>
+        <div class="syshead"><span>system prompt</span><button id="resetprompt" title="put back the prompt this page started with">reset</button></div>
         <textarea id="sysprompt" spellcheck="false"></textarea>
       </div>
       <div id="feed"></div>
     </div>
   </div>
   <div id="compose">
-    <textarea id="reply" placeholder="Message the chatbot (Enter sends; Shift+Enter makes a new line)"></textarea>
+    <textarea id="reply"></textarea>
     <button id="send" title="send (Enter)"></button>
   </div>
 </main>`);
@@ -69,7 +68,8 @@ export function startChat(opts) {
   sysprompt.addEventListener("input", () => { cfg.prompt = sysprompt.value; save(); fitPrompt(); });
   $("resetprompt").addEventListener("click", () => { sysprompt.value = cfg.prompt = opts.prompt; save(); fitPrompt(); });
   const gutOn = () => useGut.checked;
-  const showGut = () => { sysbox.classList.toggle("disabled", !gutOn()); sysprompt.disabled = !gutOn(); };
+  // (without the tool, there's no system prompt at all: it isn't shown)
+  const showGut = () => { sysbox.style.display = gutOn() ? "" : "none"; if (gutOn()) fitPrompt(); };
   useGut.addEventListener("change", () => { newConversation(); showGut(); });
   showGut();
   new ResizeObserver(fitPrompt).observe(sysbox);
@@ -137,12 +137,17 @@ export function startChat(opts) {
   function stop() { if (running) { running.abort(); running = null; setRunning(false); } }
 
   // ---------------------------------------------------------------- the input box
-  // Enter sends, Shift+Enter makes a new line; while a turn is under way, the send button stops it
-  // (so does Esc). The box grows with its text, up to a third of the window, and then scrolls.
+  // Enter sends, Shift+Enter makes a new line. As in the block pages, the box has a blue ring when
+  // it's the user's turn and is grey (and can't be typed in) while the chatbot's turn is under way;
+  // then the send button stops it (so does Esc). The box grows with its text, up to a third of the
+  // window, and then scrolls.
   function setRunning(on) {
     sendBtn.innerHTML = on ? STOP_ICON : SEND_ICON;
     sendBtn.title = on ? "stop (Esc)" : "send (Enter)";
     sendBtn.classList.toggle("stop", on);
+    reply.disabled = on;
+    reply.classList.toggle("bot-current", !on);
+    if (!on) reply.focus();
   }
   function fitReply() {
     const max = Math.floor(window.innerHeight / 3);

@@ -13,7 +13,6 @@ export function mountBotPage() {
   <div id="blockly">
     <div id="vdivider" title="drag to resize"></div>
     <div id="toolscroll"><div></div></div>
-    <label id="showall" style="display: none"><input type="checkbox"> Show all</label>
     <svg id="trashballoon" style="display: none"><path/></svg>
     <div id="trashscroll" style="display: none"><div></div></div>
     <div id="convo">

@@ -655,3 +655,15 @@ Jim's spec (one directory per day, worksheets in README.md with links to GitHub 
 - **Checked in Chrome** (DevTools MCP, local server): day1 (no switch, tokens, or key; completes through `?endpoint=` and a fake server; the no-WebGPU dialog); day2/instruct-llm (instruct by default, no model download; base asks, cancel goes back, load it starts loading; tag buttons; the prompt sent has <|eot_id|> before each header; ∎ appended); day2/build-a-bot (four flat pieces; Show all → the sections, without repeat_forever; a basic chatbot with repeat_forever ran two turns with real llama-3.3-70b); day3/chatbot (unchecked: greyed prompt, only user messages sent; checked: the Hardy question → a call → the green result → a quoted answer; stop mid-reply); day3/build-a-bot (the tools toolbox; Jim's screenshot bot with time and calculator answered 48271 × 9137 and the time in Chicago); day4 (all pieces, no checkbox); programs shared between the day pages; completion-test and dev-test unchanged in use. No console errors (except the expected Gutenberg 404s for audio books and the no-WebGPU message).
 - **Day 4** (README "Reasoning", "Day 4's prompts and problem"): Jim's three prompts kept as given. No test problem met all three criteria; the worksheet uses 58 × 67 × 13 (9/20 right without reasoning, 10/12 with, under 20 s) and, for opt-in, 4837 × 2963 too. Rejected: a calendar puzzle, letter counting, larger products, a six-person line puzzle (each fails with reasoning too), and several that were too easy. An end-to-end run of the reasoning bot in day4 (repeat forever { user input → only last message { … } }) worked, and answered 50,578 (wrong) that time.
 - Not done: Jim's own review of the worksheets' wording; a check that GitHub Pages serves the new directories (it builds `main` /, legacy Jekyll; no Liquid syntax in the Markdown).
+
+## 2026-12-09 — toolbox tabs; chat page controls
+
+Jim:
+- The "Show all" checkbox (and the rule under it) is gone. Instead, the left panel has the tabs **Toolbox** (the simple list), **Full Toolbox**, and **Transcript** on Days 2 and 3, and **Full Toolbox** and **Transcript** on Day 4 (and dev-test). `useToolbox()` in ui.js swaps the flyout's contents. Checked in Chrome: 9 pieces / 16 pieces on Day 3, Day 4's two tabs, the scroll strip shown on both toolbox tabs.
+- The chat page:
+  - The system prompt isn't shown at all when the tool is off.
+  - The checkbox is "Project Gutenberg tool", styled like the other controls (no green border, no big font).
+  - "new conversation" is **restart**, highlighted like the completion pages' "complete".
+  - The input box has no placeholder. It has the blue ring when it's the user's turn, and it's grey and disabled during the chatbot's turn, as in the block pages.
+  - Checked in Chrome: hidden prompt when off and shown when on; during a turn the box was disabled and grey (rgb 232); after it, the ring and the focus were back.
+- Worksheets (Days 2–4) and the README notes say the same now.

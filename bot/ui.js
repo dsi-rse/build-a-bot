@@ -255,18 +255,14 @@ function tidyTrash(ws) {
 
 // opts: { storageKey, uiKey, simple }
 //   storageKey  localStorage prefix of the program tabs (days 2–4 share theirs)
-//   uiKey       localStorage prefix of this page's own settings: the left panel's tab and width, and
-//               "Show all" (default: storageKey)
-//   simple      a list of pieces: the toolbox shows just those, without sections, and a "Show all"
-//               checkbox at its top shows the whole toolbox instead (Days 2 and 3); without it, the
-//               whole toolbox, and no checkbox
+//   uiKey       localStorage prefix of this page's own settings: the left panel's tab and width
+//               (default: storageKey)
+//   simple      a list of pieces: the left panel's tabs are "Toolbox" (just those, without sections),
+//               "Full Toolbox" (all of them, in sections), and "Transcript" (Days 2 and 3); without it,
+//               only "Full Toolbox" and "Transcript"
 export function start(opts) {
   definePieces();
-  const UI = opts.uiKey || opts.storageKey;
-  const SHOWALL = UI + ":showAll", showAllBox = $("showall"), simple = opts.simple || null;
-  const SHOWALL_H = 40;   // (the room above the pieces for the checkbox, in the toolbox's units)
-  let showAll = !simple || localStorage.getItem(SHOWALL) === "true";
-  const currentToolbox = () => (simple ? toolbox(showAll ? null : simple, SHOWALL_H) : toolbox());
+  const UI = opts.uiKey || opts.storageKey, simple = opts.simple || null;
   const ws = B.inject($("blockly"), {
     toolbox: toolbox(),
     renderer: "dataflow",
@@ -307,26 +303,21 @@ export function start(opts) {
   }
   ws.updateToolbox(toolbox());   // (the whole toolbox, the widest: what the panel is at least as wide as)
   const minPanelW = Math.ceil(ws.getFlyout().getWidth());   // (at least as wide as the widest piece in it)
-  if (simple) ws.updateToolbox(currentToolbox());
-  // "Show all" (only with a simple toolbox): on the toolbox, at its top
-  if (simple) {
-    const cb = showAllBox.querySelector("input");
-    cb.checked = showAll;
-    cb.addEventListener("change", () => {
-      showAll = cb.checked;
-      localStorage.setItem(SHOWALL, String(showAll));
-      ws.updateToolbox(currentToolbox());
-      tbox.reflow();
-      tbox.fitStrip();
-    });
+  // which toolbox the flyout has: the simple one ("Toolbox") or the whole one ("Full Toolbox"); on the
+  // Transcript tab, whichever it had (it's covered)
+  let full = true;
+  function useToolbox(f) {
+    if (f === full) return;
+    full = f;
+    ws.updateToolbox(full ? toolbox() : toolbox(simple));
+    tbox.reflow();
   }
-  const PANEL = UI + ":panel", PANELS = ["Toolbox", "Transcript"];
+  const PANEL = UI + ":panel", PANELS = simple ? ["Toolbox", "Full Toolbox", "Transcript"] : ["Full Toolbox", "Transcript"];
   function showPanel(name) {
     for (const t of tooltabs.children) t.classList.toggle("on", t.dataset.name === name);
     convo.style.display = name === "Transcript" ? "flex" : "none";   // (over the toolbox)
-    strip.style.display = name === "Toolbox" ? "" : "none";
-    showAllBox.style.display = simple && name === "Toolbox" ? "" : "none";
-    if (name === "Toolbox") tbox.fitStrip();
+    strip.style.display = name === "Transcript" ? "none" : "";
+    if (name !== "Transcript") { useToolbox(name === "Full Toolbox"); tbox.fitStrip(); }
     localStorage.setItem(PANEL, name);
     if (name === "Transcript") fitReply();
   }
@@ -343,7 +334,6 @@ export function start(opts) {
     bardivider.style.width = VD + "px";   // (the vertical divider, continued up through the bar)
     convo.style.width = panelW + "px";
     strip.style.left = panelW - SW + "px";
-    showAllBox.style.width = panelW - SW + "px";
     strip.style.width = SW + "px";
     vdivider.style.left = panelW + "px";
     vdivider.style.width = VD + "px";

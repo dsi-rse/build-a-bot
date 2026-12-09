@@ -701,12 +701,12 @@ export const CATEGORIES = {
   "Boolean Operators": ["not", "and", "or"],
   "Tools": Object.keys(TOOLS).map((name) => "tool_" + name),
 };
-// The simpler toolboxes of Days 2 and 3 (with "Show all" unchecked): the pieces, with no sections.
+// The simpler toolboxes of Days 2 and 3 (their "Toolbox" tab; "Full Toolbox" has everything): the pieces, with no sections.
 export const DAY2_PIECES = ["add_system_prompt", "add_user_input", "add_llm_completion", "repeat_forever"];
 export const DAY3_PIECES = ["add_system_prompt", "add_user_input", "add_llm_completion", "add_tool_result", "only_last", "repeat", ...CATEGORIES.Tools];
 // all of it, each section under a label (ui.js draws the rules on either side of it); or, given a list
-// of pieces, just those (top: room above them, e.g. for the "Show all" checkbox)
-export const toolbox = (types, top = 14) => ({ kind: "flyoutToolbox", contents: [{ kind: "sep", gap: top }, ...(types
+// of pieces, just those
+export const toolbox = (types) => ({ kind: "flyoutToolbox", contents: [{ kind: "sep", gap: 14 }, ...(types
   ? types.flatMap((type) => [{ kind: "block", type }, { kind: "sep", gap: 20 }])
   : Object.entries(CATEGORIES).flatMap(([name, types]) => [
     { kind: "label", text: name, "web-class": "dfCategory" },
