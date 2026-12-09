@@ -1,0 +1,40 @@
+/* The Day 3 chat page (bot/chat.js): the block pages' transcript (transcript.css), full-window, in a
+   centered column, with the input box at the bottom. */
+@import url("transcript.css");
+html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--font); color: var(--ink); background: #fff; }
+main.chat { height: 100%; display: flex; flex-direction: column; }
+#chathead { flex-shrink: 0; display: flex; align-items: center; gap: 22px; padding: 10px 20px; border-bottom: 1px solid #ccc;
+            font-size: 14px; color: #555; }
+#chathead .grow { flex: 1; }
+#chathead label, #chathead button { white-space: nowrap; }
+#chathead select, #chathead input[type=number] { font: 14px var(--font); padding: 4px 6px; border: 1px solid #bbb; border-radius: 6px; margin-left: 4px; }
+#chathead input[type=number] { width: 4.5em; }
+#chathead button { font: 14px var(--font); padding: 5px 12px; border: 1px solid #bbb; border-radius: 15px; background: #fff; color: #444; cursor: pointer; }
+#chathead button:hover { border-color: #888; color: var(--ink); }
+/* "Use Project Gutenberg": prominent, in the tools' green */
+#chathead label.gut { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600; color: #2f7d2f; cursor: pointer;
+                      padding: 6px 14px 6px 10px; border: 2px solid #4fa84f; border-radius: 10px; user-select: none; }
+#chathead label.gut input { width: 22px; height: 22px; margin: 0; accent-color: #4fa84f; cursor: pointer; }
+
+#chatscroll { flex: 1; min-height: 0; overflow-y: auto; }
+#column { max-width: 860px; margin: 0 auto; padding: 18px 16px 10px; display: flex; flex-direction: column; }
+#column > #feed { flex: none; overflow: visible; padding: 18px 0 16px; }
+.chat .msg { font-size: 15px; }
+/* the system prompt: the transcript's system box, editable; as wide as the tool results */
+#sysbox { align-self: center; width: 90%; box-sizing: border-box; padding: 8px 12px 10px; white-space: normal; }
+#sysbox .syshead { display: flex; align-items: baseline; gap: 12px; font-size: 12px; color: #666; margin-bottom: 4px; }
+#sysbox .syshead .off { display: none; flex: 1; font-style: italic; color: #a33; }
+#sysbox.disabled .syshead .off { display: inline; }
+#sysbox .syshead button { margin-left: auto; font: 12px var(--font); border: none; background: none; color: #666; text-decoration: underline; cursor: pointer; padding: 0; }
+#sysprompt { display: block; width: 100%; box-sizing: border-box; font: 14px/1.4 var(--font); color: #333; background: #fff;
+             border: 1px solid #c8c8a0; border-radius: 4px; padding: 6px 8px; resize: none; overflow: hidden; outline: none; }
+#sysprompt:focus { border-color: #8c8c8c; }
+#sysbox.disabled { background: #f2f2f2; border-color: #c8c8c8; }
+#sysbox.disabled #sysprompt { color: #999; background: #f7f7f7; border-color: #ddd; }
+/* the tool's results: a centered box as wide as the system prompt, in the tools' green, never hidden */
+.chat .msg.ipython { align-self: center; width: 90%; max-width: 90%; box-sizing: border-box; margin-left: 0; border-radius: 10px; }
+.chat .msg.ipython::after { display: none; }
+/* the input box, at the bottom of the column */
+.chat #compose { width: calc(100% - 32px); max-width: 828px; margin: 0 auto 14px; padding-right: 22px; box-sizing: border-box; }
+.chat #reply { font-size: 15px; }
+#send.stop svg { margin-left: 0; width: 16px; height: 16px; }

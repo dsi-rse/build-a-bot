@@ -107,6 +107,15 @@ export const PIECES = {
     stop: { name: "UNTIL", type: "Boolean", label: "until" },
     control: "repeat",
   },
+  // repeat, with no "until" (Day 2's toolbox, before stopping conditions): f applied again and again,
+  // forever (until pause). It has no output, so nothing goes below it. The machine runs it as a repeat
+  // whose condition is empty (machine.js).
+  repeat_forever: {
+    label: "repeat", shape: "c", color: COLORS.control, dark: true,
+    inputs: [{ name: "IN", type: "Transcript" }], params: [],
+    body: { name: "BODY", type: "Transcript" },
+    control: "repeat",
+  },
   // The function in its mouth, if the predicate (in the notch on the right of its top arm) is true;
   // otherwise the transcript goes through as it is. "if … else" has a second mouth, for when it's false.
   // The machine runs them (machine.js).
@@ -692,11 +701,17 @@ export const CATEGORIES = {
   "Boolean Operators": ["not", "and", "or"],
   "Tools": Object.keys(TOOLS).map((name) => "tool_" + name),
 };
-// all of it, each section under a label (ui.js draws the rules on either side of it)
-export const toolbox = () => ({ kind: "flyoutToolbox", contents: [{ kind: "sep", gap: 14 }, ...Object.entries(CATEGORIES).flatMap(([name, types]) => [
-  { kind: "label", text: name, "web-class": "dfCategory" },
-  ...types.map((type) => ({ kind: "block", type })),
-])] });
+// The simpler toolboxes of Days 2 and 3 (with "Show all" unchecked): the pieces, with no sections.
+export const DAY2_PIECES = ["add_system_prompt", "add_user_input", "add_llm_completion", "repeat_forever"];
+export const DAY3_PIECES = ["add_system_prompt", "add_user_input", "add_llm_completion", "add_tool_result", "only_last", "repeat", ...CATEGORIES.Tools];
+// all of it, each section under a label (ui.js draws the rules on either side of it); or, given a list
+// of pieces, just those (top: room above them, e.g. for the "Show all" checkbox)
+export const toolbox = (types, top = 14) => ({ kind: "flyoutToolbox", contents: [{ kind: "sep", gap: top }, ...(types
+  ? types.flatMap((type) => [{ kind: "block", type }, { kind: "sep", gap: 20 }])
+  : Object.entries(CATEGORIES).flatMap(([name, types]) => [
+    { kind: "label", text: name, "web-class": "dfCategory" },
+    ...types.map((type) => ({ kind: "block", type })),
+  ]))] });
 
 export const theme = () => B.Theme.defineTheme("dataflow", {
   base: B.Themes.Classic,

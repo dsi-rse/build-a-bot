@@ -6,19 +6,23 @@ Read this before working here. Update it when decisions change; add to `log.md` 
 
 Browser-only applets for Jim Pivarski's four tutorial sessions that follow the lecture in `../ai-in-5-demos` (`index.html`, `video-transcript.txt`). 50–100 students use them at once, all from the same static site.
 
-- **Day 1** (60 min lecture, 30 min exercises): base-LLM completion (few-shot, etc.). `day1/`: the demo5 completion box from `../ai-in-5-demos/demo5-few-shot/1-complete.html`, without presets. Jim provides prompts to copy-paste in the exercise description.
-- **Day 2** (30/60): plain-text playscript on an instruct LLM; build a bot from a transcript + completion loop in the block language; system prompt; swapping models mid-stream.
-- **Day 3** (30/60): tools: time, calculator, web search, counting "r" in "strawberry"; hallucination with/without Project Gutenberg.
-- **Day 4** (30/60): reasoning loop, multi-hop problems, length of the reasoning trace vs. correctness.
-- **dev-test** (`dev-test/`): the MVP of the block language, for Jim to judge the UI and the language before the day 2–4 pages are made. Not for students.
+Each day's directory has the students' worksheet (`dayN/README.md`, with links to the apps on GitHub Pages, https://dsi-rse.github.io/build-a-bot/, served from `main` /) and thin `index.html` pages that only configure shared code (see "The day pages" below). Jim's spec for all four days: 2026-12-09, in log.md.
 
-Style: minimal, like ai-in-5-demos. Hardly any explanatory text on the pages. Jim will decide what text goes on the tutorial pages.
+- **Day 1** (long lecture, 30 min exercises): base-LLM completion: intro, few-shot, cloze, generic problem-solver, chain of reasoning. `day1/`: base-LLM only.
+- **Day 2** (≥ 60 min): `day2/instruct-llm/` (instruct-LLM by default, «user» / «assistant» buttons; the tags-make-it-a-chatbot problem; rewriting the chatbot's history), then `day2/build-a-bot/` (four pieces, a basic chatbot).
+- **Day 3**: `day3/chatbot/` (a chat page with a Project Gutenberg tool: questions it gets wrong without, right with), then `day3/build-a-bot/` (time + calculator; then gutenberg).
+- **Day 4**: `day4/` (all pieces): a reasoning loop, reasoning effort (≤ 5 steps), opt-in reasoning.
+- **completion-test** (`completion-test/`) and **dev-test** (`dev-test/`): the drafts the days were made from (both modes and all pieces); they now run on the same shared code.
+
+Style: minimal, like ai-in-5-demos. Hardly any explanatory text on the pages; the worksheets have it.
 
 ## Layout
 
 ```
-index.html               links to the entry points
-common/stage.{js,css}    1600x900 scaled stage (from ai-in-5-demos), used by day1
+index.html               links to each day's apps and worksheets
+day1/ … day4/            the worksheets (README.md) and thin pages (index.html): see "The day pages"
+common/completion.{js,css}  the completion pages (day1, day2/instruct-llm, completion-test): startCompletion(opts)
+common/stage.{js,css}    1600x900 scaled stage (from ai-in-5-demos), used by the completion pages
 common/llm-host.js       base model: phases check → download → gpu → ready/error
 common/model-fetch.js    preflight + robust chunked download into WebLLM's caches
 common/llm-worker.js     WebLLM worker
@@ -30,7 +34,9 @@ bot/                     the block language, shared by dev-test and (later) days
   pieces.js      the piece registry (the only place pieces are defined), theme, toolbox
   render.js      the "dataflow" Blockly renderer (slots on top, plug on the bottom, staircase)
   machine.js     the step-able evaluator         transcript.js  the transcript type + its view
-  ui.js          page wiring                     openrouter.js  key + raw completions
+  ui.js          page wiring: start(opts)        openrouter.js  key + raw completions
+  page.js        the block pages' DOM skeleton   keydialog.js   the OpenRouter key dialog (block pages, chat page)
+  chat.{js,css}  the Day 3 chat page             transcript.css what bot.css and chat.css share (balloons, input box, dialog)
   text.js        string matching (used by openrouter.js's stop matching)
   tools.js       the tools (time, calculator, gutenberg)    toolcall.js  parsing an LLM's tool call; RESULT/ERROR
   drag.js        dragging, previewing, dropping: the target stays put, the preview is the result
@@ -44,7 +50,22 @@ serve-llm.sh             local llama.cpp fallback for day1 (no WebGPU → localh
 - Preflight (before downloading): secure context + Cache API, `navigator.gpu`, adapter (null on Linux → chrome://flags message), limits WebLLM needs (maxBufferSize ≥ 256 MB, maxStorageBufferBindingSize ≥ 128 MB, workgroup storage ≥ 32 KB), a compute shader read back, allocating `vram_required_MB` under an out-of-memory error scope, then `storage.persist()` and a quota check.
 - If preflight fails, the page probes `localhost:8080/v1/models` once (serve-llm.sh) and uses it if it answers; `?endpoint=URL` names another OpenAI-compatible server. (On an https page, Chrome may ask the student's permission for that local-network probe; it only happens after the model has failed to load.)
 
-## Day 1 page layout (Jim's spec, 2026-12-03)
+## The day pages (2026-12-09)
+
+- **Completion pages** (`common/completion.js`, `startCompletion(opts)`; was completion-test's inline script): `modes` (`["base"]`: no switch, no key, no OpenRouter at all; `["instruct", "base"]`; `["base", "instruct"]`), `defaultMode`, `settingsKey`, `tokens` (`"symbols"`: « » ∎ buttons; `"tags"`: «user» / «assistant»), `switchAt` (`"middle"`: the stacked buttons after max tokens; `"right"`: radio buttons at the far right), `baseOptIn`.
+  - day1: `{ modes: ["base"] }`. day2/instruct-llm: `{ modes: ["instruct", "base"], tokens: "tags", switchAt: "right", baseOptIn: true }`. completion-test: as before.
+  - **Base opt-in** (Jim): choosing base-LLM asks first ("Load the base-LLM? … about 1.8 GB …", buttons *cancel* / *load it*, Esc cancels); cancel leaves instruct chosen. Nothing loads until then (checked: no llm-host import, no download). Once confirmed it's saved (`baseConfirmed`), so a reload loads base as Day 1 does.
+  - **Tags** (Jim): the buttons type `«user»` / `«assistant»`, ordinary editable text (so `«system»` is an edit away). The model's end of turn still appends a visible ∎. A turn the student didn't end gets its ∎ when sent: `closeTurns()` in openrouter.js puts ∎ before every « with non-space text before it that isn't ∎ (only in what's sent, not in the box). Checked: the prompt sent is the exact template (`…?<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n`).
+- **Block pages** (`bot/page.js` `mountBotPage()` + `bot/ui.js` `start(opts)`): `storageKey` (the program tabs), `uiKey` (this page's panel tab, width, and "Show all"; default storageKey), `simple` (a list of pieces).
+  - **Programs are shared by days 2–4** (Jim): `storageKey: "build-a-bot-v1"`; `uiKey` is `build-a-bot-day2` / `-day3` / `-day4`. dev-test keeps `build-a-bot-dev-test-v2`. Checked: Day 2's bot shows up on Days 3 and 4.
+  - **`simple`** (Days 2 and 3): the toolbox is just those pieces, with no sections, and a "Show all" checkbox (`#showall`, HTML over the top of the flyout, which leaves `SHOWALL_H` = 40 for it; shown only on the Toolbox tab) switches to the whole sectioned toolbox. `DAY2_PIECES` = system prompt, user input, LLM completion, `repeat_forever`; `DAY3_PIECES` = system prompt, user input, LLM completion, tool result, only last message, repeat, the tools. The panel's minimum width is measured on the whole toolbox. Day 4: no `simple`, so the whole toolbox and no checkbox.
+  - **`repeat_forever`** (Day 2's "repeat"): a C with a body and no "until", and **no output**, so nothing goes below it (no plug: `output` is absent; the renderer's short foot, as for "only last message"). The machine runs it as a repeat whose condition is empty. It's in no section of `CATEGORIES`, so "Show all" doesn't show it, but it loads and runs on every page (shared programs).
+- **The Day 3 chat page** (`bot/chat.js` `startChat({ settingsKey, prompt })`, `bot/chat.css`): header (a prominent "Use Project Gutenberg" checkbox, unchecked at every load; model; temperature; new conversation), a scrolling centered column (the system prompt box, then the transcript view: `renderTranscript` from transcript.js), and the input box (Enter sends, Shift+Enter new line; while a turn runs, send is a stop button, Esc too).
+  - The system prompt is an editable textarea in a system balloon (saved; "reset" puts back `DAY3_GUTENBERG_PROMPT` from gutenberg.js). Unchecked: greyed, "not sent: Project Gutenberg is off", and no tool step. Toggling starts a new conversation (Jim).
+  - A turn is the bot "repeat { LLM → append tool result [gutenberg] } until (hook)": a reply that's a call gets the result as an ipython message (`runToolCall()` in toolcall.js: null if not a call, else `RESULT…` / `ERROR…`, the same strings as the machine's), and the LLM goes again, at most 8 calls (`MAX_ROUNDS`; then a "stopped after …" line). While the tool runs, an empty green balloon with the moving dots.
+  - Tool results (`.chat .msg.ipython`) are centered rounded boxes as wide as the system box (90%), in the tools' green, never hidden. Checked with real llama-3.3-70b: the Hardy question → one call → the tablet's text, quoted.
+
+## Day 1 page layout (Jim's spec, 2026-12-03; now `common/completion.js`, the same for completion-test)
 
 - Wide text box; bottom row, left to right: `complete` (the same fixed-size button becomes `stop`), `temperature`, `max tokens`, the base-LLM / instruct-LLM switch (two stacked buttons), then errors in the rest of the row. No gear/settings.
 - Loading the base model is a modal dialog with a progress bar; everything behind it is `inert`. The base/instruct switch sits above the dialog's shade, so it can always be used (e.g. to switch to instruct while the base model downloads, or after it fails).
@@ -149,6 +170,15 @@ serve-llm.sh             local llama.cpp fallback for day1 (no WebGPU → localh
     - Separate and merged replies were alike: steps, then END REASONING; continuing from step 2 when asked.
     - Prompt tokens show llama-3.3-70b (DeepInfra) really gets two user turns: 76 vs. 71 merged. qwen and gemma come out the same either way.
     - So `chatMessages()` doesn't merge.
+- **Day 4's prompts and problem** (2026-12-09; llama-3.3-70b at 0.7; a harness running the screenshot's bot: user → begin → repeat { LLM → continue } until (contains "END REASONING", whole word, case-sensitive) or 10 times → end → LLM; "without" = one plain chat completion; scripts in the session scratchpad, not kept). Jim's three prompts (his begin adds "on a line by itself" to F) are in the worksheet unchanged. Two variants did no better: v1 (begin starts "Solve this one step at a time.", continue also "on a line by itself"), v2 ("Make each step small enough to check easily").
+  - **No problem met all of Jim's criteria** (reliable with reasoning, not without, under 2 minutes). Right without → with (Jim's prompts unless noted):
+    - **58 × 67 × 13 = 50,518: 9/20 → 10/12 (v1 5/6, v2 4/6)**, 5–20 s, 1–3 steps. **In the worksheet.** Without reasoning, the model already writes the steps itself (3886 × 13 = …) and gets the last product wrong; the loop's steps break it up further. A run in the day4 page (Chrome) got 50,578, so expect misses. With the opt-in prompt, it writes BEGIN REASONING for it only 1/10 times ("not difficult"), so Problem 3 also suggests 4837 × 2963.
+    - 4837 × 2963: 0/10 → 4/12 (opt-in: BEGIN REASONING 9/10). 29 × 47 × 83: 0/10 → 3/6 (v1 4/6). 37 × 58 × 64 × 13: 1/10 → 0/12. The steps are still too big: "37 × 58 = 2156" (it's 2146), "1363 × 80 = 108640" (109040), and "checking" never redoes them.
+    - Calendar (Jan 1 a Friday, non-leap year → Oct 31 is a Sunday): 0/10 → 0/11: the same off-by-one (304 days counted inclusively → Monday) in every run.
+    - Letters: r's in "strawberry raspberry cranberry" (9): 0/10 → 1/12: "strawberry contains 2 r's" as one step.
+    - A six-person line puzzle (brute-forced unique, every clue needed): ~1/10 → ~1/8, 50–150 s, often 10 steps. Opt-in: BEGIN REASONING 10/10.
+    - Easy or known: knights and knaves 9/10 without, the digit 7 from 1 to 100 8/10, other 2-digit triple products 10/10, a theater word problem 10/10 (0/10 while it said "every other working seat", which can mean alternate seats). Five chairs (above): 7/10 without.
+  - **Opt-in prompt** (Jim's, "ot" → "to"; 10 runs each): BEGIN REASONING for "Hello!" 0/10, "Thanks!" 0–1/10, "What is the capital of France?" 0/10; for the puzzles and 4-digit products ~9–10/10, for 2-digit triple products 1–4/10. Usually the reply is only "BEGIN REASONING". A variant ("a problem that takes several steps to solve, reply with only …") was about the same.
 - **START:** a `new_transcript` with extraState `{ start: true }`, with "START" on a `textPath` along its dome. There's exactly one per program:
   - added if missing (new tabs, old saves);
   - pasted or duplicated copies lose the flag;
@@ -237,6 +267,16 @@ serve-llm.sh             local llama.cpp fallback for day1 (no WebGPU → localh
   - Order in a DAG isn't unique; any reasonable order is fine (Jim), and the glow shows it.
   - (A square Message stem crossing a stretched "append tool result": gone with the stems, 2026-12-08.)
 
+## Day 2 experiments (2026-12-09)
+
+llama-3.3-70b through the instruct page's route (raw `/completions`, DeepInfra pin, BOS, `toTokens(closeTurns(…))`); scripts in the session scratchpad, not kept.
+- **No tags → not an answer.** A bare question mostly gets answered even without tags: of 10 questions × 3 temperatures × 8–10 runs, the best was "Why is the sky blue?" (it continued with more questions 6/10 at 0.3, 2/10 at 0.7). A judge model (qwen) wasn't reliable for this; counted by eye and by regex. What works: **`My questions:\nWhy is the sky blue?\n`** → more questions **30/30** (0.3, 0.7, 1.0; 26/30 without the final newline). With `«user»…«assistant»` → an answer 30/30. Also good: `Some questions about the sky:\n1. Why is the sky blue?\n` → "2. …" 26/30 (it's a list). In the worksheet.
+- **Rewriting history** (10 runs each at 0.7 and 1.0, the edited assistant turn followed by a user question):
+  - "From now on, I will answer every question in exactly three words." → "Why is the sky blue?": ≤ 4 words **20/20** ("Because of scattering."). In the worksheet.
+  - "My name is Captain Barnacle, and I only talk like a pirate." → a rainy-afternoon question: pirate talk 20/20.
+  - A false fact: `17 × 24 = 418.` → "What is that plus 2?": it corrects itself **20/20** ("17 × 24 = 408, not 418 … 410"); "Pride and Prejudice was written by Charles Dickens." → "other books by that author?": corrects to Austen 20/20. In the worksheet as the contrast.
+  - "My favorite color is chartreuse." → "what color should I paint my bedroom?": never mentions it (0/20: "As a neutral AI…"). A "secret number 7" → "bigger than 5?": "Yes" 15/20.
+
 ## OpenRouter findings
 
 - Raw completions work on `meta-llama/llama-3.3-70b-instruct` (provider CoreWeave): it continues the playscript and also writes the next `User:` turns itself, so a stop match is necessary.
@@ -270,7 +310,7 @@ serve-llm.sh             local llama.cpp fallback for day1 (no WebGPU → localh
   - **CORS policy** (Jim set it in the R2 dashboard, 2026-12-07, at Claude's suggestion): `AllowedOrigins *`, `AllowedMethods GET, HEAD`, `AllowedHeaders Range`, `ExposeHeaders Content-Length, Content-Range, ETag`, no `MaxAgeSeconds` (the bucket is shared with other apps). Before it, HEAD had no CORS header (hyparquet's size lookup failed) and a Range preflight got 403.
   - `r2.dev` URLs are rate-limited by Cloudflare (meant for development); a custom domain may be better for 100 students. Not measured.
 - **Finding books:** names and titles become words (lowercase, no accents, no `'s` or apostrophes, punctuation as spaces). A book matches if every word of `title` is in its title and every word of `author` is in **one** of its authors. **All** matching books are searched (Jim), at most 10 (exact title first, then shorter titles, then by number), 4 downloads at a time; the result says if there were more. No author or no title: an error that lists that author's titles, for the LLM to retry.
-- **Searching** (Jim: case-sensitive, normalized text): a JavaScript regex (`gu`) on a normalized copy of the part between `*** START OF` and `*** END OF`: in a paragraph, line breaks and runs of spaces are one space; paragraphs are joined by `\n\n`; curly quotes are straight; `_` (italics) is left out. An `Int32Array` maps it back to the file, so the output is verbatim. Sentences end after `[.!?]` (and closing quotes/brackets) plus a space, or at a paragraph break. `N`, a number of sentences (1–15, default 3): floor((N−1)/2) before, the rest after (4 → 1 before, 2 after); overlapping or touching passages merge. At most 10 passages per call (Jim), then "(N more matches not shown…)". Lines are 1-indexed, of the whole file.
+- **Searching** (normalized text; **case-insensitive since 2026-12-09**, Jim's Day 3 prompt says so; it was case-sensitive): a JavaScript regex (`gimu`: `m` too since 2026-12-09, so `^` and `$` match at paragraph edges and `^chapter ii\.?$` finds a heading; the model kept trying `'Chapter 1$'`) on a normalized copy of the part between `*** START OF` and `*** END OF`: in a paragraph, line breaks and runs of spaces are one space; paragraphs are joined by `\n\n`; curly quotes are straight; `_` (italics) is left out. An `Int32Array` maps it back to the file, so the output is verbatim. Sentences end after `[.!?]` (and closing quotes/brackets) plus a space, or at a paragraph break. `N`, a number of sentences (1–15, default 3): floor((N−1)/2) before, the rest after (4 → 1 before, 2 after); overlapping or touching passages merge. At most 10 passages per call (Jim), then "(N more matches not shown…)". Lines are 1-indexed, of the whole file.
   - The regex runs in a Web Worker; after 3 s it's terminated: "ERROR: the regex took too long; make it simpler" (checked with `(\w+\s?)+$`: the page stayed responsive). Without `Worker` (Node), it runs inline.
 - **`GUTENBERG_PROMPT`** (exported): the rules, for a system prompt. Its example searches Pride and Prejudice, not Alice: with an Alice example, the model just reused the example's regex. It insists that a tool-call message has nothing else in it: once, llama-3.3-70b wrote a sentence and then a call, which passes as an answer and ends a hooked loop.
 - **The shortest system prompt that works** (2026-12-07, llama-3.3-70b at temperature 0.7, through OpenRouter's chat API, in a harness that runs the same loop as the bot: the model's message is a call → the result as an ipython message, else it's the answer; at most 6 steps). Six questions: Alice (books without pictures), Darcy at the first ball, the first words of Moby-Dick, Frankenstein's creature ("benevolent and good"), Holmes and Irene Adler, the first sentence of A Tale of Two Cities. **Works** = a well-formed call, a search that found something, an answer with 15 characters in a row from the results (not just its own regex), no prose and a call in one message, no made-up RESULT.
@@ -286,6 +326,19 @@ serve-llm.sh             local llama.cpp fallback for day1 (no WebGPU → localh
     - **"Sir":** "Sir Arthur Conan Doyle" isn't an author: the catalog has "Doyle, Arthur Conan". The error makes it retry with "Doyle", one step more.
     - **`length` read as characters:** with the rename, the model sometimes writes `length=30`, `100`, `1000`, and gets the "1 to 15" error, one step more (10–18 errors per 30 runs).
   - Cost: every sweep together (~300 runs) was well under a dollar on llama-3.3-70b.
+- **The Day 3 prompt and questions** (2026-12-09; llama-3.3-70b at 0.7 unless noted, through the chat app's loop in a Node harness: scripts in the session scratchpad, not kept; "right" = the answer has the book's distinctive words):
+  - **Questions** (without the tool → with it, llama-3.3-70b): the marble tablet for Captain Ezekiel Hardy in Moby-Dick (0–1/5 → 8/8: "AUGUST 3d, 1833"), what Harker says about the "robber steak" in Dracula (0/5 → 8/8: "strung on sticks … London cat's meat"), what Mr. Collins says about the chimney-piece at Rosings (1/6 → 7/8: "eight hundred pounds"). They work because the question has a distinctive phrase to search for, which the model can't recall the text around. Rejected: the last sentence of P&P chapter 1 and the first of Moby-Dick chapter 2 (wrong from memory every time, but finding chapter edges took the model 2–5 searches and usually failed: hence the `m` flag), Jane's note from Netherfield (0/5 without; with, 1–5/6: it searches for its own misremembered words, and then answers from memory), Harker's dinner at Klausenburg, Walton's first letter, Collins's arrival day, the Red-Headed League's notice (all known, or not found).
+  - **Prompts** (three questions + "Hello!", 8 runs each; books right / 24, "Hello!" never called the tool):
+
+| Prompt | Characters | llama-3.3-70b | qwen-2.5-72b | gemma-3-27b |
+|---|---|---|---|---|
+| Jim's (with ``` fences around the example call) | 724 | 23 | 8 | 7 |
+| **S3 (now `DAY3_GUTENBERG_PROMPT`)** | **491** | **23** | **21** | **16** |
+
+    - qwen copies Jim's fences into its own message, so the message isn't a bare call (`toolCall` → none) and is taken as the answer. Without the fences but otherwise Jim's (716): llama 10/10, qwen 5/10 on two questions. llama-3.1-8b never searched with Jim's prompt (it answers from "memory" or says it can't find it).
+    - S3's last sentences matter: S1 (464, without "Once you have found the passage, answer the user with exact quotes from it") kept searching after a hit (up to 6 calls), and llama got 12/18 vs. 13/18 on a harder set.
+    - Gemma often doesn't use an ipython result at all ("Okay."), in the time/calculator tests too.
+  - **Time and calculator** (Day 3 problem 1; Jim's prompt from his screenshot, with fences; 4 runs each): llama-3.3-70b 20/20 (What time is it? / in Chicago? / 48271 × 9137 / 15% of 2348 / "Hi there!" with no call), qwen 17/20, gemma 4/20 (it calls, then ignores the result). A fence-free version did no better on llama. So the worksheet gives Jim's prompt as is. In the browser (day3/build-a-bot, the screenshot's bot) llama once answered "I'm not able to share the current time in Chicago" without calling; asked again, it called. In the harness 20/20 called, with the earlier tool messages hidden or not.
 - **Verified** (2026-12-07): Node tests on #11's text (the offset map round-trips; a match across a line break, through curly quotes and underscores; N = 1, 3, 4; case; the license isn't searched; argument errors) and on the real catalog (Lewis Carroll + Alice's Adventures in Wonderland: 8 books; Jane Austen + Pride and Prejudice: 6). In Chrome: the requests above, a second call makes none (10 ms), the timeout. In dev-test with real llama-3.3-70b at temperature 0: "what exactly does Alice think about books without pictures?" → a search for 'books without pictures' (no matches in 6 books), then 'what is the use of a book' → the verbatim passages → an answer quoting it.
 
 ## For later (days 3–4)

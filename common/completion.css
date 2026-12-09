@@ -1,0 +1,43 @@
+/* The completion pages (day1, day2/instruct-llm, completion-test): common/completion.js */
+  .text {
+    position: absolute; box-sizing: border-box; padding: 22px 26px;
+    font-family: var(--font); font-size: 28px; line-height: 1.45; color: var(--ink);
+    border: 1.5px solid #bbb; border-radius: 10px; outline: none;
+    white-space: pre-wrap; overflow-y: auto; user-select: text; -webkit-user-select: text;
+  }
+  .text:focus { border-color: var(--accent); }
+  ::highlight(gen) { color: var(--accent); }   /* base mode: what the model wrote */
+  ::highlight(tok) { color: var(--grey); background-color: #e8e8e8; }
+  ::highlight(role) { color: var(--grey); }
+  ::highlight(asst) { color: var(--accent); }
+  .tokbtn { font-size: 26px; padding: 0; z-index: 110; }
+  .tokbtn:disabled { opacity: 0.4; }
+  #go { font-size: 26px; padding: 0; }
+  .knob-label { position: absolute; font-size: 20px; color: var(--grey); }
+  .mode { font-size: 20px; padding: 0; z-index: 110; }   /* above the dialog's overlay: always usable */
+  #err { position: absolute; font-size: 20px; color: #c0392b; line-height: 1.3; overflow: hidden; }
+  #err.quiet { color: var(--grey); }
+
+  /* the dialog: loading the model, or asking for the OpenRouter key */
+  #shade { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; background: rgba(255, 255, 255, 0.7); z-index: 100; display: none; }
+  #shade.on { display: block; }
+  #dialog { position: absolute; box-sizing: border-box; padding: 34px 40px; background: #fff; border: 1.5px solid #999; border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25); font-size: 24px; line-height: 1.4; }
+  #dialog .title { color: var(--ink); white-space: pre-line; }
+  #dialog .title.error { color: #c0392b; }
+  #dialog .bar { height: 14px; border-radius: 7px; background: var(--faint); border: 1px solid var(--light); overflow: hidden; margin: 18px 0 12px; }
+  #dialog .bar div { height: 100%; width: 0; background: var(--accent); transition: width 0.3s; }
+  #dialog .nums { color: var(--grey); font-size: 20px; white-space: pre-line; }
+  #dialog .note { color: var(--orange); font-size: 20px; margin-top: 8px; }
+  #dialog input { width: 100%; box-sizing: border-box; margin-top: 18px; font: 20px var(--mono); padding: 8px 12px;
+                  border: 1.5px solid #bbb; border-radius: 8px; outline: none; }
+  #dialog input.secret { -webkit-text-security: disc; }   /* masked, but not a password field: no "save password?" */
+  #dialog input:focus { border-color: var(--accent); }
+/* the «user» / «assistant» buttons (tokens: "tags") */
+.tokbtn.tag { font-size: 22px; }
+/* the base/instruct switch as radio buttons at the far right (switchAt: "right"), above the dialog's overlay */
+.moderadio { display: flex; align-items: center; gap: 10px; font-size: 22px; color: var(--ink); cursor: pointer; z-index: 110; }
+.moderadio input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+/* the dialog's buttons (base opt-in: load it / cancel) */
+#dialog .buttons { display: flex; justify-content: flex-end; gap: 14px; margin-top: 24px; }
+#dialog .buttons .btn { font-size: 22px; padding: 8px 22px; }

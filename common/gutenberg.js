@@ -16,7 +16,7 @@
 // of its columns are downloaded, with HTTP Range requests. The books are stored Brotli-compressed with
 // "Content-Encoding: br", so the browser decompresses them itself.
 //
-// The search is a JavaScript regular expression (case-sensitive) on a normalized copy of the book's
+// The search is a JavaScript regular expression (case-insensitive) on a normalized copy of the book's
 // text (see prepare), so that the rules are easy to explain to an LLM (GUTENBERG_PROMPT), and it runs
 // in a Web Worker with a time limit, so that a regex that takes forever can't freeze the page.
 //
@@ -43,10 +43,20 @@ export const GUTENBERG_PROMPT = `You can search the full text of public-domain b
 [gutenberg(author='Jane Austen', title='Pride and Prejudice', regex='universally acknowledged', N=3)]
 
 - author and title choose the books: every word you give has to be in the author's name and in the title (case and punctuation don't matter). Every edition that matches is searched (10 at most).
-- regex is a JavaScript regular expression, and it's case-sensitive. In the text it searches, a line break inside a paragraph is a single space, paragraphs are separated by \\n\\n, all quotes are straight (' and "), and underscores (italics) are left out.
+- regex is a JavaScript regular expression, and it's case-insensitive. In the text it searches, a line break inside a paragraph is a single space, paragraphs are separated by \\n\\n, all quotes are straight (' and "), and underscores (italics) are left out.
 - N is how many sentences you get for each match: the sentence with the match and the ones around it (3: one before and one after).
 - The answer comes back as a RESULT: for each match, a line "authors; title; lines first-last of total:" and then the book's exact text between \`\`\` fences. Quote it exactly. If there are no matches, search again with fewer words or other words that the book would use. If it's an ERROR, change the call and try again.
 - A message with a tool call has nothing else in it. Never write a RESULT yourself.`;
+
+// The Day 3 chat page's system prompt: from Jim's (2026-12-09), shortened and without the ``` fences
+// around the example call (qwen copied them into its own calls, which then weren't calls). Tested on
+// three questions and "Hello!", 8 runs each: llama-3.3-70b 23/24, qwen-2.5-72b 21/24, gemma-3-27b
+// 16/24 (Jim's: 23, 8, 7). See notes/README.md, "The gutenberg tool".
+export const DAY3_GUTENBERG_PROMPT = `If asked about a book, search its text by replying with only a function call in square brackets, like this:
+
+[gutenberg(author='Jane Austen', title='Pride and Prejudice', regex='universally acknowledged', N=3)]
+
+\`regex\` is case-insensitive, and \`N\` is the number of sentences in each match. If nothing matches or there are too many matches, reply with only another call. Once you have found the passage, answer the user with exact quotes from it. If not asked about a book, respond normally.`;
 
 const ARGS = ["author", "title", "regex", "N"];
 
@@ -61,7 +71,7 @@ export async function gutenberg(args) {
   if (!Number.isInteger(n) || n < 1 || n > MAX_SENTENCES) throw new Error(`'N' (a number of sentences) must be a whole number from 1 to ${MAX_SENTENCES}`);
   if (!args.regex) throw new Error("'regex' is empty");
   if (!words(args.author).length && !words(args.title).length) throw new Error("give an author or a title (or both)");
-  try { new RegExp(args.regex, "gu"); } catch (e) { throw new Error("invalid regex: " + e.message); }
+  try { new RegExp(args.regex, "gimu"); } catch (e) { throw new Error("invalid regex: " + e.message); }
 
   const all = await findBooks(args.author, args.title);
   const chosen = all.slice(0, MAX_BOOKS);
@@ -243,7 +253,7 @@ export function regexSpans(text, source) {
 }
 
 export function findSpans(text, source) {
-  const re = new RegExp(source, "gu"), out = [];
+  const re = new RegExp(source, "gimu"), out = [];   // (case-insensitive, Jim; ^ and $ at paragraph edges too: 2026-12-09)
   for (let m; out.length < 2 * MAX_SPANS && (m = re.exec(text));) {
     if (!m[0].length) { re.lastIndex += text.codePointAt(re.lastIndex) > 0xffff ? 2 : 1; continue; }
     out.push(m.index, m.index + m[0].length);

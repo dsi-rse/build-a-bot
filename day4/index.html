@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Day 4: build-a-bot with reasoning</title>
+<link rel="stylesheet" href="../bot/bot.css">
+<script src="../lib/blockly/blockly_compressed.js"></script>
+<script src="../lib/blockly/en.js"></script>
+<script src="../lib/blockly/field_multilineinput.js"></script>
+</head>
+<body>
+<script type="module">
+import { mountBotPage } from "../bot/page.js";
+import { start } from "../bot/ui.js";
+import { DAY2_PIECES, DAY3_PIECES } from "../bot/pieces.js";
+mountBotPage();
+start({ storageKey: "build-a-bot-v1", uiKey: "build-a-bot-day4" });
+</script>
+</body>
+</html>

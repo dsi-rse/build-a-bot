@@ -89,3 +89,16 @@ function parseCall(s) {
   if (i < s.length) bad();
   return { name, args };
 }
+
+// What a message that might be a tool call gets back: null if it isn't one (the conversation goes on
+// without a tool), or the text of the tool's result message: RESULT, or ERROR (a malformed call, a tool
+// that isn't in `tools`, or the tool's own error). tools: { name: { run(args) } } (tools.js).
+// (The same as "append tool result" with its hook in a condition: machine.js. Used by the Day 3 chat page.)
+export async function runToolCall(text, tools) {
+  const call = toolCall(text);
+  if (call.none) return null;
+  if (call.bad) return BAD_CALL;
+  const tool = Object.hasOwn(tools, call.name) ? tools[call.name] : null;
+  if (!tool) return UNKNOWN_TOOL;
+  try { return formatResult(await tool.run(call.args)); } catch (e) { return formatError(e.message); }
+}

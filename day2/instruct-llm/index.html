@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Day 2: instruct-LLM</title>
+<link rel="stylesheet" href="../../common/stage.css">
+<link rel="stylesheet" href="../../common/completion.css">
+</head>
+<body>
+<div id="stage"></div>
+<script src="../../common/stage.js"></script>
+<script type="module">
+import { startCompletion } from "../../common/completion.js";
+startCompletion({ modes: ["instruct", "base"], settingsKey: "build-a-bot-day2-instruct", tokens: "tags", switchAt: "right", baseOptIn: true });
+</script>
+</body>
+</html>

@@ -9,7 +9,7 @@ export const ROLES = ["system", "user", "assistant", "ipython"];
 export const emptyTranscript = () => Object.freeze([]);
 
 // (more: notes for the view, not for the LLM: { cut: true } if it was cut off at the length limit,
-// { streaming: true } while it's still coming in, { stopped: true } if the program was stopped while it was)
+// { streaming: true } while it's still coming in, { stopped: true } if the program was stopped while it was, or { stopped: why })
 export function addMessage(transcript, role, text, more) {
   if (!ROLES.includes(role)) throw new Error("unknown role: " + role);
   return Object.freeze([...transcript, Object.freeze({ role, text: String(text), ...more })]);
@@ -40,7 +40,7 @@ export function renderTranscript(el, transcript) {
     d.className = "msg " + m.role;
     d.textContent = m.text;
     if (m.streaming) d.appendChild(Object.assign(document.createElement("span"), { className: "dots" }));   // (animated: bot.css)
-    const note = m.cut ? "✂ cut off here: the reply reached the length limit" : m.stopped ? "■ stopped here: the program was changed" : "";
+    const note = m.cut ? "✂ cut off here: the reply reached the length limit" : m.stopped ? "■ stopped here: " + (typeof m.stopped === "string" ? m.stopped : "the program was changed") : "";
     if (note) { const n = document.createElement("div"); n.className = "cut"; n.textContent = note; d.appendChild(n); }
     d.appendChild(copyButton(m.text));
     el.appendChild(d);
@@ -80,3 +80,7 @@ function copyButton(text) {
   });
   return b;
 }
+
+// the send button's icon (Jim's paper plane): the block pages' input box and the Day 3 chat page's
+export const SEND_ICON = '<svg viewBox="0 0 111.02 111.48"><path transform="translate(-38.425,-84.136)" stroke-width="10" stroke-linejoin="round" ' +
+  'd="M 52.567223,151.75928 43.425096,190.61331 144.44559,139.87452 43.425096,89.135727 l 9.142127,38.854033 91.878367,11.88476 z"/></svg>';

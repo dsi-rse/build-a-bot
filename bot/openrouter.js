@@ -31,6 +31,10 @@ const ROUTES = {
 // turn). These characters are taken to mean only that: every one is replaced. The whitespace around them
 // is only for looks: the model always gets the template's exact "\n\n" after a header and nothing after ∎.
 export const SPECIALS = { "\u00ab": "<|start_header_id|>", "\u00bb": "<|end_header_id|>\n\n", "\u220e": "<|eot_id|>" };
+// A turn that wasn't ended: ∎ before every « that has text before it and isn't right after a ∎
+// (whitespace between them doesn't count), so "«user»Hi «assistant»" is sent as "«user»Hi∎ «assistant»".
+// (Day 2's «user» / «assistant» buttons: the students don't type ∎ themselves.)
+export const closeTurns = (t) => t.replace(/([^\s\u220e])(?=\s*\u00ab)/g, "$1\u220e");
 export const toTokens = (t) => t.replace(/([\u00bb\u220e])\s*|\u00ab/g, (m, c) => SPECIALS[c || m]);
 // The model's own « » ∎ (French quotation marks, say) would become tokens in the next prompt, so its
 // output gets look-alikes instead.

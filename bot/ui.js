@@ -3,8 +3,8 @@
 // restart); and the OpenRouter key dialog. Programs are saved in localStorage as they change.
 import { definePieces, toolbox, theme, newProgram, upgradeProgram } from "./pieces.js";
 import { Machine, Cancelled } from "./machine.js";
-import { renderTranscript, clearTranscript, markLine } from "./transcript.js";
-import { savedKey, checkKey, onKeyLost } from "./openrouter.js";
+import { renderTranscript, clearTranscript, markLine, SEND_ICON } from "./transcript.js";
+import { installKeyDialog } from "./keydialog.js";
 import { GEOMETRY, afterRender } from "./render.js";
 import { installDragging } from "./drag.js";
 
@@ -181,9 +181,7 @@ const ICONS = {
            '<path d="M5.5 12a6.5 6.5 0 1 0 2-4.7"/><path d="M5 4v4h4"/></svg>',
   dup: '<svg viewBox="0 0 16 16"><rect x="5" y="1.5" width="9.5" height="9.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/>' +
        '<rect class="front" x="1.5" y="5" width="9.5" height="9.5" rx="1.5" stroke="currentColor" stroke-width="1.3"/></svg>',
-  // (Jim's paper plane)
-  send: '<svg viewBox="0 0 111.02 111.48"><path transform="translate(-38.425,-84.136)" stroke-width="10" stroke-linejoin="round" ' +
-        'd="M 52.567223,151.75928 43.425096,190.61331 144.44559,139.87452 43.425096,89.135727 l 9.142127,38.854033 91.878367,11.88476 z"/></svg>',
+  send: SEND_ICON,
   fit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
        '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
 };
@@ -255,9 +253,20 @@ function tidyTrash(ws) {
   };
 }
 
-// opts: { storageKey }
+// opts: { storageKey, uiKey, simple }
+//   storageKey  localStorage prefix of the program tabs (days 2–4 share theirs)
+//   uiKey       localStorage prefix of this page's own settings: the left panel's tab and width, and
+//               "Show all" (default: storageKey)
+//   simple      a list of pieces: the toolbox shows just those, without sections, and a "Show all"
+//               checkbox at its top shows the whole toolbox instead (Days 2 and 3); without it, the
+//               whole toolbox, and no checkbox
 export function start(opts) {
   definePieces();
+  const UI = opts.uiKey || opts.storageKey;
+  const SHOWALL = UI + ":showAll", showAllBox = $("showall"), simple = opts.simple || null;
+  const SHOWALL_H = 40;   // (the room above the pieces for the checkbox, in the toolbox's units)
+  let showAll = !simple || localStorage.getItem(SHOWALL) === "true";
+  const currentToolbox = () => (simple ? toolbox(showAll ? null : simple, SHOWALL_H) : toolbox());
   const ws = B.inject($("blockly"), {
     toolbox: toolbox(),
     renderer: "dataflow",
@@ -296,19 +305,33 @@ export function start(opts) {
     tc.openFlyout = () => { open(); setLid(true); };
     tc.closeFlyout = () => { close(); setLid(false); };
   }
-  ws.updateToolbox(toolbox());
+  ws.updateToolbox(toolbox());   // (the whole toolbox, the widest: what the panel is at least as wide as)
   const minPanelW = Math.ceil(ws.getFlyout().getWidth());   // (at least as wide as the widest piece in it)
-  const PANEL = opts.storageKey + ":panel", PANELS = ["Toolbox", "Transcript"];
+  if (simple) ws.updateToolbox(currentToolbox());
+  // "Show all" (only with a simple toolbox): on the toolbox, at its top
+  if (simple) {
+    const cb = showAllBox.querySelector("input");
+    cb.checked = showAll;
+    cb.addEventListener("change", () => {
+      showAll = cb.checked;
+      localStorage.setItem(SHOWALL, String(showAll));
+      ws.updateToolbox(currentToolbox());
+      tbox.reflow();
+      tbox.fitStrip();
+    });
+  }
+  const PANEL = UI + ":panel", PANELS = ["Toolbox", "Transcript"];
   function showPanel(name) {
     for (const t of tooltabs.children) t.classList.toggle("on", t.dataset.name === name);
     convo.style.display = name === "Transcript" ? "flex" : "none";   // (over the toolbox)
     strip.style.display = name === "Toolbox" ? "" : "none";
+    showAllBox.style.display = simple && name === "Toolbox" ? "" : "none";
     if (name === "Toolbox") tbox.fitStrip();
     localStorage.setItem(PANEL, name);
     if (name === "Transcript") fitReply();
   }
   for (const name of PANELS) el("button", { class: "tooltab", text: name, "data-name": name, onclick: () => showPanel(name) }, tooltabs);
-  const WIDTH = opts.storageKey + ":width";
+  const WIDTH = UI + ":width";
   let panelW = +localStorage.getItem(WIDTH) || Math.max(PANEL_W, minPanelW);
   // (the vertical divider is part of the panel: the toolbox goes under it, the workspace starts after it)
   const VD = 7;
@@ -320,6 +343,7 @@ export function start(opts) {
     bardivider.style.width = VD + "px";   // (the vertical divider, continued up through the bar)
     convo.style.width = panelW + "px";
     strip.style.left = panelW - SW + "px";
+    showAllBox.style.width = panelW - SW + "px";
     strip.style.width = SW + "px";
     vdivider.style.left = panelW + "px";
     vdivider.style.width = VD + "px";
@@ -623,26 +647,7 @@ export function start(opts) {
   }, true);
 
   // ---------------------------------------------------------------- the key
-  const shade = $("shade"), keyInput = $("keyinput"), keyNote = $("keynote");
-  function askKey(why) {
-    shade.classList.add("on");
-    document.querySelector("main").inert = true;
-    keyNote.textContent = why || "";
-    setTimeout(() => keyInput.focus(), 0);
-  }
-  async function tryKey() {
-    keyInput.disabled = true;
-    keyNote.textContent = "checking…";
-    const r = await checkKey(keyInput.value);
-    keyInput.disabled = false;
-    if (r.ok) { keyInput.value = ""; shade.classList.remove("on"); document.querySelector("main").inert = false; }
-    else { keyNote.textContent = r.why; keyInput.focus(); keyInput.select(); }
-  }
-  keyInput.addEventListener("keydown", (e) => { if (e.key === "Enter") tryKey(); });
-  keyInput.addEventListener("paste", () => setTimeout(tryKey, 0));
-  onKeyLost((why) => { pause(); askKey(why); });   // e.g. the class key was replaced
-  if (!savedKey()) askKey();
-  else checkKey(savedKey());   // if it no longer works, onKeyLost asks for the new one
+  installKeyDialog({ behind: document.querySelector("main"), lost: () => pause() });   // (pause: e.g. the class key was replaced)
 
   // ---------------------------------------------------------------- the transcript view and the input box
   // The view is a probe: it shows whichever transcript a piece returned most recently. The input box

@@ -1,10 +1,6 @@
 /* The block environment: a full-window layout (Blockly measures real pixels, so it can't live on
    the scaled 1600x900 stage that the other pages use). Colors and fonts match common/stage.css. */
-:root {
-  --ink: #333; --grey: #888; --light: #ddd; --faint: #f3f3f3; --accent: #1155cc; --orange: #f59322; --red: #c0392b;
-  --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --mono: "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
-}
+@import url("transcript.css");
 html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--font); color: var(--ink); background: #fff; }
 body { display: flex; flex-direction: column; }
 
@@ -100,56 +96,11 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
                      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.28)); }
 #trashscroll { position: absolute; z-index: 26; overflow-y: scroll; }
 #trashscroll > div { width: 1px; }
-#feed { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 10px 16px; display: flex; flex-direction: column; gap: 18px; }   /* (room for a copy button between balloons) */
 #vdivider { position: absolute; top: 0; bottom: 0; z-index: 30;   /* above Blockly's flyout (z-index 25) */
             cursor: col-resize; background: #e2e2e2;
             border-left: 1px solid #d0d0d0; border-right: 1px solid #d0d0d0; box-sizing: border-box; }
 #vdivider:hover { background: #d4d4d4; }
-/* the input box, with the send button sticking out of its right edge (as play/pause does from the bar) */
-#compose { position: relative; margin: 0 32px 10px 10px; flex-shrink: 0; }
-/* (it grows with its text, up to half of the panel's bottom part, and then scrolls: ui.js fitReply) */
-#reply { display: block; width: 100%; box-sizing: border-box; font: 14px var(--font); padding: 7px 26px 7px 9px; border: 1px solid #bbb;
-         border-radius: 8px; resize: none; outline: none; min-height: 3.4em; height: 3.4em; overflow-y: hidden; background: #fff; }
-#reply:focus { border-color: #1f7aec; }   /* (the user's blue: the send button, "append user input", the user's balloons) */
-#reply:disabled { background: #e8e8e8; border-color: var(--light); }
-/* (waiting for the user: a ring in the user's blue, Jim, 2026-12-08) */
-#reply.bot-current { border-color: #1f7aec; box-shadow: 0 0 0 2px #1f7aec; }
-/* (it stays near the bottom as the box grows: where it is when the box is smallest) */
-#send { position: absolute; right: -21px; bottom: 3px; width: 42px; height: 42px; border-radius: 50%; padding: 0;
-        border: 1px solid #bbb; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); cursor: pointer; display: flex;
-        align-items: center; justify-content: center; color: #1f7aec; }
-#send:hover:not(:disabled) { border-color: #888; }
-#send:disabled { color: #c4c4c4; cursor: default; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); }
-#send svg { width: 20px; height: 20px; margin-left: 3px; fill: currentColor; stroke: currentColor; }
 
-/* messages: user on the right, assistant and ipython (tool results) on the left (speech balloons),
-   system in a box */
-.msg { position: relative; max-width: 80%; padding: 6px 11px; border-radius: 14px; font-size: 13px; line-height: 1.35;
-       white-space: pre-wrap; word-break: break-word; }
-.msg.user { align-self: flex-end; color: #fff; margin-right: 6px; border-bottom-right-radius: 4px; }
-.msg.assistant, .msg.ipython { align-self: flex-start; color: #fff; margin-left: 6px; border-bottom-left-radius: 4px; }
-/* (the same colors as the pieces that add them: bot/pieces.js COLORS) */
-.msg.user { --c: #1f7aec; background: var(--c); }
-.msg.assistant { --c: #8a63d2; background: var(--c); }
-.msg.ipython { --c: #4fa84f; background: var(--c); }
-/* the tail: it overlaps the balloon's (small) bottom corner, so the two join without a seam */
-.msg.user::after, .msg.assistant::after, .msg.ipython::after { content: ""; position: absolute; bottom: 0; width: 11px; height: 12px; background: var(--c); }
-.msg.user::after { right: -6px; clip-path: path("M 0 0 C 1 6, 4 10, 11 12 L 0 12 Z"); }
-.msg.assistant::after, .msg.ipython::after { left: -6px; clip-path: path("M 11 0 C 10 6, 7 10, 0 12 L 11 12 Z"); }
-/* a message still coming in ends in an animated ellipsis */
-.msg .dots::after { content: ""; animation: dfDots 1.2s steps(1, end) infinite; }
-@keyframes dfDots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
-/* each message's copy button, on its bottom edge, while the pointer is over it */
-.msg .copy { position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); z-index: 2; display: none;
-             padding: 1px 8px; font: 11px var(--font); color: #444; background: #fff; border: 1px solid #bbb; border-radius: 9px;
-             cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
-.msg:hover .copy { display: block; }
-.msg .copy:hover { color: #111; border-color: #888; }
-.msg .cut { margin-top: 6px; padding-top: 4px; border-top: 1px dashed rgba(255, 255, 255, 0.6); font-size: 11px; font-style: italic; opacity: 0.9; }
-/* (the same yellow and outline as "append system prompt": COLORS.system, COLORS.outline in pieces.js) */
-.msg.system { align-self: center; max-width: 90%; border-radius: 4px; background: #ffffbf; border: 1px solid #8c8c8c; color: #333; }
-#feed .mark { display: flex; align-items: center; gap: 10px; color: #888; font-size: 12px; text-align: center; overflow-wrap: anywhere; }   /* "beginning / end of execution", "stopped because …", centered on a rule (a long one wraps) */
-#feed .mark::before, #feed .mark::after { content: ""; flex: 1 0 24px; border-top: 1px solid #bbb; }
 
 /* highlights, drawn in front of every piece (bot/ui.js drawHighlights) */
 .dfHighlights path { fill: none; pointer-events: none; stroke-linejoin: round; }
@@ -195,13 +146,9 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 /* the text box's editor wraps as the box does */
 .blocklyHtmlTextAreaInput { white-space: pre-wrap !important; overflow-wrap: anywhere; }
 
-/* the key dialog, as on Day 1 */
-#shade { position: fixed; inset: 0; background: rgba(255, 255, 255, 0.7); z-index: 100; display: none; align-items: center; justify-content: center; }
-#shade.on { display: flex; }
-#dialog { width: 440px; box-sizing: border-box; padding: 24px 28px; background: #fff; border: 1px solid #999; border-radius: 10px;
-          box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25); font-size: 17px; }
-#dialog input { width: 100%; box-sizing: border-box; margin-top: 14px; font: 14px var(--mono); padding: 7px 10px;
-                border: 1px solid #bbb; border-radius: 7px; outline: none; }
-#dialog input:focus { border-color: var(--accent); }
-#dialog input.secret { -webkit-text-security: disc; }
-#dialog .note { color: var(--orange); font-size: 14px; margin-top: 8px; min-height: 1.2em; }
+
+/* "Show all" (Days 2 and 3: ui.js start's simple): at the top of the toolbox, over the room left for it */
+#showall { position: absolute; left: 0; top: 0; z-index: 27; box-sizing: border-box; height: 36px; padding: 0 14px;
+           display: flex; align-items: center; gap: 8px; font-size: 14px; color: #444; background: #fff;
+           border-bottom: 1px solid #e4e4e4; cursor: pointer; user-select: none; }
+#showall input { width: 16px; height: 16px; margin: 0; cursor: pointer; accent-color: var(--accent); }

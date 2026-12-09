@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Day 3: chatbot with Project Gutenberg</title>
+<link rel="stylesheet" href="../../bot/chat.css">
+</head>
+<body>
+<script type="module">
+import { startChat } from "../../bot/chat.js";
+import { DAY3_GUTENBERG_PROMPT } from "../../common/gutenberg.js";
+startChat({ settingsKey: "build-a-bot-day3-chat", prompt: DAY3_GUTENBERG_PROMPT });
+</script>
+</body>
+</html>
