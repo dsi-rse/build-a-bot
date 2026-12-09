@@ -667,3 +667,8 @@ Jim:
   - The input box has no placeholder. It has the blue ring when it's the user's turn, and it's grey and disabled during the chatbot's turn, as in the block pages.
   - Checked in Chrome: hidden prompt when off and shown when on; during a turn the box was disabled and grey (rgb 232); after it, the ring and the focus were back.
 - Worksheets (Days 2–4) and the README notes say the same now.
+
+## 2026-12-09 — chat header centered; four-factor products for Day 4
+
+- Day 3 chat page: the header's controls are centered (`justify-content: center`).
+- Jim asked about products of four one- or two-digit numbers for the Day 4 problem. Tested six (README "Day 4's prompts and problem"): the easy ones are right with or without reasoning, and the hard ones are worse with it (the one hard multiplication fails the same way in a step). The opt-in prompt mostly doesn't trigger for them. The worksheet still uses 58 × 67 × 13.
