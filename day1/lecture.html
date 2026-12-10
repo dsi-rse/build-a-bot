@@ -82,19 +82,20 @@
 
 <section>
 <h2>Outline for the talk</h2>
-<ol style="font-size: 1.2em; width: 850px; display: block; margin: 70px auto;">
-  <li>Fitting data with models</li>
-  <li>Fitting any shape with neural networks</li>
-  <li>Finding hidden symmetries with deep learning</li>
-  <li>Turning the meanings of words into geometry</li>
-  <li>Connecting distant words with attention</li>
-  <li>What syntax knows about reality</li>
+<ol style="font-size: 1.2em; width: 650px; display: block; margin: 70px auto;">
+  <li>Optimization</li>
+  <li>Data and models</li>
+  <li>Neural networks</li>
+  <li>Deep learning</li>
+  <li>Words as geometry</li>
+  <li>Words in sentences and long texts</li>
+  <li>Syntax as world-modeling</li>
   <li>Large Language Models (LLMs)</li>
 </ol>
 </section>
 
 <section>
-  <h2 style="text-align: center; margin-top: 250px;"><span class="bold">Part 1 of 7:</span><br>Fitting data with models</h2>
+  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 1 of 8:</span> Optimization</h2>
 </section>
 
 <section>
@@ -132,6 +133,10 @@
 
   <p class="fragment">But it extends complexity: farmers can't arrange the cells of all the plants in their fields.</p>
 
+</section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 2 of 8:</span> Data and models</h2>
 </section>
 
 <section>
@@ -183,12 +188,16 @@
   </div>
 </section>
 
+<section data-background-iframe="demos/demo2-compression/4-adaptive-image.html" data-background-interactive></section>
+
 <section>
   <p style="text-align: center; margin-top: 200px;">What I've just shown you is a single-layer neural network.</p>
 
   <p class="fragment" style="text-align: center; margin-top: 100px;">Although neural networks are just fit-functions, they were invented to describe brains.</p>
+</section>
 
-  <h2 class="fragment" style="text-align: center; margin-top: 100px;"><span class="bold">Part 2 of 7:</span><br>Fitting any shape with neural networks</h2>
+<section>
+  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 3 of 8:</span> Neural networks</h2>
 </section>
 
 <section>
@@ -214,90 +223,143 @@
     <tr class="fragment"><td>inputs/outputs are arrays of numbers</td><td>data are pulses, timing carries information</td></tr>
     <tr class="fragment"><td>only connections matter</td><td>chemicals (hormones) bypass connections</td></tr>
     <tr class="fragment"><td>optimized by tuning the building block<br>parameters for the best fit</td><td>optimized by local rules,<br>chemical signals, and evolution</td></tr>
-    <tr class="fragment"><td>organized in layers (next slide)</td><td>loosely modular, heavily cross-wired</td></tr>
+    <tr class="fragment"><td>organized in layers (next section)</td><td>loosely modular, heavily cross-wired</td></tr>
   </table>
 
   <br><br>
   <p class="fragment">Artificial neurons are inspired by real neurons the way airplanes are inspired by birds.</p>
 </section>
 
-<section data-background-iframe="demos/demo2-compression/4-adaptive-image.html" data-background-interactive></section>
-
 <section>
-  <h2 style="text-align: center; margin-top: 250px;"><span class="bold">Part 3 of 7:</span><br>Finding hidden symmetries with deep learning</h2>
+  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 4 of 8:</span> Deep learning</h2>
 </section>
 
 <section>
-  <h2></h2>
+  <h2>A single-layer neural network can fit data like a glove</h2>
 
+  <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; column-gap: 60px; align-items: center;">
+    <div>
+      <img style="height: 650px; display: block;" src="img/glove1.png">
+    </div>
+    <div>
+      <p class="fragment">With enough S-shaped building blocks, it can follow every bump and wiggle.</p>
 
+      <p class="fragment">But sometimes we want to models to learn larger, more general features, such as what a finger is, and that a hand has five of them.</p>
 
+      <p class="fragment" style="font-size: 3em; text-align: center;">5 × <img style="height: 200px; display: inline-block; vertical-align: middle;" src="img/glove-finger.png"> =</p>
 
+    </div>
+    <div>
+      <img class="fragment" style="height: 650px; display: block;" src="img/glove2.png">
+    </div>
+  </div>
 </section>
 
-
-
-
-
-
-
-<section>
-  <h2 style="text-align: center; margin-top: 250px;"><span class="bold">Part 4 of 7:</span><br>Turning the meanings of words into geometry</h2>
-</section>
-
-<section>
-  <h2 style="text-align: center; margin-top: 250px;"><span class="bold">Part 5 of 7:</span><br>Connecting distant words with attention</h2>
-</section>
-
-<section>
-  <h2 style="text-align: center; margin-top: 250px;"><span class="bold">Part 6 of 7:</span><br>What syntax knows about reality</h2>
-</section>
-
-<section>
-  <h2 style="text-align: center; margin-top: 250px;"><span class="bold">Part 7 of 7:</span><br>Large Language Models (LLMs)</h2>
-</section>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<!-- your slides -->
-
-<!-- transformations: smooth functions from space to space -->
-<section data-background-iframe="demos/demo0-space/3-projections.html" data-background-interactive></section>
-
-<!-- your slides -->
-
-<!-- a network learns to fold space (2D → 3D) -->
 <section data-background-iframe="demos/demo3-generalization/4-snowflake.html" data-background-interactive></section>
 
-<!-- your slides -->
+<section>
+  <h2>Connecting neural fit-functions in layers</h2>
 
-<!-- unwinding a spiral -->
+  <p>Suppose we feed the output of one function into the next, and so on for many layers:</p>
+
+  <br>
+  <img style="height: 500px; display: block; margin: 0 auto;" src="img/network_three_layers.svg">
+</section>
+
+<section>
+  <h2>Connecting neural fit-functions in layers</h2>
+
+  <p>Suppose we feed the output of one function into the next, and so on for many layers:</p>
+
+  <br>
+  <img style="height: 500px; display: block; margin: 0 auto;" src="img/network_layers_braces.svg">
+
+  <br>
+  <p>The last layer fits the data, but the ones before it transform and fold the data's space.</p>
+</section>
+
+<section data-background-iframe="demos/demo0-space/3-projections.html" data-background-interactive></section>
+
 <section data-background-iframe="demos/demo3-generalization/3-spirals.html" data-background-interactive></section>
 
-<!-- your slides -->
-
-<!-- a circle inside a ring -->
 <section data-background-iframe="demos/demo3-generalization/2-circle.html" data-background-interactive></section>
 
-<!-- your slides -->
+<section>
+  <p style="text-align: center; margin-top: 200px;">Fitting a deep (many-layered) neural network lets it search for symmetries in the data.</p>
 
-<!-- word embeddings: click a word to make it the center -->
+  <p class="fragment" style="text-align: center; margin-top: 100px;">Many real-world datasets have hierarchical patterns of patterns and hidden symmetries.</p>
+
+  <div class="fragment">
+    <p style="text-align: center; margin-top: 100px;">Neural networks are good at finding them <span class="italic">as spatial shapes</span>.</p>
+    <p style="text-align: center;">They expect distance, continuity, and other geometric relationships to be meaningful.</p>
+  </div>
+</section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 5 of 8:</span> Words as geometry</h2>
+</section>
+
+<section>
+  <h2>Words as points in space</h2>
+
+  <div>
+    <br>
+    <p>On a computer, text is usually encoded by assigning every character a number:</p>
+    <p style="font-family: monospace; text-align: center;">a = 97, b = 98, c = 99...</p>
+  </div>
+
+  <div class="fragment">
+    <br><br>
+    <p>But this encoding doesn’t capture semantic meaning:</p>
+    <ul>
+      <li>“If” and “Whether” are close in meaning, but are spelled entirely differently.</li>
+      <li>“Showing” and “Snowing” are far in meaning, but are spelled nearly the same.</li>
+    </ul>
+  </div>
+
+  <br><br>
+  <p class="fragment">Remember that neural networks look for <span class="italic">spatial</span> patterns, and words encoded this way don’t reveal their relationships in space.</p>
+</section>
+
+<section>
+  <h2>Words as points in space</h2>
+
+  <br><br><br>
+  <p>Instead, train a model to map words to points in a 100-dimensional space.</p>
+
+  <br><br><br><br>
+  <p>Nearby points are similar words, faraway points are dissimilar, and arithmetic relationships correspond to relationships in meaning.</p>
+</section>
+
 <section data-background-iframe="demos/demo4-attention/1-embedding.html" data-background-interactive></section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 6 of 8:</span> Words in sentences and long texts</h2>
+</section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 7 of 8:</span><br>Syntax as world-modeling</h2>
+</section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 8 of 8:</span><br>Large Language Models (LLMs)</h2>
+</section>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 <!-- your slides -->
 
