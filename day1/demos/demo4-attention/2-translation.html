@@ -107,7 +107,6 @@ ready.then((t) => { tr = t; out.textContent = ""; input.focus(); }, (e) => { out
 Stage.loop(draw);
 Stage.cite([
   ["Model: OPUS-MT tc-big en→fr, J. Tiedemann & S. Thottingal (2020), CC-BY 4.0.", "https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-fr"],
-  ["A. Vaswani et al., <i>Attention Is All You Need</i> (2017).", "https://doi.org/10.48550/arXiv.1706.03762"],
 ], { x: 20, w: 1560, bottom: 884 }, { inline: true });
 Stage.nav("1-embedding.html", "3-verb-classes.html");
 window.demo = { get tr() { return tr; }, go: (s) => { input.value = s; return translate(); }, get res() { return res; } };

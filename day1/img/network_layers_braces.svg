@@ -23,49 +23,10 @@
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
      inkscape:zoom="0.56172775"
-     inkscape:cx="733.45139"
-     inkscape:cy="349.81359"
+     inkscape:cx="873.1988"
+     inkscape:cy="614.17653"
      inkscape:current-layer="svg95"
      showgrid="false" />
-  <line
-     x1="1194.5123"
-     y1="180.0549"
-     x2="1255.5123"
-     y2="180.0549"
-     stroke-width="3"
-     id="line71"
-     style="fill:#808080;stroke:#808080" />
-  <line
-     x1="1194.5123"
-     y1="244.05489"
-     x2="1255.5123"
-     y2="244.05489"
-     stroke-width="3"
-     id="line72"
-     style="fill:#808080;stroke:#808080" />
-  <line
-     x1="1194.5123"
-     y1="308.0549"
-     x2="1255.5123"
-     y2="308.0549"
-     stroke-width="3"
-     id="line73"
-     style="fill:#808080;stroke:#808080" />
-  <path
-     d="m 1272.5124,180.0549 -26,-8 8,8 -8,8 z"
-     id="path56-0"
-     sodipodi:nodetypes="ccccc"
-     style="fill:#808080;stroke:#808080" />
-  <path
-     d="m 1272.5124,244.0549 -26,-8 8,8 -8,8 z"
-     id="path72"
-     sodipodi:nodetypes="ccccc"
-     style="fill:#808080;stroke:#808080" />
-  <path
-     d="m 1272.5124,308.0549 -26,-8 8,8 -8,8 z"
-     id="path75"
-     sodipodi:nodetypes="ccccc"
-     style="fill:#808080;stroke:#808080" />
   <text
      x="190.18996"
      y="37.652794"
@@ -100,122 +61,122 @@
        style="font-style:normal"
        id="tspan105">yet another function</tspan></text>
   <path
-     d="m 94.578677,148.05489 c 202.800283,0 109.844293,-63.999999 312.644573,-63.999999"
+     d="m 94.77491,150.28567 c 202.80028,0 109.64806,-66.230779 312.44834,-66.230779"
      id="path1"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="M 94.578677,148.05489 H 407.22325"
+     d="m 94.77491,150.28567 312.44834,-2.23078"
      id="path2"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,148.05489 c 202.800283,0 109.844293,64 312.644573,64"
+     d="m 94.77491,150.28567 c 202.80028,0 109.64806,61.76922 312.44834,61.76922"
      id="path3"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,148.05489 c 202.800283,0 109.844293,128 312.644573,128"
+     d="m 94.77491,150.28567 c 202.80028,0 109.64806,125.76922 312.44834,125.76922"
      id="path4"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,148.05489 c 202.800283,0 109.844293,192 312.644573,192"
+     d="m 94.77491,150.28567 c 202.80028,0 109.64806,189.76922 312.44834,189.76922"
      id="path5"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,148.05489 c 202.800283,0 109.844293,256 312.644573,256"
+     d="m 94.77491,150.28567 c 202.80028,0 109.64806,253.76922 312.44834,253.76922"
      id="path6"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,212.05489 c 202.800283,0 109.844293,-127.999999 312.644573,-127.999999"
+     d="m 94.77491,214.28568 c 202.80028,0 109.64806,-130.230789 312.44834,-130.230789"
      id="path7"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,212.05489 c 202.800283,0 109.844293,-64 312.644573,-64"
+     d="m 94.77491,214.28568 c 202.80028,0 109.64806,-66.23079 312.44834,-66.23079"
      id="path8"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,212.05489 312.644573,0"
+     d="m 94.77491,214.28568 312.44834,-2.23079"
      id="path9"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,212.05489 c 202.800283,0 109.844293,64 312.644573,64"
+     d="m 94.77491,214.28568 c 202.80028,0 109.64806,61.76921 312.44834,61.76921"
      id="path10"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,212.05489 c 202.800283,0 109.844293,128 312.644573,128"
+     d="m 94.77491,214.28568 c 202.80028,0 109.64806,125.76921 312.44834,125.76921"
      id="path11"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,212.05489 c 202.800283,0 109.844293,192 312.644573,192"
+     d="m 94.77491,214.28568 c 202.80028,0 109.64806,189.76921 312.44834,189.76921"
      id="path12"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,276.05489 c 202.800283,0 109.844293,-191.999999 312.644573,-191.999999"
+     d="m 94.77491,278.28568 c 202.80028,0 109.64806,-194.230789 312.44834,-194.230789"
      id="path13"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,276.05489 c 202.800283,0 109.844293,-128 312.644573,-128"
+     d="m 94.77491,278.28568 c 202.80028,0 109.64806,-130.23079 312.44834,-130.23079"
      id="path14"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,276.05489 c 202.800283,0 109.844293,-64 312.644573,-64"
+     d="m 94.77491,278.28568 c 202.80028,0 109.64806,-66.23079 312.44834,-66.23079"
      id="path15"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="M 94.578677,276.05489 H 407.22325"
+     d="m 94.77491,278.28568 312.44834,-2.23079"
      id="path16"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,276.05489 c 202.800283,0 109.844293,64 312.644573,64"
+     d="m 94.77491,278.28568 c 202.80028,0 109.64806,61.76921 312.44834,61.76921"
      id="path17"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,276.05489 c 202.800283,0 109.844293,128 312.644573,128"
+     d="m 94.77491,278.28568 c 202.80028,0 109.64806,125.76921 312.44834,125.76921"
      id="path18"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,340.05489 c 202.800283,0 109.844293,-255.999999 312.644573,-255.999999"
+     d="m 94.77491,342.28568 c 202.80028,0 109.64806,-258.230789 312.44834,-258.230789"
      id="path19"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,340.05489 c 202.800283,0 109.844293,-192 312.644573,-192"
+     d="m 94.77491,342.28568 c 202.80028,0 109.64806,-194.23079 312.44834,-194.23079"
      id="path20"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,340.05489 c 202.800283,0 109.844293,-128 312.644573,-128"
+     d="m 94.77491,342.28568 c 202.80028,0 109.64806,-130.23079 312.44834,-130.23079"
      id="path21"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,340.05489 c 202.800283,0 109.844293,-64 312.644573,-64"
+     d="m 94.77491,342.28568 c 202.80028,0 109.64806,-66.23079 312.44834,-66.23079"
      id="path22"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="M 94.578677,340.05489 H 407.22325"
+     d="m 94.77491,342.28568 312.44834,-2.23079"
      id="path23"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
   <path
-     d="m 94.578677,340.05489 c 202.800283,0 109.844293,64 312.644573,64"
+     d="m 94.77491,342.28568 c 202.80028,0 109.64806,61.76921 312.44834,61.76921"
      id="path24"
      sodipodi:nodetypes="cc"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round" />
@@ -370,77 +331,77 @@
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round"
      sodipodi:nodetypes="cc" />
   <path
-     d="m 827.86784,116.05487 c 202.80026,0 109.84428,64.00003 312.64456,64.00003"
+     d="m 827.86784,116.05487 c 202.80026,0 110.10678,66.23081 312.90706,66.23081"
      id="path55"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round"
      sodipodi:nodetypes="cc" />
   <path
-     d="m 827.86784,116.05487 c 202.80026,0 110.49171,128.00003 313.29196,128.00003"
+     d="m 827.86784,116.05487 c 202.80026,0 110.10681,130.23081 312.90706,130.23081"
      id="path56"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round"
      sodipodi:nodetypes="cc" />
   <path
-     d="m 827.86784,116.05487 c 202.80026,0 109.84428,192.00003 312.64456,192.00003"
+     d="m 827.86784,116.05487 c 202.80026,0 110.10678,194.23081 312.90706,194.23081"
      id="path57"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round"
      sodipodi:nodetypes="cc" />
   <path
-     d="m 827.86784,180.05487 312.64456,3e-5"
+     d="m 827.86784,180.05487 312.90706,2.23081"
      id="path58"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round"
      sodipodi:nodetypes="cc" />
   <path
-     d="m 827.86784,180.05487 c 202.80026,0 110.49171,64.00003 313.29196,64.00003"
+     d="m 827.86784,180.05487 c 202.80026,0 110.10681,66.23081 312.90706,66.23081"
      id="path59"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round"
      sodipodi:nodetypes="cc" />
   <path
-     d="m 827.86784,180.05487 c 202.80026,0 109.84428,128.00003 312.64456,128.00003"
+     d="m 827.86784,180.05487 c 202.80026,0 110.10678,130.23081 312.90706,130.23081"
      id="path60"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round"
      sodipodi:nodetypes="cc" />
   <path
-     d="m 827.86784,244.05487 c 202.80026,0 109.84428,-63.99997 312.64456,-63.99997"
+     d="m 827.86784,244.05487 c 202.80026,0 110.10678,-61.76919 312.90706,-61.76919"
      id="path61"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round"
      sodipodi:nodetypes="cc" />
   <path
-     d="m 827.86784,244.05487 313.29196,3e-5"
+     d="m 827.86784,244.05487 312.90706,2.23081"
      id="path62"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round"
      sodipodi:nodetypes="cc" />
   <path
-     d="m 827.86784,244.05487 c 202.80026,0 109.84428,64.00003 312.64456,64.00003"
+     d="m 827.86784,244.05487 c 202.80026,0 110.10678,66.23081 312.90706,66.23081"
      id="path63"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round"
      sodipodi:nodetypes="cc" />
   <path
-     d="m 827.86784,308.05487 c 202.80026,0 109.84428,-127.99997 312.64456,-127.99997"
+     d="m 827.86784,308.05487 c 202.80026,0 110.10678,-125.76919 312.90706,-125.76919"
      id="path64"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round"
      sodipodi:nodetypes="cc" />
   <path
-     d="m 827.86784,308.05487 c 202.80026,0 110.49171,-63.99997 313.29196,-63.99997"
+     d="m 827.86784,308.05487 c 202.80026,0 110.10681,-61.76919 312.90706,-61.76919"
      id="path65"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round"
      sodipodi:nodetypes="cc" />
   <path
-     d="m 827.86784,308.05487 312.64456,3e-5"
+     d="m 827.86784,308.05487 312.90706,2.23081"
      id="path66"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round"
      sodipodi:nodetypes="cc" />
   <path
-     d="m 827.86784,372.05493 c 202.80026,0 109.84428,-192.00003 312.64456,-192.00003"
+     d="m 827.86784,372.05493 c 202.80026,0 110.10678,-189.76925 312.90706,-189.76925"
      id="path67"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round"
      sodipodi:nodetypes="cc" />
   <path
-     d="m 827.86784,372.05493 c 202.80026,0 110.49171,-128.00003 313.29196,-128.00003"
+     d="m 827.86784,372.05493 c 202.80026,0 110.10681,-125.76925 312.90706,-125.76925"
      id="path68"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round"
      sodipodi:nodetypes="cc" />
   <path
-     d="m 827.86784,372.05493 c 202.80026,0 109.84428,-64.00003 312.64456,-64.00003"
+     d="m 827.86784,372.05493 c 202.80026,0 110.10678,-61.76925 312.90706,-61.76925"
      id="path69"
      style="fill:none;stroke:#808080;stroke-width:2.29153;stroke-linecap:round"
      sodipodi:nodetypes="cc" />
@@ -510,94 +471,6 @@
    id="tspan99">y</tspan> functions in <tspan
    style="font-style:italic;stroke-width:1.14576"
    id="tspan100">H</tspan></text>
-  <g
-     id="g6"
-     transform="translate(-73.264524,-619.51359)">
-    <rect
-       x="113.84321"
-       y="740.56848"
-       width="54"
-       height="54"
-       fill="#fbd5b0"
-       stroke="#000000"
-       stroke-width="2.5"
-       id="rect74-8" />
-    <text
-       x="140.84322"
-       y="772.56848"
-       text-anchor="middle"
-       font-family="Helvetica, Arial, sans-serif"
-       font-size="25px"
-       font-style="italic"
-       id="text74-0">x<tspan
-   dy="7"
-   font-size="16px"
-   font-style="normal"
-   id="tspan74-2">1</tspan></text>
-    <rect
-       x="113.84321"
-       y="804.56848"
-       width="54"
-       height="54"
-       fill="#fbd5b0"
-       stroke="#000000"
-       stroke-width="2.5"
-       id="rect75-4" />
-    <text
-       x="140.84322"
-       y="836.56848"
-       text-anchor="middle"
-       font-family="Helvetica, Arial, sans-serif"
-       font-size="25px"
-       font-style="italic"
-       id="text75-8">x<tspan
-   dy="7"
-   font-size="16px"
-   font-style="normal"
-   id="tspan75-3">2</tspan></text>
-    <rect
-       x="113.84321"
-       y="868.56848"
-       width="54"
-       height="54"
-       fill="#fbd5b0"
-       stroke="#000000"
-       stroke-width="2.5"
-       id="rect76-9" />
-    <text
-       x="140.84322"
-       y="900.56848"
-       text-anchor="middle"
-       font-family="Helvetica, Arial, sans-serif"
-       font-size="25px"
-       font-style="italic"
-       id="text76-0">x<tspan
-   dy="7"
-   font-size="16px"
-   font-style="normal"
-   id="tspan76-5">3</tspan></text>
-    <rect
-       x="113.84321"
-       y="932.56848"
-       width="54"
-       height="54"
-       fill="#fbd5b0"
-       stroke="#000000"
-       stroke-width="2.5"
-       id="rect77-2" />
-    <text
-       x="140.84322"
-       y="964.56854"
-       text-anchor="middle"
-       font-family="Helvetica, Arial, sans-serif"
-       font-size="25px"
-       font-style="italic"
-       id="text77-2">x<tspan
-   dy="7"
-   font-size="16px"
-   font-style="normal"
-   id="tspan77-7">4</tspan></text>
-  </g>
   <g
      id="g7"
      transform="translate(49.380014,-619.51359)">
@@ -837,71 +710,190 @@
    font-style="normal"
    id="tspan94">5</tspan></text>
   </g>
-  <g
-     id="g9"
-     transform="translate(-73.33077,-619.51358)">
-    <rect
-       x="1213.8431"
-       y="772.56848"
-       width="54"
-       height="54"
-       fill="#e2d2ef"
-       stroke="#000000"
-       stroke-width="2.5"
-       id="rect100" />
-    <text
-       x="1240.8431"
-       y="804.56848"
-       text-anchor="middle"
-       font-family="Helvetica, Arial, sans-serif"
-       font-size="25px"
-       font-style="italic"
-       id="text100">y<tspan
+  <line
+     x1="1194.7749"
+     y1="182.28568"
+     x2="1255.7749"
+     y2="182.28568"
+     stroke-width="3"
+     id="line71-3"
+     style="fill:#808080;stroke:#808080" />
+  <line
+     x1="1194.7749"
+     y1="246.28568"
+     x2="1255.7749"
+     y2="246.28568"
+     stroke-width="3"
+     id="line72-8"
+     style="fill:#808080;stroke:#808080" />
+  <line
+     x1="1194.7749"
+     y1="310.28561"
+     x2="1255.7749"
+     y2="310.28561"
+     stroke-width="3"
+     id="line73-0"
+     style="fill:#808080;stroke:#808080" />
+  <rect
+     x="40.77491"
+     y="123.28567"
+     width="54"
+     height="54"
+     fill="#fbd5b0"
+     stroke="#000000"
+     stroke-width="2.5"
+     id="rect74" />
+  <text
+     x="67.77491"
+     y="155.28566"
+     text-anchor="middle"
+     font-family="Helvetica, Arial, sans-serif"
+     font-size="25px"
+     font-style="italic"
+     id="text74">x<tspan
    dy="7"
    font-size="16px"
    font-style="normal"
-   id="tspan100-3">1</tspan></text>
-    <rect
-       x="1213.8431"
-       y="836.56848"
-       width="54"
-       height="54"
-       fill="#e2d2ef"
-       stroke="#000000"
-       stroke-width="2.5"
-       id="rect101" />
-    <text
-       x="1240.8431"
-       y="868.56848"
-       text-anchor="middle"
-       font-family="Helvetica, Arial, sans-serif"
-       font-size="25px"
-       font-style="italic"
-       id="text101">y<tspan
+   id="tspan74">1</tspan></text>
+  <rect
+     x="40.77491"
+     y="187.28568"
+     width="54"
+     height="54"
+     fill="#fbd5b0"
+     stroke="#000000"
+     stroke-width="2.5"
+     id="rect75" />
+  <text
+     x="67.77491"
+     y="219.28568"
+     text-anchor="middle"
+     font-family="Helvetica, Arial, sans-serif"
+     font-size="25px"
+     font-style="italic"
+     id="text75">x<tspan
    dy="7"
    font-size="16px"
    font-style="normal"
-   id="tspan101">2</tspan></text>
-    <rect
-       x="1213.8431"
-       y="900.56848"
-       width="54"
-       height="54"
-       fill="#e2d2ef"
-       stroke="#000000"
-       stroke-width="2.5"
-       id="rect102" />
-    <text
-       x="1240.8431"
-       y="932.56848"
-       text-anchor="middle"
-       font-family="Helvetica, Arial, sans-serif"
-       font-size="25px"
-       font-style="italic"
-       id="text102">y<tspan
+   id="tspan75">2</tspan></text>
+  <rect
+     x="40.77491"
+     y="251.28568"
+     width="54"
+     height="54"
+     fill="#fbd5b0"
+     stroke="#000000"
+     stroke-width="2.5"
+     id="rect76" />
+  <text
+     x="67.77491"
+     y="283.28568"
+     text-anchor="middle"
+     font-family="Helvetica, Arial, sans-serif"
+     font-size="25px"
+     font-style="italic"
+     id="text76">x<tspan
    dy="7"
    font-size="16px"
    font-style="normal"
-   id="tspan102">3</tspan></text>
-  </g>
+   id="tspan76">3</tspan></text>
+  <rect
+     x="40.77491"
+     y="315.28568"
+     width="54"
+     height="54"
+     fill="#fbd5b0"
+     stroke="#000000"
+     stroke-width="2.5"
+     id="rect77" />
+  <text
+     x="67.77491"
+     y="347.28568"
+     text-anchor="middle"
+     font-family="Helvetica, Arial, sans-serif"
+     font-size="25px"
+     font-style="italic"
+     id="text77">x<tspan
+   dy="7"
+   font-size="16px"
+   font-style="normal"
+   id="tspan77">4</tspan></text>
+  <rect
+     x="1140.7749"
+     y="155.28568"
+     width="54"
+     height="54"
+     fill="#e2d2ef"
+     stroke="#000000"
+     stroke-width="2.5"
+     id="rect100-2" />
+  <text
+     x="1167.7749"
+     y="187.28568"
+     text-anchor="middle"
+     font-family="Helvetica, Arial, sans-serif"
+     font-size="25px"
+     font-style="italic"
+     id="text100-4">y<tspan
+   dy="7"
+   font-size="16px"
+   font-style="normal"
+   id="tspan100-8">1</tspan></text>
+  <rect
+     x="1140.7749"
+     y="219.28568"
+     width="54"
+     height="54"
+     fill="#e2d2ef"
+     stroke="#000000"
+     stroke-width="2.5"
+     id="rect101-3" />
+  <text
+     x="1167.7749"
+     y="251.28568"
+     text-anchor="middle"
+     font-family="Helvetica, Arial, sans-serif"
+     font-size="25px"
+     font-style="italic"
+     id="text101-9">y<tspan
+   dy="7"
+   font-size="16px"
+   font-style="normal"
+   id="tspan101-0">2</tspan></text>
+  <rect
+     x="1140.7749"
+     y="283.28568"
+     width="54"
+     height="54"
+     fill="#e2d2ef"
+     stroke="#000000"
+     stroke-width="2.5"
+     id="rect102-5" />
+  <text
+     x="1167.7749"
+     y="315.28568"
+     text-anchor="middle"
+     font-family="Helvetica, Arial, sans-serif"
+     font-size="25px"
+     font-style="italic"
+     id="text102-2">y<tspan
+   dy="7"
+   font-size="16px"
+   font-style="normal"
+   id="tspan102-2">3</tspan></text>
+  <path
+     d="m 1272.7748,182.28567 -26,-8 8,8 -8,8 z"
+     id="path56-02"
+     sodipodi:nodetypes="ccccc"
+     style="fill:#808080;stroke:#808080" />
+  <path
+     d="m 1272.7748,246.28567 -26,-8 8,8 -8,8 z"
+     id="path72-3"
+     sodipodi:nodetypes="ccccc"
+     style="fill:#808080;stroke:#808080" />
+  <path
+     d="m 1272.7748,310.28563 -26,-8 8,8 -8,8 z"
+     id="path75-9"
+     sodipodi:nodetypes="ccccc"
+     style="fill:#808080;stroke:#808080" />
 </svg>

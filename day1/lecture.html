@@ -287,7 +287,7 @@
 <section>
   <p style="text-align: center; margin-top: 200px;">Fitting a deep (many-layered) neural network lets it search for symmetries in the data.</p>
 
-  <p class="fragment" style="text-align: center; margin-top: 100px;">Many real-world datasets have hierarchical patterns of patterns and hidden symmetries.</p>
+  <p class="fragment" style="text-align: center; margin-top: 100px;">Many real-world datasets have hierarchical structure and hidden symmetries.</p>
 
   <div class="fragment">
     <p style="text-align: center; margin-top: 100px;">Neural networks are good at finding them <span class="italic">as spatial shapes</span>.</p>
@@ -338,8 +338,53 @@
 </section>
 
 <section>
+  <h2>Relationships among words</h2>
+  <div class="cite"><a href="https://doi.org/10.48550/arXiv.1409.0473" target="_blank" rel="noopener">D. Bahdanau, K. Cho, Y. Bengio, <i>Neural Machine Translation by Jointly Learning to Align and Translate</i> (2016).</a></div>
+
+  <p>The meaning of a text is not just the words, but also their relationships in sequence.</p>
+
+  <div class="fragment">
+    <p>To predict a word, we need to know how much the other words matter: its <span class="bold">attention matrix</span>.</p>
+
+    <div style="height: 420px; display: flex; justify-content: center; align-items: flex-end; gap: 60px; margin-bottom: 14px;">
+      <img style="height: calc(100% * 422 / 534);" src="img/self-attention.gif">
+      <img style="height: 100%;" src="img/self-attention-matrix.svg">
+    </div>
+  </div>
+
+  <br>
+  <p class="fragment">Language models learn which word to predict and how much the others matter in a single fit.</p>
+</section>
+
+<section data-background-iframe="demos/demo4-attention/2-translation.html" data-background-interactive></section>
+
+<section>
   <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 7 of 8:</span><br>Syntax as world-modeling</h2>
 </section>
+
+<section>
+  <h2>What we've established so far</h2>
+
+  <ul>
+    <li class="fragment">Neural networks fit the shape of any given dataset.</li>
+    <li class="fragment">Deep (many-layered) neural networks find hierarchical structure and hidden symmetries.</li>
+    <li class="fragment">The meanings of words can be encoded as points in a geometric space.</li>
+    <li class="fragment">Relationships among words can be encoded as attention matrices.</li>
+  </ul>
+
+  <br>
+  <p class="fragment">If we fit a neural network to trillions of words of human-generated text, it will find hidden relationships among those words and be able to predict the sorts of things people say.</p>
+
+  <br>
+  <p class="fragment">But are these “sorts of things” just syntax and style or are they knowledge about the world and methods of human reasoning?</p>
+
+  <br>
+  <p class="fragment">As it turns out, language carries hints of world-modeling in its syntax. As an example, let's look at <span class="bold">verb microclasses</span>.</p>
+</section>
+
+<section data-background-iframe="demos/demo4-attention/3-verb-classes.html?stage=1" data-background-interactive></section>
+<section data-background-iframe="demos/demo4-attention/3-verb-classes.html?stage=2" data-background-interactive></section>
+<section data-background-iframe="demos/demo4-attention/3-verb-classes.html?stage=3" data-background-interactive></section>
 
 <section>
   <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 8 of 8:</span><br>Large Language Models (LLMs)</h2>
@@ -349,31 +394,6 @@
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-<!-- your slides -->
-
-<!-- attention in English → French translation (OPUS-MT, with long-distance gender agreement) -->
-<section data-background-iframe="demos/demo4-attention/2-translation.html" data-background-interactive></section>
-
-<!-- your slides -->
-
-<!-- verb classes, in three steps: the table; + the ungrammatical ones colored; + the class names -->
-<section data-background-iframe="demos/demo4-attention/3-verb-classes.html?stage=1" data-background-interactive></section>
-<section data-background-iframe="demos/demo4-attention/3-verb-classes.html?stage=2" data-background-interactive></section>
-<section data-background-iframe="demos/demo4-attention/3-verb-classes.html?stage=3" data-background-interactive></section>
-
-<!-- your slides -->
 
 </div>
 </div>
