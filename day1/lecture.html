@@ -136,15 +136,98 @@
 </section>
 
 <section>
-  <h2></h2>
+  <h2>Data as geometry</h2>
 
+  <p>Any data that can be expressed as numbers can be drawn as points in space.</p>
 
+  <div style="display: grid; grid-template-columns: 760px 600px; column-gap: 60px; margin-bottom: 20px;">
+    <p class="fragment" data-fragment-index="1">Example: each measurement of the pressure and temperature of seawater is a <span style="white-space: nowrap;">2-dimensional</span> point.</p>
+    <p class="fragment" data-fragment-index="2">Add salinity measurements, and they're points in a <span style="white-space: nowrap;">3-dimensional</span> space.</p>
+    <div class="seawater-plot fragment" data-fragment-index="1" data-dims="2" style="width: 760px; height: 330px;"></div>
+    <div class="seawater-plot fragment" data-fragment-index="2" data-dims="3" style="width: 600px; height: 330px;"></div>
+  </div>
 
+  <br>
+  <p class="fragment" data-fragment-index="3">If we measure hundreds of quantities, the data spaces have hundreds of dimensions.</p>
+
+  <p class="fragment" data-fragment-index="3">We can't visualize high-dimensional spaces, but we can describe them mathematically.</p>
 </section>
 
 <section>
-  <h2 style="text-align: center; margin-top: 250px;"><span class="bold">Part 2 of 7:</span><br>Fitting any shape with neural networks</h2>
+  <h2>Fitting data</h2>
+
+  <p>Data points only tell us what's happening at specific points: when and where they were measured. We often want to know what's happening between and beyond those points.</p>
+
+  <div class="fragment">
+    <p>A model is a function that makes predictions everywhere.</p>
+    <img style="height: 300px; display: block; margin: 0 auto;" src="img/curve_fit.svg">
+  </div>
+
+  <br><br>
+  <p class="fragment">We usually create models by defining a function in terms of tunable <span class="bold">parameters</span> and <span class="bold">optimizing</span> the parameters to fit some “training” data.</p>
 </section>
+
+<section data-background-iframe="demos/demo0-space/2-ocean-model.html" data-background-interactive></section>
+
+<section>
+  <h2>Parameterizing a function</h2>
+
+  <p>Consider the following S-shaped curve with 3 parameters to control its shape:</p>
+
+  <img style="height: 220px; display: block; margin: 0 auto;" src="img/scaling_logistic.svg">
+
+  <div class="fragment">
+    <br>
+    <p>Add these curves together with different parameters to build any smooth shape:</p>
+
+    <iframe class="at" style="left: 90px; top: 548px; width: 1420px; height: 340px; border: none;" data-src="demos/demo2-compression/logistic-terms.html"></iframe>
+  </div>
+</section>
+
+<section>
+  <p style="text-align: center; margin-top: 200px;">What I've just shown you is a single-layer neural network.</p>
+
+  <p class="fragment" style="text-align: center; margin-top: 100px;">Although neural networks are just fit-functions, they were invented to describe brains.</p>
+
+  <h2 class="fragment" style="text-align: center; margin-top: 100px;"><span class="bold">Part 2 of 7:</span><br>Fitting any shape with neural networks</h2>
+</section>
+
+<section>
+  <h2>A brain cell is (approximately) a function</h2>
+  <div class="cite"><a href="https://doi.org/10.1007/BF02478259" target="_blank" rel="noopener">W. McCulloch and W. Pitts, <i>A Logical Calculus of the Ideas Immanent in Nervous Activity</i> (1943).</a></div>
+
+  <img style="height: 720px; display: block; margin: 0 auto;" src="img/real_neuron_artificial_neurons-5x3-0.svg">
+</section>
+
+<section>
+  <h2>A brain cell is (approximately) a function</h2>
+  <div class="cite"><a href="https://doi.org/10.1007/BF02478259" target="_blank" rel="noopener">W. McCulloch and W. Pitts, <i>A Logical Calculus of the Ideas Immanent in Nervous Activity</i> (1943).</a></div>
+
+  <img style="height: 720px; display: block; margin: 0 auto;" src="img/real_neuron_artificial_neurons-5x3.svg">
+</section>
+
+<section>
+  <h2>But artificial neurons are very different from real neurons!</h2>
+
+  <table class="center_table">
+    <tr><td><span class="bold" style="text-decoration: underline;">Artificial neurons</span></td><td><span class="bold" style="text-decoration: underline;">Real neurons</span></td></tr>
+    <tr class="fragment"><td>inputs/outputs are arrays of numbers</td><td>data are pulses, timing carries information</td></tr>
+    <tr class="fragment"><td>only connections matter</td><td>chemicals (hormones) bypass connections</td></tr>
+    <tr class="fragment"><td>deterministic sum of building blocks</td><td>noisy, history-dependent, and chaotic</td></tr>
+    <tr class="fragment"><td>optimized by tuning the building block<br>parameters for the best fit</td><td>optimized by local rules,<br>chemical signals, and evolution</td></tr>
+    <tr class="fragment"><td>organized in layers (next slide)</td><td>loosely modular, heavily cross-wired</td></tr>
+  </table>
+
+  <br><br>
+  <p class="fragment">Artificial neurons are inspired by real neurons the way airplanes are inspired by birds.</p>
+</section>
+
+
+
+
+
+
+
 
 <section>
   <h2 style="text-align: center; margin-top: 250px;"><span class="bold">Part 3 of 7:</span><br>Finding hidden symmetries with deep learning</h2>
@@ -179,50 +262,6 @@
 
 
 
-
-<section>
-  <h2>Data as points in space</h2>
-
-  <p>When we measure something, we can express it as a number, even if it’s just 0 or 1.</p>
-
-  <p class="fragment" data-fragment-index="1">We usually measure a few attributes together, such as temperature and pressure of seawater.</p>
-
-  <!-- two columns, each with its text above its figure (a grid, so the figures line up even if the
-       texts wrap to different numbers of lines); the figures' labels are the same size as the text;
-       the 2D and rotatable 3D scatter plots are drawn by demos/seawater_plots.js -->
-  <div style="display: grid; grid-template-columns: 760px 600px; column-gap: 60px; margin-bottom: 20px;">
-    <p class="fragment" data-fragment-index="2">Those two numbers can be drawn in a scatter-plot as a 2-dimensional point on paper.</p>
-    <p class="fragment" data-fragment-index="3">Add a salinity measurement, and it’s a <span style="white-space: nowrap;">3-dimensional</span> point in space.</p>
-    <div class="seawater-plot fragment" data-fragment-index="2" data-dims="2" style="width: 760px; height: 330px;"></div>
-    <div class="seawater-plot fragment" data-fragment-index="3" data-dims="3" style="width: 600px; height: 330px;"></div>
-  </div>
-
-  <br>
-  <p class="fragment" data-fragment-index="4">Add longitude, latitude, and other attributes and the space will have many more dimensions.</p>
-</section>
-
-<!-- your slides -->
-
-<!-- a model: a smooth function from the data's space to the prediction -->
-<section data-background-iframe="demos/demo0-space/2-ocean-model.html" data-background-interactive></section>
-
-<!-- your slides -->
-
-<section>
-  <h2>Building any smooth function</h2>
-
-  <p>Consider the following building block: an S-shaped curve that can be reshaped 3 ways.</p>
-
-  <img style="height: 220px; display: block; margin: 0 auto;" src="img/scaling_logistic.svg">
-
-  <div class="fragment">
-    <br>
-    <p>Build any shape by adding S-shaped curves with different parameter values:</p>
-
-    <!-- a small demo in the lower part of the slide: data-src, so it loads (fresh, all unchecked) when the slide is shown -->
-    <iframe class="at" style="left: 90px; top: 548px; width: 1420px; height: 340px; border: none;" data-src="demos/demo2-compression/logistic-terms.html"></iframe>
-  </div>
-</section>
 
 <!-- your slides -->
 
