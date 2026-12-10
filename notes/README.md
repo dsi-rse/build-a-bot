@@ -6,7 +6,7 @@ Read this before working here. Update it when decisions change; add to `log.md` 
 
 Browser-only applets for Jim Pivarski's four tutorial sessions that follow the lecture in `../ai-in-5-demos` (`index.html`, `video-transcript.txt`). 50–100 students use them at once, all from the same static site.
 
-Each day's directory has the students' worksheet (`dayN/README.md`, with links to the apps on GitHub Pages, https://dsi-rse.github.io/build-a-bot/, served from `main` /) and thin `index.html` pages that only configure shared code (see "The day pages" below). Jim's spec for all four days: 2026-12-09, in log.md.
+Each day's directory has Jim's lecture (`dayN/lecture.html`), the students' worksheet (`dayN/worksheet.md`, shown as `dayN/worksheet.html`, with links to the apps on GitHub Pages, https://dsi-rse.github.io/build-a-bot/, deployed by GitHub Actions since 2026-12-10), and thin `index.html` pages that only configure shared code (see "The day pages" below; lectures and worksheets: "Lectures and worksheets"). Jim's spec for all four days: 2026-12-09, in log.md.
 
 - **Day 1** (long lecture, 30 min exercises): base-LLM completion: intro, few-shot, cloze, generic problem-solver, chain of reasoning. `day1/`: base-LLM only.
 - **Day 2** (≥ 60 min): `day2/instruct-llm/` (instruct-LLM by default, «user» / «assistant» buttons; the tags-make-it-a-chatbot problem; rewriting the chatbot's history), then `day2/build-a-bot/` (four pieces, a basic chatbot).
@@ -19,8 +19,14 @@ Style: minimal, like ai-in-5-demos. Hardly any explanatory text on the pages; th
 ## Layout
 
 ```
-index.html               links to each day's apps and worksheets
-day1/ … day4/            the worksheets (README.md) and thin pages (index.html): see "The day pages"
+index.html               links to each day's apps, worksheets, and slides
+day1/ … day4/            lecture.html, worksheet.md (→ worksheet.html), img/, and thin pages (index.html): see "The day pages"
+day1/demos/              the Day 1 lecture's demos, copied from ai-in-5-demos (own common/ and lib/): see "Lectures and worksheets"
+dev-view.sh              local server for editing lectures and worksheets (tools/dev-view.py): live reload, worksheets rendered on the fly
+tools/worksheet.py       worksheet.md → worksheet.html (markdown-it-py); run by .github/workflows/pages.yml before deploying
+common/lecture.js, talk.css  the lectures' Reveal setup and slide typography (from ai-in-5-demos' index.html and talk.css)
+common/worksheet.{css,js}    the worksheets' look; problem checkboxes saved in localStorage
+lib/reveal/              reveal.js 6.0.2 (from ai-in-5-demos)
 common/completion.{js,css}  the completion pages (day1, day2/instruct-llm, completion-test): startCompletion(opts)
 common/stage.{js,css}    1600x900 scaled stage (from ai-in-5-demos), used by the completion pages
 common/llm-host.js       base model: phases check → download → gpu → ready/error
@@ -42,6 +48,29 @@ bot/                     the block language, shared by dev-test and (later) days
   drag.js        dragging, previewing, dropping: the target stays put, the preview is the result
 serve-llm.sh             local llama.cpp fallback for day1 (no WebGPU → localhost:8080)
 ```
+
+## Lectures and worksheets (2026-12-10)
+
+Jim's spec, 2026-12-10 (log.md). Jim edits the lectures' HTML and the worksheets' Markdown while looking at `./dev-view.sh [PORT]` (default 8000).
+
+- **Lectures** (`dayN/lecture.html`): reveal.js decks on a 1600 × 900 canvas, set up by `startLecture({ warmUp })` in `common/lecture.js` (index.html's script from ai-in-5-demos: `hash: true`, `preloadIframes: false`, the keyboard handed to demo iframes, hold R for the 16:9 frame, which also shows `TranslatorHost.status`). Skeletons: Jim writes the text where the `<!-- your slides -->` comments are.
+  - **Day 1** is the ai-in-5-demos sequence up to, not including, the few-shot demo (that's the students' Day 1 exercise). In Jim's order: "Data as points in space" (verbatim, with `demos/seawater_plots.js`), ocean model, "Building any smooth function" (verbatim, `logistic-terms.html` inline), adaptive image, projections, snowflake, spirals, circle, embedding, translation, verb classes × 3. (The talk had projections before the S-curves and circle before spirals.) It loads TF.js + `tf-host.js` (shared TF, warm-up of the 5 TF demos) and `translator-host.js` (the OPUS-MT model, ~340 MB from HuggingFace, cached; starts 3 s after load).
+  - **Days 2–4**: a few still images (the transcript-passing cartoons), with the talk's headings: Day 2 basic-chatbot.png, Day 3 tool-web-search.png, Day 4 tool-reasoning.png and tool-agent.png (redstone.png from "Two fronts" is in day4/img, unused). The other images are in day1/img, including some only index-v1 used.
+- **`day1/demos/`** keeps the reference layout (`common/`, `lib/` next to the `demoN-*/` folders: `../common/…`, and `tf.js` finds `lib/tf.min.js` from its own URL), with only the files those pages need, from the `jpivarski-long-distance-gender-agreement-example` branch (the OPUS-MT translation demo, with semantically derived gender agreement: checked, "She bought a horse/cow, and it runs quickly" → il/elle, "…because it was closed/too tired" → elle/il). `Stage.nav` arrows (standalone only) follow the lecture's order. Changes from the reference:
+  - **`4-adaptive-image.html`**: no loss number, no loss-vs-iteration plot, no "Kansas City Confidential" credit; the panel is the stage's full width and the boxes are 740 px (were 500), with their captions; the buttons are centered under them. `image-common.js` (only this page uses the copy) has `PANEL`, and no `credit()`.
+  - **`3-verb-classes.html?stage=1|2|3`** (three slides; standalone, 3): 1 the table alone (no ungrammatical color, no key); 2 + the colors and the key; 3 + the rule and class names under the columns. Hidden with `visibility`, so nothing moves. The verbs chosen in each column are kept in sessionStorage (`verb-classes-idx`), so the next stage shows the same ones. Separate slides rather than steps in one page: stage.js posts ← / → to Reveal before a page's own listeners, and a demo iframe reloads on every visit.
+  - **`1-embedding.html`: click a word to walk to it.** Drawing is a *scene* (items: word or an expression's ring, position in px from the plot's center, alpha, "centerness" 0–1; lines between items; the center's current position, for which side labels go on). `computeView(v, exclude, single, ref)` is lookup's old body (identical result for typed words: checked against the original, same points and zoom). Clicking a word or its dot (pointer cursor; not the center, not during a walk) calls `walkTo(word)`:
+    - the new view is computed with its layout **mirrored and turned to match** the words on screen (2D Procrustes, `align()`), and bestRotation may then turn it only ±30° (`ALIGN_WINDOW`), so the walk doesn't spin;
+    - words of either view that the other lacks get positions in it with `placeInto()`: fixed distance from that view's center (dissimilarity − its shift), direction by stress majorization against the view's own points;
+    - 0.5 s (`FADE_IN`): the new center turns blue, its lines fade in from where it is, words that will be in view at the end fade in where they are now (usually off-screen: the zoom never shows past the 500 candidates);
+    - 1.6 s (`MOVE`, cubic ease): every point moves on a straight line in screen space to its new place; the old lines and highlight fade out; words in view only at the start fade out as they go; words in view at neither end aren't drawn (without that, the middle of the move was crowded with passers-by);
+    - then the new view is the view. ~0.3 s to compute at the click; 60 fps during the walk (Chrome, M-series Mac). Typing + Enter is still an instant jump. Walking from an expression's view works (the ring fades out).
+- **Worksheets** (`dayN/worksheet.md`, renamed from README.md on 2026-12-10): `tools/worksheet.py` (markdown-it-py: commonmark + tables + strikethrough, raw HTML allowed) makes the page; `python3 tools/worksheet.py` writes `worksheet.html` next to every `*/worksheet.md` (gitignored; the Pages workflow runs it), and dev-view renders them per request without writing anything.
+  - **A problem** (Jim): a heading whose text starts with "Problem", after an optional section number (`## 3. Problem: …`). It runs until the next heading of the same or higher level, or a `---`, which then isn't drawn. It becomes `<section class="problem" id>` (a box with a blue left rule and a pale tint) with a checkbox at the start of its heading. Checked: the whole problem grey (opacity 0.4, grayscale); no instructions on the page (Jim). ids are heading slugs; a heading that's just "Problem" (Day 1) is prefixed with its section's slug (`3-cloze--problem`), so they don't depend on order.
+  - Saved per worksheet in `localStorage["build-a-bot-worksheet:dayN"]`: a JSON list of checked ids.
+  - Day 1's four `**Problem:**` paragraphs became `### Problem` headings (first word capitalized); the other days' headings already matched. "**Question:**" in Day 1 §1 isn't a problem.
+- **`./dev-view.sh`** (python3 with markdown-it-py, else `uv run --with markdown-it-py`): `tools/dev-view.py`, like the reference's serve-live.py. 127.0.0.1 only, `Cache-Control: no-store`; `*/lecture.html`, the worksheets, and `index.html` get a script that polls `/__mtime` (newest mtime in the repo, except .git, FOR-REFERENCE, lib, node_modules) every 500 ms and reloads (a worksheet at the same scroll position; a lecture on the same slide by its hash). The apps and the demo pages don't get it (a reload would restart a model download; demo iframes reload with their lecture). tools/worksheet.py is reloaded on each request.
+- **Deploy** (`.github/workflows/pages.yml`, Pages source "GitHub Actions", set by Jim): on push to main or by hand: checkout → setup-python → `pip install markdown-it-py` → `python tools/worksheet.py` → configure-pages → upload-pages-artifact (path `.`; it leaves out .git, .github, and dotfiles) → deploy-pages. Action versions checked 2026-12-10 (checkout v7, setup-python v7, configure-pages v6, upload-pages-artifact v5, deploy-pages v5). Not run yet (Jim pushes). No Jekyll any more.
 
 ## Base model loading (day1)
 

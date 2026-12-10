@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Day 1 lecture</title>
+<!-- reveal.js 6.0.2, vendored in ../lib/reveal (no build step, works offline) -->
+<link rel="stylesheet" href="../lib/reveal/reset.css">
+<link rel="stylesheet" href="../lib/reveal/reveal.css">
+<!-- the demos' colors and fonts, then the slides' own typography -->
+<link rel="stylesheet" href="../common/stage.css">
+<link rel="stylesheet" href="../common/talk.css">
+</head>
+<body>
+<!--
+  HOW THIS WORKS
+  Run ./dev-view.sh at the top of the repo and open http://localhost:8000/day1/lecture.html
+  (it reloads this page, on the same slide, whenever it or anything it uses is saved).
+
+  Each <section> is one slide: a 1600 x 900 canvas, scaled as a whole to fit the screen.
+    * Ordinary content (headings, paragraphs, lists) flows from the top-left inside a margin.
+    * For exact placement, give an element class="at" and position it in slide pixels:
+        <div class="at" style="left: 900px; top: 300px; width: 600px">...</div>
+    * class="fragment" makes an element appear on the next key press (like \pause).
+    * <aside class="notes">...</aside> holds speaker notes: press S for the presenter window.
+    * A demo slide is a section with data-background-iframe="demos/path/to/demo.html" and
+      data-background-interactive: the demo fills the slide and responds to the mouse.
+    * Images are in img/, the demos in demos/ (each one also works as a page by itself).
+
+  Keys: → / PageDown next, ← / PageUp previous (also while a demo has the keyboard),
+        Esc or O overview, S speaker notes, F full screen, B black screen,
+        hold R to see the 1600 x 900 boundary and how far the window is from 16:9 (? lists Reveal's keys).
+  The URL ends in #/slide-id (or #/number), so reloading returns to the same slide.
+-->
+<div class="reveal">
+<div class="slides">
+
+<style>
+  .reveal span.bold {
+    font-weight: bold;
+    color: #606060;
+  }
+
+  .reveal span.italic {
+    font-style: italic;
+  }
+
+  .reveal table.center_table {
+    margin: 0 auto;
+    border-spacing: 50px 40px;
+  }
+
+  .reveal table.center_table td {
+    text-align: center;
+  }
+</style>
+
+<section>
+  <h1 class="at" style="left: 90px; top: 300px; width: 1400px">Day 1: TITLE</h1>
+  <p class="at grey" style="left: 92px; top: 430px; font-size: 40px">Subtitle</p>
+  <p class="at" style="left: 92px; top: 600px">Jim Pivarski</p>
+  <p class="at grey" style="left: 92px; top: 655px; font-size: 28px">University of Chicago, Data Science Institute</p>
+</section>
+
+<!-- your slides -->
+
+<section>
+  <h2>Data as points in space</h2>
+
+  <p>When we measure something, we can express it as a number, even if it’s just 0 or 1.</p>
+
+  <p class="fragment" data-fragment-index="1">We usually measure a few attributes together, such as temperature and pressure of seawater.</p>
+
+  <!-- two columns, each with its text above its figure (a grid, so the figures line up even if the
+       texts wrap to different numbers of lines); the figures' labels are the same size as the text;
+       the 2D and rotatable 3D scatter plots are drawn by demos/seawater_plots.js -->
+  <div style="display: grid; grid-template-columns: 760px 600px; column-gap: 60px; margin-bottom: 20px;">
+    <p class="fragment" data-fragment-index="2">Those two numbers can be drawn in a scatter-plot as a 2-dimensional point on paper.</p>
+    <p class="fragment" data-fragment-index="3">Add a salinity measurement, and it’s a <span style="white-space: nowrap;">3-dimensional</span> point in space.</p>
+    <div class="seawater-plot fragment" data-fragment-index="2" data-dims="2" style="width: 760px; height: 330px;"></div>
+    <div class="seawater-plot fragment" data-fragment-index="3" data-dims="3" style="width: 600px; height: 330px;"></div>
+  </div>
+
+  <br>
+  <p class="fragment" data-fragment-index="4">Add longitude, latitude, and other attributes and the space will have many more dimensions.</p>
+</section>
+
+<!-- your slides -->
+
+<!-- a model: a smooth function from the data's space to the prediction -->
+<section data-background-iframe="demos/demo0-space/2-ocean-model.html" data-background-interactive></section>
+
+<!-- your slides -->
+
+<section>
+  <h2>Building any smooth function</h2>
+
+  <p>Consider the following building block: an S-shaped curve that can be reshaped 3 ways.</p>
+
+  <img style="height: 220px; display: block; margin: 0 auto;" src="img/scaling_logistic.svg">
+
+  <div class="fragment">
+    <br>
+    <p>Build any shape by adding S-shaped curves with different parameter values:</p>
+
+    <!-- a small demo in the lower part of the slide: data-src, so it loads (fresh, all unchecked) when the slide is shown -->
+    <iframe class="at" style="left: 90px; top: 548px; width: 1420px; height: 340px; border: none;" data-src="demos/demo2-compression/logistic-terms.html"></iframe>
+  </div>
+</section>
+
+<!-- your slides -->
+
+<!-- compressing an image with adaptive functions -->
+<section data-background-iframe="demos/demo2-compression/4-adaptive-image.html" data-background-interactive></section>
+
+<!-- your slides -->
+
+<!-- transformations: smooth functions from space to space -->
+<section data-background-iframe="demos/demo0-space/3-projections.html" data-background-interactive></section>
+
+<!-- your slides -->
+
+<!-- a network learns to fold space (2D → 3D) -->
+<section data-background-iframe="demos/demo3-generalization/4-snowflake.html" data-background-interactive></section>
+
+<!-- your slides -->
+
+<!-- unwinding a spiral -->
+<section data-background-iframe="demos/demo3-generalization/3-spirals.html" data-background-interactive></section>
+
+<!-- your slides -->
+
+<!-- a circle inside a ring -->
+<section data-background-iframe="demos/demo3-generalization/2-circle.html" data-background-interactive></section>
+
+<!-- your slides -->
+
+<!-- word embeddings: click a word to make it the center -->
+<section data-background-iframe="demos/demo4-attention/1-embedding.html" data-background-interactive></section>
+
+<!-- your slides -->
+
+<!-- attention in English → French translation (OPUS-MT, with long-distance gender agreement) -->
+<section data-background-iframe="demos/demo4-attention/2-translation.html" data-background-interactive></section>
+
+<!-- your slides -->
+
+<!-- verb classes, in three steps: the table; + the ungrammatical ones colored; + the class names -->
+<section data-background-iframe="demos/demo4-attention/3-verb-classes.html?stage=1" data-background-interactive></section>
+<section data-background-iframe="demos/demo4-attention/3-verb-classes.html?stage=2" data-background-interactive></section>
+<section data-background-iframe="demos/demo4-attention/3-verb-classes.html?stage=3" data-background-interactive></section>
+
+<!-- your slides -->
+
+</div>
+</div>
+
+<script src="../lib/reveal/reveal.js"></script>
+<script src="../lib/reveal/plugin/notes.js"></script>
+<!-- one copy of TensorFlow.js, shared by the demos that use it (see demos/common/tf-host.js) -->
+<script src="demos/lib/tf.min.js"></script>
+<script src="demos/common/tf-host.js"></script>
+<!-- the translation demo's model, loaded in the background from the start (see demos/common/translator-host.js) -->
+<script src="demos/common/translator-host.js"></script>
+<!-- the 2D and rotatable 3D scatter plots on the "Data as points in space" slide -->
+<script src="demos/seawater_plots.js"></script>
+<script src="../common/lecture.js"></script>
+<script>
+startLecture({
+  // compile these TensorFlow.js demos' GPU programs now, unseen, so they don't freeze on first use
+  warmUp: [
+    "demos/demo0-space/2-ocean-model.html",
+    "demos/demo2-compression/4-adaptive-image.html",
+    "demos/demo3-generalization/4-snowflake.html",
+    "demos/demo3-generalization/3-spirals.html",
+    "demos/demo3-generalization/2-circle.html",
+  ],
+});
+</script>
+</body>
+</html>

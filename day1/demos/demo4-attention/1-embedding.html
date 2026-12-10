@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Demo 4.1: word embedding</title>
+<link rel="stylesheet" href="../common/stage.css">
+<style>
+  #vec { position: absolute; font-family: var(--mono); font-size: 19px; color: #555;
+         display: grid; grid-template-columns: repeat(20, 1fr); row-gap: 4px; text-align: right; }
+  #vec span.neg { color: var(--orange); }
+  #vec span.pos { color: var(--blue); }
+  .shake { animation: shake 0.35s; }
+  @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="../common/stage.js"></script>
+<script src="../common/plots.js"></script>
+<script src="seq2seq.js"></script>
+<script>
+"use strict";
+const C = Stage.COLORS;
+const input = Stage.el("input", { class: "text", type: "text", placeholder: "loading…", spellcheck: "false", autocomplete: "off" });
+// as wide as the plot below (the box's padding and border add 31 px to its width)
+Stage.place(input, { x: 20, y: 20, w: 1560 - 31, h: null });
+const vecBox = Stage.el("div", { id: "vec" });
+Stage.place(vecBox, { x: 20, y: 100, w: 1560, h: 150 });
+const panel = new Stage.Panel({ x: 20, y: 262, w: 1560, h: 568 });   // ends at y = 830, above two lines of citations
+
+let tr = null, view = null;
+
+function fmt(v) { return (v >= 0 ? " " : "−") + Math.abs(v).toFixed(2); }
+
+function showVector(v) {
+  vecBox.innerHTML = "";
+  for (const x of v) {
+    const s = document.createElement("span");
+    s.textContent = fmt(x);
+    s.className = x < 0 ? "neg" : "pos";
+    s.style.opacity = String(0.45 + 0.55 * Math.min(1, Math.abs(x) / 0.8));
+    vecBox.appendChild(s);
+  }
+}
+
+// top two principal directions of a handful of vectors (power iteration on their Gram matrix),
+// returned as a function that projects any vector onto that plane
+function pca2(vecs) {
+  const n = vecs.length, d = vecs[0].length;
+  const mean = new Float64Array(d);
+  for (const v of vecs) for (let j = 0; j < d; j++) mean[j] += v[j] / n;
+  const X = vecs.map((v) => Float64Array.from(v, (x, j) => x - mean[j]));
+  const G = X.map((a) => X.map((b) => a.reduce((s, x, j) => s + x * b[j], 0)));
+  const dirs = [], comps = [];
+  for (let c = 0; c < 2; c++) {
+    let e = Float64Array.from({ length: n }, (_, i) => Math.sin(i + 1 + c));
+    let lam = 0;
+    for (let it = 0; it < 300; it++) {
+      const f = new Float64Array(n);
+      for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) f[i] += G[i][k] * e[k];
+      for (const p of comps) { const dot = f.reduce((s, x, i) => s + x * p[i], 0); for (let i = 0; i < n; i++) f[i] -= dot * p[i]; }
+      lam = Math.hypot(...f);
+      e = f.map((x) => x / (lam || 1));
+    }
+    comps.push(e);
+    // the same direction in the 100-dimensional space: a unit vector
+    const dir = new Float64Array(d);
+    for (let i = 0; i < n; i++) for (let j = 0; j < d; j++) dir[j] += e[i] * X[i][j];
+    const len = Math.hypot(...dir) || 1;
+    dirs.push(dir.map((x) => x / len));
+  }
+  return (v) => dirs.map((dir) => { let s = 0; for (let j = 0; j < d; j++) s += (v[j] - mean[j]) * dir[j]; return s; });
+}
+
+// "king − man + woman" -> [{word: "king", sign: 1}, {word: "man", sign: -1}, {word: "woman", sign: 1}]
+// "+", "−" (or en/em dashes), and "-" are operators, except that a hyphenated word in
+// the vocabulary (like "x-ray") stays one word. Returns null if the expression is malformed.
+function parse(text) {
+  const s = text.toLowerCase().replace(/[\u2212\u2013\u2014]/g, "\u2212");
+  // operators and the text between them; ASCII "-" inside a piece is an operator unless the piece is a known word
+  const items = [];
+  for (const piece of s.match(/[+\u2212]|[^+\u2212]+/g) || []) {
+    if (piece === "+" || piece === "\u2212" || tr.enIndex.has(piece.trim())) items.push(piece.trim());
+    else items.push(...piece.split(/(-)/).map((x) => x.trim()));
+  }
+  const terms = [];
+  let sign = 1;
+  for (const it of items) {
+    if (it === "+") continue;
+    if (it === "\u2212" || it === "-") { sign = -sign; continue; }
+    if (it === "") continue;
+    if (/\s/.test(it)) return null;   // two words with no operator between them
+    terms.push({ word: it, sign });
+    sign = 1;
+  }
+  return terms.length ? terms : null;
+}
+
+function shake() { input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); }
+
+// ---- layout: radius-constrained multidimensional scaling (MDS)
+// Each word's distance from the center is its dissimilarity (1 - cosine similarity) to the
+// target, minus a constant: in 100 dimensions nothing is very close (the nearest word is
+// typically at cosine ~0.75), so the empty middle is cut out and the nearest word sits just
+// beside the center. Only the angles are optimized, so that 2D distances between words match
+// their dissimilarities as well as possible (stress majorization, weighted toward short distances).
+const CANDIDATES = 500;     // nearest words laid out: more than ever fit in the view (at most ~200 do)
+const NEAREST_GAP = 0.03;   // the nearest word's distance from the center (in dissimilarity)
+const ITERATIONS = 80;
+const MAX_CROWDED = 0.15;   // stop zooming out when more than this fraction of labels still collide after nudging
+const HALF_W = panel.w / 2, HALF_H = panel.h / 2;   // half the plot, in pixels
+
+function layout(V) {
+  const n = V.length, d = V[0].length;
+  // dissimilarities, as one flat n x n array (unit vectors first, so each entry is one dot product)
+  const U = V.map((v) => { const L = Math.hypot(...v) || 1; return Float64Array.from(v, (x) => x / L); });
+  const D = new Float64Array(n * n), W = new Float64Array(n * n);
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const a = U[i], b = U[j];
+    let s = 0;
+    for (let k = 0; k < d; k++) s += a[k] * b[k];
+    const v = Math.max(0, 1 - s);
+    D[i * n + j] = D[j * n + i] = v;
+    W[i * n + j] = W[j * n + i] = 1 / Math.max(v, 0.05);   // weighted toward short distances
+  }
+  // each word's distance from the center
+  let nearest = Infinity;
+  for (let i = 1; i < n; i++) nearest = Math.min(nearest, D[i]);
+  const shift = Math.max(0, nearest - NEAREST_GAP);
+  const R = Float64Array.from({ length: n }, (_, i) => (i === 0 ? 0 : D[i] - shift));
+  // start from the PCA plane of the target and its 15 nearest words
+  const project = pca2(V.slice(0, 16));
+  const o = project(V[0]);
+  let X = new Float64Array(n), Y = new Float64Array(n);
+  for (let i = 1; i < n; i++) {
+    const p = project(V[i]), x = p[0] - o[0], y = p[1] - o[1], L = Math.sqrt(x * x + y * y) || 1e-9;
+    X[i] = x / L * R[i]; Y[i] = y / L * R[i];
+  }
+  const wsum = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < n; j++) if (j !== i) s += W[i * n + j]; wsum[i] = s; }
+  for (let it = 0; it < ITERATIONS; it++) {
+    const NX = new Float64Array(n), NY = new Float64Array(n);
+    for (let i = 1; i < n; i++) {
+      let zx = 0, zy = 0;
+      const xi = X[i], yi = Y[i], row = i * n;
+      for (let j = 0; j < n; j++) {
+        if (j === i) continue;
+        const dx = xi - X[j], dy = yi - Y[j], dij = Math.sqrt(dx * dx + dy * dy) || 1e-9;
+        const w = W[row + j], b = w * D[row + j] / dij;
+        zx += w * X[j] + b * dx;
+        zy += w * Y[j] + b * dy;
+      }
+      // keep the direction, but put the word back at its exact distance from the center
+      const x = zx / wsum[i], y = zy / wsum[i], L = Math.sqrt(x * x + y * y) || 1e-9;
+      NX[i] = x / L * R[i]; NY[i] = y / L * R[i];
+    }
+    X = NX; Y = NY;
+  }
+  let rmax = 0;
+  for (let i = 1; i < n; i++) rmax = Math.max(rmax, R[i]);
+  return { pts: Array.from(X, (x, i) => [x, Y[i]]), rmax, shift };
+}
+
+// ---- what is drawn: a scene of items (words, or an expression's computed point, drawn as a ring)
+// at positions in pixels from the plot's center (y up), and lines between items. A view is one
+// still scene; a walk from one view to the next (clicking a word) is a scene that changes every frame.
+//   item: { word (null for an expression's point), x, y, alpha, center (0 to 1: how much it is
+//           drawn as the center), ring }
+//   line: { from, to (item indices), a (opacity), sim (cosine similarity, shown under the word) }
+//   cx, cy: where the center is now (labels go on the side away from it)
+function viewScene(V, k) {
+  if (k === undefined) k = V.k;
+  const items = V.pts.map((p, i) => ({ word: V.words[i], x: p[0] * k, y: p[1] * k, alpha: 1, center: i === 0 ? 1 : 0, ring: V.words[i] === null }));
+  const lines = [];
+  V.lineAlpha.forEach((a, i) => { if (a > 0) lines.push({ from: 0, to: i, a, sim: V.sims[i] }); });
+  return { items, lines, cx: 0, cy: 0 };
+}
+
+// label boxes (in panel pixels) for the scene's words whose dots are in view
+function labelBoxes(S) {
+  const c = panel.ctx;
+  c.font = `26px ${C.font}`;
+  // each word's strongest line: its percentage goes under the word
+  const strongest = new Map();
+  for (const l of S.lines) if (l.a > 0 && !(strongest.has(l.to) && strongest.get(l.to).a >= l.a)) strongest.set(l.to, l);
+  const cx = HALF_W + S.cx;
+  const boxes = [];
+  S.items.forEach((it, i) => {
+    if (it.word === null || !(it.alpha > 0)) return;
+    const x = HALF_W + it.x, y = HALF_H - it.y;
+    if (x < 6 || x > panel.w - 6 || y < 6 || y > panel.h - 6) return;   // dot outside the view
+    const w = c.measureText(it.word).width;
+    // on the side away from the center (so the word's own line doesn't cross it), unless that runs off the box
+    let lx = x < cx ? x - 12 - w : x + 12;
+    if (lx < 4) lx = x + 12; else if (lx + w > panel.w - 4) lx = x - 12 - w;
+    const line = strongest.get(i) || null, pct = !!line;   // a percentage goes under the word
+    boxes.push({ i, dx: x, dy: y, x: lx, x0: lx, w, h: pct ? 50 : 30, y: pct ? y + 10 : y, y0: pct ? y + 10 : y, pct, line });
+  });
+  return boxes;
+}
+const collide = (a, b) => a.x < b.x + b.w + 4 && b.x < a.x + a.w + 4 && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
+
+// zoom out until about TARGET words are in view (or labels get too crowded to sort out),
+// but never so far that words beyond the candidates would come into view
+const TARGET = 40;
+function chooseZoom(V, rmax) {
+  const kMin = Math.hypot(HALF_W, HALF_H) / rmax;
+  let best = null;
+  for (let k = 40000; k >= kMin; k /= 1.06) {
+    const S = viewScene(V, k);
+    const B = relax(labelBoxes(S), S);
+    if (B.length < 2) continue;
+    const crowded = B.filter((a) => B.some((b) => a !== b && collide(a, b))).length;
+    if (B.length > 8 && crowded > 2 && crowded / B.length > MAX_CROWDED && best !== null) break;
+    best = k;
+    if (B.length >= TARGET) break;
+  }
+  return best === null ? kMin : best;
+}
+
+const ZOOM_OUT = 3;   // how many times more words than the readable-labels zoom would show
+
+function visibleCount(pts, k) {
+  let n = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const x = HALF_W + pts[i][0] * k, y = HALF_H - pts[i][1] * k;
+    if (x > 6 && x < panel.w - 6 && y > 6 && y < panel.h - 6) n++;
+  }
+  return n;
+}
+// zoom out from k until `want` words are in view (but not past where the candidates run out)
+function zoomForCount(pts, want, k, rmax) {
+  const kMin = Math.hypot(HALF_W, HALF_H) / rmax;
+  while (k > kMin && visibleCount(pts, k) < want) k /= 1.02;
+  return Math.max(k, kMin);
+}
+
+// turn the whole layout around the center to fit as many words as possible in the box; of the
+// angles that fit the most, the first in `angles` (all of a half turn, unless the view is being
+// kept close to an earlier one)
+const rotate = (pts, a) => { const c = Math.cos(a), s = Math.sin(a); return pts.map(([x, y]) => [x * c - y * s, x * s + y * c]); };
+const HALF_TURN = Array.from({ length: 180 }, (_, step) => Math.PI * step / 180);   // the box looks the same upside down
+function bestRotation(pts, k, angles) {
+  let best = 0, bestCount = -1;
+  for (const a of angles || HALF_TURN) {
+    const c = Math.cos(a), s = Math.sin(a);
+    let count = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const x = HALF_W + (pts[i][0] * c - pts[i][1] * s) * k, y = HALF_H - (pts[i][0] * s + pts[i][1] * c) * k;
+      if (x > 6 && x < panel.w - 6 && y > 6 && y < panel.h - 6) count++;
+    }
+    if (count > bestCount) { bestCount = count; best = a; }
+  }
+  return best;
+}
+
+// mirror and turn a new layout so that the words it shares with the view on screen are where they
+// were, as nearly as possible (ref: word -> [x, y] relative to the new center, any scale); 2D
+// Procrustes: the best angle for each handedness, and the handedness that fits better
+function align(pts, words, ref) {
+  const fit = (P) => {
+    let s1 = 0, s2 = 0;
+    P.forEach(([x, y], i) => {
+      const q = ref.get(words[i]);
+      if (!q || i === 0) return;
+      s1 += x * q[0] + y * q[1];
+      s2 += x * q[1] - y * q[0];
+    });
+    return { angle: Math.atan2(s2, s1), score: Math.hypot(s1, s2) };
+  };
+  const mirrored = pts.map(([x, y]) => [x, -y]);
+  const a = fit(pts), b = fit(mirrored);
+  return b.score > a.score ? rotate(mirrored, b.angle) : rotate(pts, a.angle);
+}
+const ALIGN_WINDOW = 30;   // degrees: after aligning, how far bestRotation may still turn a walk's new view
+
+const unit = (v) => { const L = Math.hypot(...v) || 1; return Float64Array.from(v, (x) => x / L); };
+
+// The view around vector v (index 0 is the center): its nearest words, their layout, zoom, rotation,
+// and lines. `exclude`: words left out of the neighbors (the words typed in); `ref`: keep the
+// rotation close to these positions (see align).
+function computeView(v, exclude, single, ref) {
+  const nb = tr.nearest(v, CANDIDATES, exclude);
+  const vecs = [v, ...nb.map((n) => n.vec)];
+  let { pts, rmax, shift } = layout(vecs);
+  const words = [single ? exclude[0] : null, ...nb.map((n) => n.word)];
+  // lines to the top matches: opaque for the best match, half for the 5th, and invisible at a
+  // threshold (never below the 10th match, so only a few get lines)
+  const sims = [single ? 1 : null, ...nb.map((n) => n.sim)];
+  const top = nb[0].sim, fifth = nb[4].sim, tenth = nb[9].sim;
+  const zero = Math.max(2 * fifth - top, tenth);
+  const lineAlpha = sims.map((c, i) => (i === 0 ? 0 : Math.max(0, Math.min(1, (c - zero) / (top - zero || 1)))));
+  // the rotations bestRotation may choose from: a whole half turn, or near the aligned rotation
+  let turned = 0;
+  if (ref) pts = align(pts, words, ref);
+  const angles = () => {
+    if (!ref) return HALF_TURN;
+    const out = [];
+    for (let deg = -ALIGN_WINDOW; deg <= ALIGN_WINDOW; deg++) out.push(deg * Math.PI / 180 - turned);
+    return out.sort((a, b) => Math.abs(a + turned) - Math.abs(b + turned));   // the least turning first
+  };
+  const turn = (k) => { const a = bestRotation(pts, k, angles()); pts = rotate(pts, a); turned += a; };
+  const V = { single, v, vecs, words, sims, lineAlpha, shift, get pts() { return pts; } };
+  // zoom and rotation depend on each other: settle them before anything is drawn
+  let k = chooseZoom(V, rmax);
+  for (let round = 0; round < 2; round++) {
+    turn(k);
+    k = chooseZoom(V, rmax);
+  }
+  // then zoom out further, to ZOOM_OUT times as many words, and fit the rotation once more
+  const want = ZOOM_OUT * visibleCount(pts, k);
+  k = zoomForCount(pts, want, k, rmax);
+  turn(k);
+  k = zoomForCount(pts, want, k * 1.5, rmax);
+  const view = { single, v, vecs, U: vecs.map(unit), words, pts, k, sims, lineAlpha, shift };
+  view.scene = viewScene(view);
+  return view;
+}
+
+function lookup(text) {
+  const terms = parse(text.trim());
+  if (!terms || terms.some((t) => !tr.vector(t.word))) { shake(); return; }
+  const single = terms.length === 1 && terms[0].sign > 0;
+  // one word: it sits at the center. An expression: the center is the computed vector, which isn't a word.
+  const d = tr.dimEn, v = new Float32Array(d);
+  for (const t of terms) { const w = tr.vector(t.word); for (let j = 0; j < d; j++) v[j] += t.sign * w[j]; }
+  showVector(v);
+  // the words typed in are left out (for an expression: all of its terms)
+  walk = null;
+  view = computeView(v, terms.map((t) => t.word), single, null);
+}
+
+// ---- walking: click a word to make it the center
+// First the new center's neighbors are added, where they are in the current layout, and its lines
+// fade in; then every point and line moves to where it is in the new word's layout, and the old
+// lines fade out. (In 2D, the distances between words can't all stay the same: the layout is a
+// projection of 100 dimensions, and each center's layout is a different one.)
+const FADE_IN = 0.5, MOVE = 1.6;   // seconds
+let walk = null;
+
+// positions in view F (in its units) for vectors that aren't in it, the way layout() would place
+// them: the distance from F's center is fixed, and the direction is fit (stress majorization)
+// to the distances from F's own points, which stay where they are
+function placeInto(F, vecs) {
+  const n = F.vecs.length, d = F.v.length;
+  return vecs.map((vec) => {
+    const u = unit(vec), D = new Float64Array(n);
+    for (let j = 0; j < n; j++) { const b = F.U[j]; let s = 0; for (let m = 0; m < d; m++) s += u[m] * b[m]; D[j] = Math.max(0, 1 - s); }
+    const R = Math.max(0.005, D[0] - F.shift);
+    // start in the direction of its most similar words
+    let x = 0, y = 0;
+    for (let j = 1; j < n; j++) {
+      const [px, py] = F.pts[j], L = Math.hypot(px, py) || 1, w = 1 / Math.max(D[j], 0.05) ** 4;
+      x += w * px / L; y += w * py / L;
+    }
+    let L = Math.hypot(x, y) || 1;
+    x = x / L * R; y = y / L * R;
+    for (let it = 0; it < 30; it++) {
+      let zx = 0, zy = 0, ws = 0;
+      for (let j = 0; j < n; j++) {
+        const [px, py] = F.pts[j], dx = x - px, dy = y - py, dij = Math.hypot(dx, dy) || 1e-9;
+        const w = 1 / Math.max(D[j], 0.05), b = w * D[j] / dij;
+        zx += w * px + b * dx; zy += w * py + b * dy; ws += w;
+      }
+      x = zx / ws; y = zy / ws; L = Math.hypot(x, y) || 1e-9;
+      x = x / L * R; y = y / L * R;
+    }
+    return [x, y];
+  });
+}
+
+function walkTo(word) {
+  const from = view, vec = tr.vector(word), fi = from.words.indexOf(word);
+  if (!vec || fi <= 0) return;
+  input.value = word;
+  showVector(vec);
+  // where the words on screen are, relative to the clicked word: the new layout is turned to match
+  const ref = new Map();
+  for (const L of lastLabels) {
+    const w = from.words[L.i];
+    if (w !== null) ref.set(w, [from.pts[L.i][0] - from.pts[fi][0], from.pts[L.i][1] - from.pts[fi][1]]);
+  }
+  const to = computeView(vec, [word], true, ref);
+  // every word of either view, with its position in both (pixels from the center, y up)
+  const key = (w) => (w === null ? "\u0000center" : w);
+  const inFrom = new Map(from.words.map((w, i) => [key(w), i])), inTo = new Map(to.words.map((w, i) => [key(w), i]));
+  const newHere = to.words.map((w, i) => i).filter((i) => !inFrom.has(key(to.words[i])));
+  const goneThere = from.words.map((w, i) => i).filter((i) => !inTo.has(key(from.words[i])));
+  const posFrom = new Map(), posTo = new Map();
+  placeInto(from, newHere.map((i) => to.vecs[i])).forEach((p, j) => posFrom.set(key(to.words[newHere[j]]), p));
+  placeInto(to, goneThere.map((i) => from.vecs[i])).forEach((p, j) => posTo.set(key(from.words[goneThere[j]]), p));
+  const all = [...from.words, ...newHere.map((i) => to.words[i])];
+  const inBox = ([x, y]) => Math.abs(x) < HALF_W - 6 && Math.abs(y) < HALF_H - 6;
+  const union = all.map((w) => {
+    const k = key(w), a = inFrom.has(k) ? from.pts[inFrom.get(k)] : posFrom.get(k), b = inTo.has(k) ? to.pts[inTo.get(k)] : posTo.get(k);
+    const A = [a[0] * from.k, a[1] * from.k], B = [b[0] * to.k, b[1] * to.k];
+    // in view at the start, the end, or both (words in view at neither end aren't drawn, so the
+    // middle of the move isn't crowded with words just passing through)
+    return { word: w, a: A, b: B, before: inBox(A), after: inBox(B) };
+  });
+  const at = new Map(all.map((w, i) => [key(w), i]));
+  const lines = (V) => V.lineAlpha.flatMap((a, i) => (a > 0 ? [{ from: at.get(key(V.words[0])), to: at.get(key(V.words[i])), a, sim: V.sims[i] }] : []));
+  walk = { to, union, linesFrom: lines(from), linesTo: lines(to), oldCenter: 0, newCenter: at.get(key(word)), t0: performance.now() };
+}
+
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);   // cubic, in and out
+const clamp01 = (t) => Math.max(0, Math.min(1, t));
+
+function walkScene(now) {
+  const s = (now - walk.t0) / 1000;
+  if (s >= FADE_IN + MOVE) { view = walk.to; walk = null; return view.scene; }
+  const u = ease(clamp01(s / FADE_IN)), t = ease(clamp01((s - FADE_IN) / MOVE));
+  const items = walk.union.map((e, i) => ({
+    word: e.word,
+    x: e.a[0] + (e.b[0] - e.a[0]) * t, y: e.a[1] + (e.b[1] - e.a[1]) * t,
+    // added in the first phase; leaving during the move
+    alpha: e.before ? (e.after ? 1 : 1 - t) : e.after ? u : 0,
+    center: i === walk.oldCenter ? 1 - t : i === walk.newCenter ? u : 0,
+    ring: e.word === null,
+  }));
+  const lines = [...walk.linesFrom.map((l) => ({ ...l, a: l.a * (1 - t) })), ...walk.linesTo.map((l) => ({ ...l, a: l.a * u }))];
+  const o = items[walk.oldCenter], n = items[walk.newCenter];
+  return { items, lines, cx: o.x + (n.x - o.x) * t, cy: o.y + (n.y - o.y) * t };
+}
+
+// the part of segment S with x in [a, b] (or y in [a, b]): its range in the other coordinate
+function segRange(S, a, b, alongX) {
+  const p0 = alongX ? S.x0 : S.y0, p1 = alongX ? S.x1 : S.y1, q0 = alongX ? S.y0 : S.x0, q1 = alongX ? S.y1 : S.x1;
+  let t0 = 0, t1 = 1;
+  if (p1 === p0) { if (p0 < a || p0 > b) return null; }
+  else {
+    let ta = (a - p0) / (p1 - p0), tb = (b - p0) / (p1 - p0);
+    if (ta > tb) [ta, tb] = [tb, ta];
+    t0 = Math.max(0, ta); t1 = Math.min(1, tb);
+    if (t0 > t1) return null;
+  }
+  const u = q0 + (q1 - q0) * t0, v = q0 + (q1 - q0) * t1;
+  return [Math.min(u, v), Math.max(u, v)];
+}
+// smallest move [dx, dy] that takes label box L off segment S (null if they don't touch)
+function clearOf(L, S) {
+  const pad = 4, bx0 = L.x - pad, bx1 = L.x + L.w + pad, by0 = L.y - L.h / 2 - pad, by1 = L.y + L.h / 2 + pad;
+  const ry = segRange(S, bx0, bx1, true);
+  if (!ry || ry[1] < by0 || ry[0] > by1) return null;
+  const rx = segRange(S, by0, by1, false);
+  const moves = [[0, ry[0] - by1], [0, ry[1] - by0]];
+  if (rx) moves.push([rx[0] - bx1, 0], [rx[1] - bx0, 0]);
+  moves.sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1]));
+  return moves[0];
+}
+
+// move labels off each other, off the similarity lines, and off an expression's ring
+function relax(labels, S) {
+  const px = (it) => [HALF_W + it.x, HALF_H - it.y];
+  // the similarity lines, which labels also stay off of
+  const lines = S.lines.filter((l) => l.a > 0).map((l) => {
+    const [x0, y0] = px(S.items[l.from]), [x1, y1] = px(S.items[l.to]);
+    return { i: l.to, x0, y0, x1, y1 };
+  });
+  const rings = S.items.filter((it) => it.ring && it.alpha * it.center > 0).map((it) => { const [x, y] = px(it); return { x: x - 13, w: 26, y, h: 26 }; });
+  // nudge colliding labels apart (a faint line then joins label and dot)
+  for (let it = 0; it < 80; it++) {
+    for (const L of labels) for (const Sg of lines) {
+      if (Sg.i === L.i) continue;
+      const m = clearOf(L, Sg);
+      if (m) { L.x += 0.5 * m[0]; L.y += 0.5 * m[1]; }
+    }
+    // overlapping labels separate along whichever direction they overlap less
+    for (const a of labels) for (const b of labels) {
+      if (a === b || !collide(a, b)) continue;
+      const oy = (a.h + b.h) / 2 - Math.abs(a.y - b.y);
+      const ox = Math.min(a.x + a.w + 4 - b.x, b.x + b.w + 4 - a.x);
+      if (oy <= ox) {
+        const dir = a.y < b.y || (a.y === b.y && a.i < b.i) ? -1 : 1;
+        a.y += dir * oy * 0.25; b.y -= dir * oy * 0.25;
+      } else {
+        const dir = a.x + a.w / 2 < b.x + b.w / 2 || (a.x === b.x && a.i < b.i) ? -1 : 1;
+        a.x += dir * ox * 0.25; b.x -= dir * ox * 0.25;
+      }
+    }
+    // an expression's ring stays clear of labels
+    for (const ring of rings) for (const L of labels) if (collide(L, ring)) L.y += (L.y <= ring.y ? -1 : 1) * ((L.h + ring.h) / 2 - Math.abs(L.y - ring.y)) * 0.5;
+    for (const L of labels) {   // stay inside the box
+      L.y = Math.max(L.h / 2 + 2, Math.min(panel.h - L.h / 2 - 2, L.y));
+      L.x = Math.max(4, Math.min(panel.w - 4 - L.w, L.x));
+    }
+  }
+  return labels;
+}
+
+// a color a fraction t of the way from color a to color b (each "#rgb" or "#rrggbb")
+function mix(a, b, t) {
+  const full = (h) => (h.length === 4 ? "#" + [...h.slice(1)].map((x) => x + x).join("") : h);
+  a = full(a); b = full(b);
+  const p = (h, i) => parseInt(h.slice(1 + 2 * i, 3 + 2 * i), 16);
+  return `rgb(${[0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * t)).join(", ")})`;
+}
+
+let scene = null, lastLabels = [];   // what was drawn last: for clicking on words
+function draw(dt, now) {
+  const c = panel.clear();
+  c.strokeStyle = "#ddd"; c.lineWidth = 1.5; c.strokeRect(0.75, 0.75, panel.w - 1.5, panel.h - 1.5);
+  scene = walk ? walkScene(now) : view ? view.scene : null;
+  if (!scene) { lastLabels = []; return; }
+  const S = scene;
+  const labels = relax(labelBoxes(S), S);
+  lastLabels = labels;
+  // lines from the center to its top matches, labeled with cosine similarity
+  c.lineWidth = 2;
+  for (const l of S.lines) {
+    if (!(l.a > 0)) continue;
+    const f = S.items[l.from], t = S.items[l.to];
+    c.strokeStyle = `rgba(17, 85, 204, ${l.a})`;
+    c.beginPath(); c.moveTo(HALF_W + f.x, HALF_H - f.y); c.lineTo(HALF_W + t.x, HALF_H - t.y); c.stroke();
+  }
+  c.font = `26px ${C.font}`;
+  c.textBaseline = "middle";
+  c.textAlign = "left";
+  for (const L of labels) {
+    if (Math.abs(L.y - L.y0) > 8 || Math.abs(L.x - L.x0) > 8) {
+      c.globalAlpha = S.items[L.i].alpha;
+      c.strokeStyle = "#ccc"; c.lineWidth = 1;
+      const ex = L.x < L.dx ? L.x + L.w + 2 : L.x - 2;
+      c.beginPath(); c.moveTo(L.dx, L.dy); c.lineTo(ex, L.pct ? L.y - 10 : L.y); c.stroke();
+    }
+  }
+  for (const L of labels) {
+    const it = S.items[L.i];
+    c.globalAlpha = it.alpha;
+    c.fillStyle = mix(C.grey, C.accent, it.center);
+    c.beginPath(); c.arc(L.dx, L.dy, 6 + 4 * it.center, 0, 2 * Math.PI); c.fill();
+    c.fillStyle = mix(C.ink, C.accent, it.center);
+    c.fillText(it.word, L.x, L.pct ? L.y - 10 : L.y);
+    if (L.pct) {   // the line's cosine similarity, as faint as the line
+      c.font = `18px ${C.font}`;
+      c.fillStyle = `rgba(17, 85, 204, ${L.line.a})`;
+      c.fillText((100 * L.line.sim).toFixed(3) + "%", L.x, L.y + 14);
+      c.font = `26px ${C.font}`;
+    }
+  }
+  // an expression's computed point: a ring
+  for (const it of S.items) {
+    if (!it.ring || !(it.alpha * it.center > 0)) continue;
+    c.globalAlpha = it.alpha * it.center;
+    c.strokeStyle = C.accent; c.lineWidth = 3;
+    c.beginPath(); c.arc(HALF_W + it.x, HALF_H - it.y, 10, 0, 2 * Math.PI); c.stroke();
+  }
+  c.globalAlpha = 1;
+}
+
+// the word (not the center) whose label or dot is under the pointer
+function wordAt(ev) {
+  if (walk || !scene) return null;
+  const p = panel.pos(ev);
+  for (let j = lastLabels.length - 1; j >= 0; j--) {
+    const L = lastLabels[j], it = scene.items[L.i];
+    if (it.center >= 0.5 || it.word === null) continue;
+    const onLabel = p.x >= L.x - 4 && p.x <= L.x + L.w + 4 && p.y >= L.y - L.h / 2 && p.y <= L.y + L.h / 2;
+    if (onLabel || Math.hypot(p.x - L.dx, p.y - L.dy) <= 12) return it.word;
+  }
+  return null;
+}
+panel.canvas.addEventListener("mousemove", (e) => { panel.canvas.style.cursor = wordAt(e) ? "pointer" : ""; });
+panel.canvas.addEventListener("click", (e) => { const w = wordAt(e); if (w) walkTo(w); });
+
+input.addEventListener("keydown", (e) => { if (e.key === "Enter" && tr) lookup(input.value); });
+Seq2Seq.Translator.load("model/").then((t) => { tr = t; input.placeholder = "word"; input.focus(); });
+Stage.loop(draw);
+Stage.cite([
+  ["J. Pennington, R. Socher, C. D. Manning, <i>GloVe: Global Vectors for Word Representation</i> (2014).", "https://doi.org/10.3115/v1/D14-1162"],
+  ["T. Mikolov, W. Yih, G. Zweig, <i>Linguistic Regularities in Continuous Space Word Representations</i> (2013).", "https://aclanthology.org/N13-1090/"],
+], { x: 20, w: 1560, bottom: 884 });
+Stage.nav("../demo3-generalization/2-circle.html", "2-translation.html");
+window.demo = { lookup, walkTo, parse, layout, get tr() { return tr; }, get view() { return view; }, get walk() { return walk; } };
+</script>
+</body>
+</html>

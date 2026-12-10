@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Demo 4.2: attention</title>
+<link rel="stylesheet" href="../common/stage.css">
+</head>
+<body>
+<div id="stage"></div>
+<script src="../common/stage.js"></script>
+<script src="../common/plots.js"></script>
+<script src="../lib/onnxruntime-web/ort.wasm.min.js"></script>
+<script src="transformer-mt.js"></script>
+<script>
+"use strict";
+const C = Stage.COLORS;
+const input = Stage.el("input", { class: "text", type: "text", placeholder: "English sentence", spellcheck: "false", autocomplete: "off" });
+Stage.place(input, { x: 20, y: 20, w: 1530, h: null });
+// the French sits in an identical (borderless) box right below the input, in the same
+// font and size, so a word that's the same in both languages lines up letter for letter
+const out = Stage.el("div");
+Stage.place(out, { x: 20, y: 84, w: 1530, h: null });
+const inStyle = getComputedStyle(input);
+for (const k of ["fontFamily", "fontSize", "fontWeight", "letterSpacing", "paddingTop", "paddingLeft", "paddingRight", "paddingBottom", "borderLeftWidth", "boxSizing"]) out.style[k] = inStyle[k];
+Object.assign(out.style, { color: C.accent, borderStyle: "solid", borderColor: "transparent", borderWidth: inStyle.borderLeftWidth, whiteSpace: "pre", overflow: "hidden" });
+out.textContent = "loading…";
+const panel = new Stage.Panel({ x: 20, y: 160, w: 1560, h: 695 });   // ends above the page-navigation arrows
+
+let tr = null, res = null, shown = 0;
+
+async function translate() {
+  const r = await tr.translate(input.value);
+  res = r;
+  out.textContent = res.text;
+  shown = 0;
+  return res;
+}
+
+// Matplotlib's "hot" colormap: black -> red -> yellow -> white
+function hot(t) {
+  const r = Math.min(1, Math.max(0, (t + 0.0416) / 0.4066));
+  const g = Math.min(1, Math.max(0, (t - 0.365) / 0.381));
+  const b = Math.min(1, Math.max(0, (t - 0.746) / 0.254));
+  return `rgb(${Math.round(255 * r)},${Math.round(255 * g)},${Math.round(255 * b)})`;
+}
+
+// attention matrix in the style of Bahdanau et al. (2014), Figure 3:
+// English words across the top, French words down the side
+function draw(dt) {
+  const c = panel.clear();
+  if (!res || res.tgt.length === 0) return;
+  shown = Math.min(res.tgt.length, shown + dt * 12);   // rows appear one after another
+  const src = res.srcCased, tgt = res.tgtCased, ns = src.length, nt = tgt.length;
+  c.font = `28px ${C.font}`;
+  const wl = Math.max(...tgt.map((t) => c.measureText(t).width)) + 18;
+  const wt = Math.max(...src.map((t) => c.measureText(t).width)) + 18;
+  const cell = Math.floor(Math.min(62, (panel.w - wl - 40) / ns, (panel.h - Math.min(wt, 210) - 10) / nt));
+  const W = cell * ns;
+  const x0 = Math.round((panel.w - wl - W) / 2 + wl), y0 = Math.round(Math.min(wt, 210) + 8);
+  for (let i = 0; i < nt; i++) {
+    const a = Math.max(0, Math.min(1, shown - i));
+    if (a <= 0) break;
+    c.globalAlpha = a;
+    for (let j = 0; j < ns; j++) {
+      c.fillStyle = hot(res.att[i][j]);
+      // a 1-pixel white gap between neighboring squares
+      c.fillRect(x0 + j * cell, y0 + i * cell, cell - 1, cell - 1);
+    }
+    // the weight itself, where the square is bright enough for black text
+    c.fillStyle = "#000";
+    c.font = `${Math.round(cell * 0.34)}px ${C.font}`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    for (let j = 0; j < ns; j++) {
+      const v = res.att[i][j];
+      if (v < 0.4) continue;
+      const label = v >= 0.95 ? "1" : v.toFixed(1);
+      c.fillText(label, x0 + (j + 0.5) * cell - 0.5, y0 + (i + 0.5) * cell);
+    }
+    c.globalAlpha = 1;
+    c.font = `28px ${C.font}`;
+  }
+  c.textBaseline = "middle";
+  c.textAlign = "right";
+  c.fillStyle = C.accent;
+  for (let i = 0; i < nt; i++) c.fillText(tgt[i], x0 - 10, y0 + (i + 0.5) * cell);
+  c.textAlign = "left";
+  for (let j = 0; j < ns; j++) {
+    c.save();
+    c.translate(x0 + (j + 0.5) * cell, y0 - 10);
+    c.rotate(-Math.PI / 2);
+    c.fillStyle = res.unknown.includes(res.src[j]) ? C.grey : C.ink;
+    c.fillText(src[j], 0, 0);
+    c.restore();
+  }
+}
+
+input.addEventListener("keydown", (e) => { if (e.key === "Enter" && tr) translate(); });
+// in the talk, index.html has already loaded the model (common/translator-host.js); on its own, load it here
+// (?model=URL/ loads the model files from somewhere else, for testing)
+const host = window.parent !== window && window.parent.TranslatorHost;
+const loading = (f) => { out.textContent = `loading the model… ${Math.floor(100 * f)}%`; };
+const ready = host ? (host.onStatus((s) => { if (s.startsWith("loading")) out.textContent = "loading the model… " + s.slice(8); }), host.ready)
+  : TransformerMT.Translator.load(new URLSearchParams(location.search).get("model"), loading);
+ready.then((t) => { tr = t; out.textContent = ""; input.focus(); }, (e) => { out.textContent = "can't load the model: " + (e && e.message || e); });
+Stage.loop(draw);
+Stage.cite([
+  ["Model: OPUS-MT tc-big en→fr, J. Tiedemann & S. Thottingal (2020), CC-BY 4.0.", "https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-fr"],
+  ["A. Vaswani et al., <i>Attention Is All You Need</i> (2017).", "https://doi.org/10.48550/arXiv.1706.03762"],
+], { x: 20, w: 1560, bottom: 884 }, { inline: true });
+Stage.nav("1-embedding.html", "3-verb-classes.html");
+window.demo = { get tr() { return tr; }, go: (s) => { input.value = s; return translate(); }, get res() { return res; } };
+</script>
+</body>
+</html>

@@ -53,7 +53,9 @@ A:
 
 The model doesn't "know" it's being asked a question. The examples set up a pattern (a document of questions and answers), and the most likely continuation of that pattern is an answer.
 
-**Problem:** do the same with another book, one that is likely to be in the model's training data. [books-memorization.github.io](https://books-memorization.github.io/) lists books that LLMs have memorized. Write a title line and two or three example Q&A pairs, then a question of your own. Does it answer correctly? Try a few questions, and try a less famous book.
+### Problem
+
+Do the same with another book, one that is likely to be in the model's training data. [books-memorization.github.io](https://books-memorization.github.io/) lists books that LLMs have memorized. Write a title line and two or three example Q&A pairs, then a question of your own. Does it answer correctly? Try a few questions, and try a less famous book.
 
 ---
 
@@ -65,7 +67,9 @@ A *cloze* prompt is a sentence with its end missing, so that the most likely con
 In Alice's Adventures in Wonderland, the Queen of Hearts often says,
 ```
 
-**Problem:** use this technique to answer the question you asked about your own book in the previous problem. Which works better for your question, few-shot or cloze?
+### Problem
+
+Use this technique to answer the question you asked about your own book in the previous problem. Which works better for your question, few-shot or cloze?
 
 ---
 
@@ -99,7 +103,9 @@ pencil → 6
 giraffe →
 ```
 
-**Problem:** if any of these didn't work (try each several times), say why. What is the pattern in each one, and what would the model need in order to follow it? (Hint: what does the model see, letters or tokens?)
+### Problem
+
+If any of these didn't work (try each several times), say why. What is the pattern in each one, and what would the model need in order to follow it? (Hint: what does the model see, letters or tokens?)
 
 ---
 
@@ -118,7 +124,9 @@ A:
 
 (The right answer is 8.)
 
-**Problem:** find out how the model's ability to solve the problem depends on the examples and their steps:
+### Problem
+
+Find out how the model's ability to solve the problem depends on the examples and their steps:
 
 1. Remove the steps from the examples, so each answer is just `The answer is 12.`
 2. Remove one example, then both.

@@ -1,0 +1,137 @@
+/* Shared look for every demo page: a fixed 1600x900 stage, scaled to fit. */
+
+:root {
+  --ink: #333;
+  --grey: #888;
+  --light: #ddd;
+  --faint: #f3f3f3;
+  --accent: #1155cc;
+  --orange: #f59322;
+  --blue: #0877bd;
+  --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --mono: "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+  font-family: var(--font);
+  color: var(--ink);
+}
+
+#stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1600px;
+  height: 900px;
+  transform-origin: 0 0;
+  background: #fff;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.abs { position: absolute; }
+
+canvas.panel { position: absolute; display: block; }
+
+.controls {
+  position: absolute;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.btn {
+  font-family: var(--font);
+  font-size: 22px;
+  color: var(--ink);
+  background: #f6f6f6;
+  border: 1.5px solid #bbb;
+  border-radius: 8px;
+  padding: 8px 18px;
+  cursor: pointer;
+  line-height: 1.2;
+}
+.btn:hover:not(:disabled) { background: #eaeaea; border-color: #999; }
+.btn:active:not(:disabled) { background: #ddd; }
+.btn:disabled { color: #bbb; border-color: #e2e2e2; background: #fafafa; cursor: default; }
+.btn.primary { border-color: var(--accent); color: var(--accent); }
+.btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.small { font-size: 18px; padding: 5px 12px; }
+
+input.text {
+  font-family: var(--font);
+  font-size: 30px;
+  color: var(--ink);
+  border: 1.5px solid #bbb;
+  border-radius: 8px;
+  padding: 8px 14px;
+  outline: none;
+}
+input.text:focus { border-color: var(--accent); }
+
+/* small number field (e.g. temperature, number of layers) */
+.knob { box-sizing: border-box; font-family: var(--font); font-size: 24px; padding: 4px 10px;
+        color: var(--ink); border: 1.5px solid #bbb; border-radius: 8px; outline: none; text-align: center; }
+.knob:focus { border-color: var(--accent); }
+
+/* a control with its name, for the controls bar: <label class="field">name <input ...></label> */
+.field { display: flex; align-items: center; gap: 10px; font-size: 22px; color: var(--ink); cursor: pointer; }
+.field input[type="checkbox"] { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+
+.label { position: absolute; font-size: 20px; color: var(--grey); }
+
+/* popup window that appears in front of everything */
+.overlay {
+  position: absolute;
+  left: 0; top: 0; width: 1600px; height: 900px;
+  background: rgba(255, 255, 255, 0.6);
+  z-index: 100;
+}
+.popup {
+  position: absolute;
+  background: #fff;
+  border: 1.5px solid #999;
+  border-radius: 10px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+}
+.popup .close {
+  position: absolute;
+  right: 8px; top: 4px;
+  font-size: 34px;
+  line-height: 1;
+  color: var(--grey);
+  cursor: pointer;
+  z-index: 2;
+}
+.popup .close:hover { color: var(--ink); }
+
+/* tiny page navigation, hidden when embedded */
+.nav {
+  position: absolute;
+  right: 8px; bottom: 2px;
+  font-size: 18px;
+  z-index: 50;
+  opacity: 0.25;
+}
+.nav:hover { opacity: 1; }
+.nav a { color: var(--grey); text-decoration: none; padding: 0 6px; }
+.nav a:hover { color: var(--accent); }
+
+/* citations on demo pages, matching the slides' (talk.css .cite); placed with Stage.cite */
+.cite { position: absolute; font-size: 18px; line-height: 1.3; color: var(--grey); pointer-events: none; }
+/* items are inline (one per line via the ::before line break, unless .inline) so only the text itself
+   is clickable, and the box ignores the pointer so clicks beside the text reach the controls underneath */
+.cite > * { display: inline; pointer-events: auto; }
+.cite:not(.inline) > * + *::before { content: "\A"; white-space: pre; }
+.cite.inline > * + * { margin-left: 0.6em; }
+.cite a { color: var(--grey); text-decoration: none; }
+.cite a:hover { color: #bbb; }
+.cite i { font-style: italic; }   /* titles */
