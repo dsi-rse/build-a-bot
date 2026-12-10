@@ -22,7 +22,6 @@ function startLecture(opts) {
     controls: false,        // no on-screen arrows (they would sit on top of the demos)
     progress: true,         // thin progress bar along the bottom
     preloadIframes: false,  // a demo starts only when its slide is shown, and stops when you leave
-    plugins: window.RevealNotes ? [RevealNotes] : [],
   });
 
   // On a demo slide, hand the keyboard to the demo (so its keys, like the space bar, work at

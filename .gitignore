@@ -3,3 +3,7 @@ node_modules/
 .DS_Store
 FOR-REFERENCE/
 */worksheet.html
+
+# Emacs auto-save and lock files
+\#*\#
+.#*

@@ -22,13 +22,12 @@
     * For exact placement, give an element class="at" and position it in slide pixels:
         <div class="at" style="left: 900px; top: 300px; width: 600px">...</div>
     * class="fragment" makes an element appear on the next key press (like \pause).
-    * <aside class="notes">...</aside> holds speaker notes: press S for the presenter window.
     * A demo slide is a section with data-background-iframe="demos/path/to/demo.html" and
       data-background-interactive: the demo fills the slide and responds to the mouse.
     * Images are in img/, the demos in demos/ (each one also works as a page by itself).
 
   Keys: → / PageDown next, ← / PageUp previous (also while a demo has the keyboard),
-        Esc or O overview, S speaker notes, F full screen, B black screen,
+        Esc or O overview, F full screen, B black screen,
         hold R to see the 1600 x 900 boundary and how far the window is from 16:9 (? lists Reveal's keys).
   The URL ends in #/slide-id (or #/number), so reloading returns to the same slide.
 -->
@@ -211,9 +210,9 @@
 
   <table class="center_table">
     <tr><td><span class="bold" style="text-decoration: underline;">Artificial neurons</span></td><td><span class="bold" style="text-decoration: underline;">Real neurons</span></td></tr>
+    <tr class="fragment"><td>deterministic sum of building blocks</td><td>noisy, history-dependent, and chaotic</td></tr>
     <tr class="fragment"><td>inputs/outputs are arrays of numbers</td><td>data are pulses, timing carries information</td></tr>
     <tr class="fragment"><td>only connections matter</td><td>chemicals (hormones) bypass connections</td></tr>
-    <tr class="fragment"><td>deterministic sum of building blocks</td><td>noisy, history-dependent, and chaotic</td></tr>
     <tr class="fragment"><td>optimized by tuning the building block<br>parameters for the best fit</td><td>optimized by local rules,<br>chemical signals, and evolution</td></tr>
     <tr class="fragment"><td>organized in layers (next slide)</td><td>loosely modular, heavily cross-wired</td></tr>
   </table>
@@ -222,16 +221,25 @@
   <p class="fragment">Artificial neurons are inspired by real neurons the way airplanes are inspired by birds.</p>
 </section>
 
-
-
-
-
-
-
+<section data-background-iframe="demos/demo2-compression/4-adaptive-image.html" data-background-interactive></section>
 
 <section>
   <h2 style="text-align: center; margin-top: 250px;"><span class="bold">Part 3 of 7:</span><br>Finding hidden symmetries with deep learning</h2>
 </section>
+
+<section>
+  <h2></h2>
+
+
+
+
+</section>
+
+
+
+
+
+
 
 <section>
   <h2 style="text-align: center; margin-top: 250px;"><span class="bold">Part 4 of 7:</span><br>Turning the meanings of words into geometry</h2>
@@ -263,10 +271,8 @@
 
 
 
-<!-- your slides -->
 
-<!-- compressing an image with adaptive functions -->
-<section data-background-iframe="demos/demo2-compression/4-adaptive-image.html" data-background-interactive></section>
+
 
 <!-- your slides -->
 
@@ -311,7 +317,6 @@
 </div>
 
 <script src="../lib/reveal/reveal.js"></script>
-<script src="../lib/reveal/plugin/notes.js"></script>
 <!-- one copy of TensorFlow.js, shared by the demos that use it (see demos/common/tf-host.js) -->
 <script src="demos/lib/tf.min.js"></script>
 <script src="demos/common/tf-host.js"></script>
