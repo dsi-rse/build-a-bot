@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
-<title>Day 1 lecture</title>
+<title>AI Fundamentals — Day 1</title>
 <!-- reveal.js 6.0.2, vendored in ../lib/reveal (no build step, works offline) -->
 <link rel="stylesheet" href="../lib/reveal/reset.css">
 <link rel="stylesheet" href="../lib/reveal/reveal.css">
@@ -56,13 +56,129 @@
 </style>
 
 <section>
-  <h1 class="at" style="left: 90px; top: 300px; width: 1400px">Day 1: TITLE</h1>
-  <p class="at grey" style="left: 92px; top: 430px; font-size: 40px">Subtitle</p>
+  <h1 class="at" style="left: 90px; top: 300px; width: 1400px">AI Fundamentals</h1>
+  <p class="at grey" style="left: 92px; top: 430px; font-size: 40px">Day 1: Neural Networks to Large Language Models</p>
   <p class="at" style="left: 92px; top: 600px">Jim Pivarski</p>
   <p class="at grey" style="left: 92px; top: 655px; font-size: 28px">University of Chicago, Data Science Institute</p>
 </section>
 
-<!-- your slides -->
+<section>
+  <h2>Computers are what our grandparents thought they’d be</h2>
+
+  <p class="fragment">When computers were first invented, they were imagined as thinking entities that would answer any question, like an oracle.</p>
+
+  <p class="fragment">In the generations since we got personal computers and the Internet, we’ve come to think of them as a <span class="bold">thing</span> or a <span class="bold">place</span>: desktop, tool, game, cyberspace, platform, storefront, feed.</p>
+
+  <p class="fragment">Now computers actually can hold a conversation.</p>
+
+  <div class="fragment">
+    <p>The purpose of this talk is to understand how this happened, without anthropomorphizing.</p>
+
+    <div style="display: flex; justify-content: center; align-items: center; gap: 40px; height: 300px;">
+      <img style="height: 100%;" src="img/not-this-chatbot.jpg">
+      <img style="height: 100%;" src="img/not-a-brain.jpg">
+    </div>
+  </div>
+</section>
+
+<section>
+<h2>Outline for the talk</h2>
+<ol style="font-size: 1.2em; width: 850px; display: block; margin: 70px auto;">
+  <li>Fitting data with models</li>
+  <li>Fitting any shape with neural networks</li>
+  <li>Finding hidden symmetries with deep learning</li>
+  <li>Turning the meanings of words into geometry</li>
+  <li>Connecting distant words with attention</li>
+  <li>What syntax knows about reality</li>
+  <li>Large Language Models (LLMs)</li>
+</ol>
+</section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 250px;"><span class="bold">Part 1 of 7:</span><br>Fitting data with models</h2>
+</section>
+
+<section>
+  <h2>Optimization is like farming</h2>
+
+  <div class="r-hstack" style="align-items: flex-start;">
+    <div style="width: 40%;">
+      <p><span class="bold">Craftsmanship:</span> Making something by designing every part of it.</p>
+
+      <img style="height: 200px; display: block; margin: 0 auto;" src="img/metaphor-craftsmanship.png">
+
+      <br>
+      <ul>
+        <li class="fragment" data-fragment-index="1">All details are human choices.
+        <li class="fragment" data-fragment-index="2">Complexity limited by human mental capacity or ability to communicate in organizations.
+      </ul>
+    </div>
+
+    <div style="width: 5%;"></div>
+
+    <div style="width: 40%;">
+      <p><span class="bold">Farming:</span> Setting constraints and letting some process optimize them.</p>
+
+      <img style="height: 200px; display: block; margin: 0 auto;" src="img/metaphor-farming.png">
+
+      <br>
+      <ul>
+        <li class="fragment" data-fragment-index="1">Details decided by optimization.
+        <li class="fragment" data-fragment-index="2">Complexity limited by physical constraints, such as data and computational resources.
+      </ul>
+    </div>
+  </div>
+
+  <p class="fragment">Optimization isn't necessarily easier: real farmers still need to control soil, pests, and water.</p>
+
+  <p class="fragment">But it extends complexity: farmers can't arrange the cells of all the plants in their fields.</p>
+
+</section>
+
+<section>
+  <h2></h2>
+
+
+
+</section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 250px;"><span class="bold">Part 2 of 7:</span><br>Fitting any shape with neural networks</h2>
+</section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 250px;"><span class="bold">Part 3 of 7:</span><br>Finding hidden symmetries with deep learning</h2>
+</section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 250px;"><span class="bold">Part 4 of 7:</span><br>Turning the meanings of words into geometry</h2>
+</section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 250px;"><span class="bold">Part 5 of 7:</span><br>Connecting distant words with attention</h2>
+</section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 250px;"><span class="bold">Part 6 of 7:</span><br>What syntax knows about reality</h2>
+</section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 250px;"><span class="bold">Part 7 of 7:</span><br>Large Language Models (LLMs)</h2>
+</section>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 <section>
   <h2>Data as points in space</h2>
