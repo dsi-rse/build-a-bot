@@ -390,7 +390,67 @@
   <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 8 of 8:</span><br>Large Language Models (LLMs)</h2>
 </section>
 
+<section>
+  <h2>Large Language Model (LLM)</h2>
 
+  <p>An LLM is a neural network with word embeddings and attention matrices, trained on Internet-scale text, with enough parameters and layers to find all the nuanced patterns.</p>
+
+  <img style="height: 610px; display: block; margin: 0 auto; margin-top: -20px;" src="img/trillions-of-words-and-parameters.svg">
+</section>
+
+<section>
+  <h2>Generative AI</h2>
+
+  <p>An LLM is trained to predict probabilities for the next word after a long sequence.</p>
+
+  <div class="fragment">
+    <p>To generate new text, pass in incomplete text and ask for a likely word to complete it.</p>
+
+    <img style="height: 250px; display: block; margin: 0 auto;" src="img/llm-token-prediction-1.svg">
+  </div>
+
+  <div class="fragment">
+    <p>Then append the predicted word to the input and do it again (and again…).</p>
+
+    <img style="height: 250px; display: block; margin: 0 auto;" src="img/llm-token-prediction-2.svg">
+  </div>
+</section>
+
+<section>
+  <h2>An LLM trained purely to complete Internet-scale text…</h2>
+
+  <br><br><br>
+  <p class="fragment">1. Contains knowledge about the world (like a book) in a way that can be queried with natural language (unlike a book).</p>
+
+  <br><br><br><br>
+  <p class="fragment">2. Can be instructed to follow new, previously unseen patterns, and therefore solve generic problems with only a few examples (few-shot learning).</p>
+</section>
+
+<section>
+  <h2>Your project</h2>
+
+  <p>You will see that first-hand!</p>
+
+  <br>
+  <p>Open <a href="https://dsi-rse.github.io/build-a-bot/day1/" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day1/</a><br>and <a href="https://dsi-rse.github.io/build-a-bot/day1/worksheet.html" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day1/worksheet.html</a>.
+
+  <br>
+  <p>This is a “base” LLM, trained on nothing but raw text samples.</p>
+
+  <br>
+  <p>First, play with it as an autocomplete engine. It doesn't answer questions like ChatGPT.</p>
+
+  <br>
+  <p>Then use the techniques described in the worksheet to trick it into revealing knowledge and solving problems.</p>
+
+  <br>
+  <p>This shows where the <span class="italic">capacity</span> to answer questions comes from. Commercial chatbots <span class="italic">refine</span> this capacity, making it more convenient and reliable, but it doesn't come from nowhere.</p>
+</p>
+
+
+
+
+</section>
 
 
 
