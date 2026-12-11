@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
-<title>AI Fundamentals — Day 1</title>
+<title>UChicago Career Center — AI Fundamentals — Day 1</title>
 <!-- reveal.js 6.0.2, vendored in ../lib/reveal (no build step, works offline) -->
 <link rel="stylesheet" href="../lib/reveal/reset.css">
 <link rel="stylesheet" href="../lib/reveal/reveal.css">
@@ -55,8 +55,8 @@
 </style>
 
 <section>
-  <h1 class="at" style="left: 90px; top: 300px; width: 1400px">AI Fundamentals</h1>
-  <p class="at grey" style="left: 92px; top: 430px; font-size: 40px">Day 1: Neural Networks to Large Language Models</p>
+  <h1 class="at" style="left: 90px; top: 300px; width: 1400px">Career Center — AI Fundamentals</h1>
+  <p class="at" style="left: 92px; top: 430px; font-size: 40px">Day 1: From Neural Networks to Large Language Models</p>
   <p class="at" style="left: 92px; top: 600px">Jim Pivarski</p>
   <p class="at grey" style="left: 92px; top: 655px; font-size: 28px">University of Chicago, Data Science Institute</p>
 </section>
@@ -64,11 +64,11 @@
 <section>
   <h2>Computers are what our grandparents thought they’d be</h2>
 
-  <p class="fragment">When computers were first invented, they were imagined as thinking entities that would answer any question, like an oracle.</p>
+  <p class="fragment">When computers were first invented, they were imagined as thinking entities that could answer any question, like an oracle.</p>
 
   <p class="fragment">In the generations since we got personal computers and the Internet, we’ve come to think of them as a <span class="bold">thing</span> or a <span class="bold">place</span>: desktop, tool, game, cyberspace, platform, storefront, feed.</p>
 
-  <p class="fragment">Now computers actually can hold a conversation.</p>
+  <p class="fragment">But now computers actually can answer questions in meaningful ways.</p>
 
   <div class="fragment">
     <p>The purpose of this talk is to understand how this happened, without anthropomorphizing.</p>
@@ -129,9 +129,9 @@
     </div>
   </div>
 
-  <p class="fragment">Optimization isn't necessarily easier: real farmers still need to control soil, pests, and water.</p>
+  <p class="fragment">Optimization isn't necessarily easy: real farmers still need to control soil, pests, and water.</p>
 
-  <p class="fragment">But it extends complexity: farmers can't arrange the cells of all the plants in their fields.</p>
+  <p class="fragment">But it allows more complexity: farmers can't arrange the cells of all the plants in their fields.</p>
 
 </section>
 
@@ -359,7 +359,7 @@
 <section data-background-iframe="demos/demo4-attention/2-translation.html" data-background-interactive></section>
 
 <section>
-  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 7 of 8:</span><br>Syntax as world-modeling</h2>
+  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 7 of 8:</span> Syntax as world-modeling</h2>
 </section>
 
 <section>
@@ -387,7 +387,7 @@
 <section data-background-iframe="demos/demo4-attention/3-verb-classes.html?stage=3" data-background-interactive></section>
 
 <section>
-  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 8 of 8:</span><br>Large Language Models (LLMs)</h2>
+  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 8 of 8:</span> Large Language Models (LLMs)</h2>
 </section>
 
 <section>
@@ -399,9 +399,9 @@
 </section>
 
 <section>
-  <h2>Generative AI</h2>
+  <h2>Turn this into generative AI</h2>
 
-  <p>An LLM is trained to predict probabilities for the next word after a long sequence.</p>
+  <p>The LLM is trained to predict probabilities for the next word after a long sequence.</p>
 
   <div class="fragment">
     <p>To generate new text, pass in incomplete text and ask for a likely word to complete it.</p>
@@ -419,17 +419,20 @@
 <section>
   <h2>An LLM trained purely to complete Internet-scale text…</h2>
 
-  <br><br><br>
-  <p class="fragment">1. Contains knowledge about the world (like a book) in a way that can be queried with natural language (unlike a book).</p>
+  <br><br>
+  <p class="fragment" style="font-size: 1.21em;">1. Contains knowledge about the world (like a book) in a way that can be queried with natural language (unlike a book).</p>
 
-  <br><br><br><br>
-  <p class="fragment">2. Can be instructed to follow new, previously unseen patterns, and therefore solve generic problems with only a few examples (few-shot learning).</p>
+  <br><br><br>
+  <p class="fragment" style="font-size: 1.21em;">2. Can be instructed to follow new, previously unseen patterns, and therefore solve generic problems with only a few examples (few-shot learning).</p>
+
+  <br><br><br>
+  <p class="fragment" style="font-size: 1.21em;">Both knowledge and human reasoning have been imprinted on text datasets in a way that a model can fit and reproduce.</p>
 </section>
 
 <section>
-  <h2>Your project</h2>
+  <h2>Your hands-on project</h2>
 
-  <p>You will see that first-hand!</p>
+  <p>You will now see that first-hand.</p>
 
   <br>
   <p>Open <a href="https://dsi-rse.github.io/build-a-bot/day1/" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day1/</a><br>and <a href="https://dsi-rse.github.io/build-a-bot/day1/worksheet.html" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day1/worksheet.html</a>.
@@ -438,7 +441,7 @@
   <p>This is a “base” LLM, trained on nothing but raw text samples.</p>
 
   <br>
-  <p>First, play with it as an autocomplete engine. It doesn't answer questions like ChatGPT.</p>
+  <p>First, play with it as an autocomplete engine. It does not answer questions like ChatGPT.</p>
 
   <br>
   <p>Then use the techniques described in the worksheet to trick it into revealing knowledge and solving problems.</p>
