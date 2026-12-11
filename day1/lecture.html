@@ -99,11 +99,11 @@
 </section>
 
 <section>
-  <h2>Optimization is like farming</h2>
+  <h2>Solving problems with optimization is like farming</h2>
 
   <div class="r-hstack" style="align-items: flex-start;">
     <div style="width: 40%;">
-      <p><span class="bold">Craftsmanship:</span> Making something by designing every part of it.</p>
+      <p><span class="bold">Craftsmanship:</span> Make something by designing every part of it.</p>
 
       <img style="height: 200px; display: block; margin: 0 auto;" src="img/metaphor-craftsmanship.png">
 
@@ -117,7 +117,7 @@
     <div style="width: 5%;"></div>
 
     <div style="width: 40%;">
-      <p><span class="bold">Farming:</span> Setting constraints and letting some process optimize them.</p>
+      <p><span class="bold">Farming:</span> Set constraints and let an optimization process solve them.</p>
 
       <img style="height: 200px; display: block; margin: 0 auto;" src="img/metaphor-farming.png">
 
@@ -129,9 +129,9 @@
     </div>
   </div>
 
-  <p class="fragment">Optimization isn't necessarily easy: real farmers still need to control soil, pests, and water.</p>
+  <p class="fragment">Optimization isn’t necessarily easy: real farmers still need to control soil, pests, and water.</p>
 
-  <p class="fragment">But it allows more complexity: farmers can't arrange the cells of all the plants in their fields.</p>
+  <p class="fragment">But it allows more complexity: farmers can’t arrange the cells of all the plants in their fields.</p>
 
 </section>
 
@@ -146,7 +146,7 @@
 
   <div style="display: grid; grid-template-columns: 760px 600px; column-gap: 60px; margin-bottom: 20px;">
     <p class="fragment" data-fragment-index="1">Example: each measurement of the pressure and temperature of seawater is a <span style="white-space: nowrap;">2-dimensional</span> point.</p>
-    <p class="fragment" data-fragment-index="2">Add salinity measurements, and they're points in a <span style="white-space: nowrap;">3-dimensional</span> space.</p>
+    <p class="fragment" data-fragment-index="2">Add salinity measurements, and they’re points in a <span style="white-space: nowrap;">3-dimensional</span> space.</p>
     <div class="seawater-plot fragment" data-fragment-index="1" data-dims="2" style="width: 760px; height: 330px;"></div>
     <div class="seawater-plot fragment" data-fragment-index="2" data-dims="3" style="width: 600px; height: 330px;"></div>
   </div>
@@ -154,13 +154,13 @@
   <br>
   <p class="fragment" data-fragment-index="3">If we measure hundreds of quantities, the data spaces have hundreds of dimensions.</p>
 
-  <p class="fragment" data-fragment-index="3">We can't visualize high-dimensional spaces, but we can describe them mathematically.</p>
+  <p class="fragment" data-fragment-index="3">We can’t visualize high-dimensional spaces, but we can describe them mathematically.</p>
 </section>
 
 <section>
   <h2>Fitting data</h2>
 
-  <p>Data points only tell us what's happening at specific points: when and where they were measured. We often want to know what's happening between and beyond those points.</p>
+  <p>Data points only tell us what’s happening at specific points: when and where they were measured. We often want to know what’s happening between and beyond those points.</p>
 
   <div class="fragment">
     <p>A model is a function that makes predictions everywhere.</p>
@@ -168,7 +168,7 @@
   </div>
 
   <br><br>
-  <p class="fragment">We usually create models by defining a function in terms of tunable <span class="bold">parameters</span> and <span class="bold">optimizing</span> the parameters to fit some “training” data.</p>
+  <p class="fragment">We usually create models by defining a function in terms of tunable <span class="bold">parameters</span> and <span class="bold">optimizing</span> the parameters to fit some “training data”.</p>
 </section>
 
 <section data-background-iframe="demos/demo0-space/2-ocean-model.html" data-background-interactive></section>
@@ -191,7 +191,7 @@
 <section data-background-iframe="demos/demo2-compression/4-adaptive-image.html" data-background-interactive></section>
 
 <section>
-  <p style="text-align: center; margin-top: 200px;">What I've just shown you is a single-layer neural network.</p>
+  <p style="text-align: center; margin-top: 200px;">What I’ve just shown you is a single-layer neural network.</p>
 
   <p class="fragment" style="text-align: center; margin-top: 100px;">Although neural networks are just fit-functions, they were invented to describe brains.</p>
 </section>
@@ -244,7 +244,7 @@
     <div>
       <p class="fragment">With enough S-shaped building blocks, it can follow every bump and wiggle.</p>
 
-      <p class="fragment">But sometimes we want to models to learn larger, more general features, such as what a finger is, and that a hand has five of them.</p>
+      <p class="fragment">But sometimes we want models to learn larger, more general features, such as what a finger is, and that a hand has five of them.</p>
 
       <p class="fragment" style="font-size: 3em; text-align: center;">5 × <img style="height: 200px; display: inline-block; vertical-align: middle;" src="img/glove-finger.png"> =</p>
 
@@ -275,7 +275,7 @@
   <img style="height: 500px; display: block; margin: 0 auto;" src="img/network_layers_braces.svg">
 
   <br>
-  <p>The last layer fits the data, but the ones before it transform and fold the data's space.</p>
+  <p>The last layer fits the data, but the ones before it transform and fold the data’s space.</p>
 </section>
 
 <section data-background-iframe="demos/demo0-space/3-projections.html" data-background-interactive></section>
@@ -363,7 +363,7 @@
 </section>
 
 <section>
-  <h2>What we've established so far</h2>
+  <h2>What we’ve established so far</h2>
 
   <ul>
     <li class="fragment">Neural networks fit the shape of any given dataset.</li>
@@ -379,7 +379,7 @@
   <p class="fragment">But are these “sorts of things” just syntax and style or are they knowledge about the world and methods of human reasoning?</p>
 
   <br>
-  <p class="fragment">As it turns out, language carries hints of world-modeling in its syntax. As an example, let's look at <span class="bold">verb microclasses</span>.</p>
+  <p class="fragment">As it turns out, language carries hints of world-modeling in its syntax.<br>Let’s look at one example: <span class="bold">verb microclasses</span>.</p>
 </section>
 
 <section data-background-iframe="demos/demo4-attention/3-verb-classes.html?stage=1" data-background-interactive></section>
@@ -399,7 +399,7 @@
 </section>
 
 <section>
-  <h2>Turn this into generative AI</h2>
+  <h2>Predictive AI → generative AI</h2>
 
   <p>The LLM is trained to predict probabilities for the next word after a long sequence.</p>
 
@@ -430,29 +430,22 @@
 </section>
 
 <section>
-  <h2>Your hands-on project</h2>
-
-  <p>You will now see that first-hand.</p>
+  <h2>Your project: knowledge &amp; reasoning from autocomplete</h2>
 
   <br>
   <p>Open <a href="https://dsi-rse.github.io/build-a-bot/day1/" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day1/</a><br>and <a href="https://dsi-rse.github.io/build-a-bot/day1/worksheet.html" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day1/worksheet.html</a>.
-
   <br>
-  <p>This is a “base” LLM, trained on nothing but raw text samples.</p>
+  <p>This “base” LLM is trained on nothing but raw text samples.</p>
 
-  <br>
+  <br><br>
   <p>First, play with it as an autocomplete engine. It does not answer questions like ChatGPT.</p>
 
   <br>
   <p>Then use the techniques described in the worksheet to trick it into revealing knowledge and solving problems.</p>
 
   <br>
-  <p>This shows where the <span class="italic">capacity</span> to answer questions comes from. Commercial chatbots <span class="italic">refine</span> this capacity, making it more convenient and reliable, but it doesn't come from nowhere.</p>
+  <p>This shows where the <span class="italic">capacity</span> to answer questions comes from. Commercial chatbots <span class="italic">refine</span> that capacity, making it more convenient and reliable, but it doesn’t come from nowhere.</p>
 </p>
-
-
-
-
 </section>
 
 
