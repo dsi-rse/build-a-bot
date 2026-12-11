@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>UChicago Career Center — AI Fundamentals — Day 1</title>
+<!-- reveal.js 6.0.2, vendored in ../lib/reveal (no build step, works offline) -->
+<link rel="stylesheet" href="../lib/reveal/reset.css">
+<link rel="stylesheet" href="../lib/reveal/reveal.css">
+<!-- the demos' colors and fonts, then the slides' own typography -->
+<link rel="stylesheet" href="../common/stage.css">
+<link rel="stylesheet" href="../common/talk.css">
+</head>
+<body>
+<!--
+  HOW THIS WORKS
+  Run ./dev-view.sh at the top of the repo and open http://localhost:8000/day1/lecture.html
+  (it reloads this page, on the same slide, whenever it or anything it uses is saved).
+
+  Each <section> is one slide: a 1600 x 900 canvas, scaled as a whole to fit the screen.
+    * Ordinary content (headings, paragraphs, lists) flows from the top-left inside a margin.
+    * For exact placement, give an element class="at" and position it in slide pixels:
+        <div class="at" style="left: 900px; top: 300px; width: 600px">...</div>
+    * class="fragment" makes an element appear on the next key press (like \pause).
+    * A demo slide is a section with data-background-iframe="demos/path/to/demo.html" and
+      data-background-interactive: the demo fills the slide and responds to the mouse.
+    * Images are in img/, the demos in demos/ (each one also works as a page by itself).
+
+  Keys: → / PageDown next, ← / PageUp previous (also while a demo has the keyboard),
+        Esc or O overview, F full screen, B black screen,
+        hold R to see the 1600 x 900 boundary and how far the window is from 16:9 (? lists Reveal's keys).
+  The URL ends in #/slide-id (or #/number), so reloading returns to the same slide.
+-->
+<div class="reveal">
+<div class="slides">
+
+<style>
+  .reveal span.bold {
+    font-weight: bold;
+    color: #606060;
+  }
+
+  .reveal span.italic {
+    font-style: italic;
+  }
+
+  .reveal table.center_table {
+    margin: 0 auto;
+    border-spacing: 50px 40px;
+  }
+
+  .reveal table.center_table td {
+    text-align: center;
+  }
+</style>
+
+<section>
+  <h1 class="at" style="left: 90px; top: 300px; width: 1400px">Career Center — AI Fundamentals</h1>
+  <p class="at" style="left: 92px; top: 430px; font-size: 40px">Day 1: From Neural Networks to Large Language Models</p>
+  <p class="at" style="left: 92px; top: 600px">Jim Pivarski</p>
+  <p class="at grey" style="left: 92px; top: 655px; font-size: 28px">University of Chicago, Data Science Institute</p>
+</section>
+
+<section>
+  <h2>Computers are what our grandparents thought they’d be</h2>
+
+  <p class="fragment">When computers were first invented, they were imagined as thinking entities that could answer any question, like an oracle.</p>
+
+  <p class="fragment">In the generations since we got personal computers and the Internet, we’ve come to think of them as a <span class="bold">thing</span> or a <span class="bold">place</span>: desktop, tool, game, cyberspace, platform, storefront, feed.</p>
+
+  <p class="fragment">But now computers actually can answer questions in meaningful ways.</p>
+
+  <div class="fragment">
+    <p>The purpose of this talk is to understand how this happened, without anthropomorphizing.</p>
+
+    <div style="display: flex; justify-content: center; align-items: center; gap: 40px; height: 300px;">
+      <img style="height: 100%;" src="img/not-this-chatbot.jpg">
+      <img style="height: 100%;" src="img/not-a-brain.jpg">
+    </div>
+  </div>
+</section>
+
+<section>
+<h2>Outline for the talk</h2>
+<ol style="font-size: 1.2em; width: 650px; display: block; margin: 70px auto;">
+  <li>Optimization</li>
+  <li>Data and models</li>
+  <li>Neural networks</li>
+  <li>Deep learning</li>
+  <li>Words as geometry</li>
+  <li>Words in sentences and long texts</li>
+  <li>Syntax as world-modeling</li>
+  <li>Large Language Models (LLMs)</li>
+</ol>
+</section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 1 of 8:</span> Optimization</h2>
+</section>
+
+<section>
+  <h2>Solving problems with optimization is like farming</h2>
+
+  <div class="r-hstack" style="align-items: flex-start;">
+    <div style="width: 40%;">
+      <p><span class="bold">Craftsmanship:</span> Make something by designing every part of it.</p>
+
+      <img style="height: 200px; display: block; margin: 0 auto;" src="img/metaphor-craftsmanship.png">
+
+      <br>
+      <ul>
+        <li class="fragment" data-fragment-index="1">All details are human choices.
+        <li class="fragment" data-fragment-index="2">Complexity limited by human mental capacity or ability to communicate in organizations.
+      </ul>
+    </div>
+
+    <div style="width: 5%;"></div>
+
+    <div style="width: 40%;">
+      <p><span class="bold">Farming:</span> Set constraints and let an optimization process solve them.</p>
+
+      <img style="height: 200px; display: block; margin: 0 auto;" src="img/metaphor-farming.png">
+
+      <br>
+      <ul>
+        <li class="fragment" data-fragment-index="1">Details decided by optimization.
+        <li class="fragment" data-fragment-index="2">Complexity limited by physical constraints, such as data and computational resources.
+      </ul>
+    </div>
+  </div>
+
+  <p class="fragment">Optimization isn’t necessarily easy: real farmers still need to control soil, pests, and water.</p>
+
+  <p class="fragment">But it allows more complexity: farmers can’t arrange the cells of all the plants in their fields.</p>
+
+</section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 2 of 8:</span> Data and models</h2>
+</section>
+
+<section>
+  <h2>Data as geometry</h2>
+
+  <p>Any data that can be expressed as numbers can be drawn as points in space.</p>
+
+  <div style="display: grid; grid-template-columns: 760px 600px; column-gap: 60px; margin-bottom: 20px;">
+    <p class="fragment" data-fragment-index="1">Example: each measurement of the pressure and temperature of seawater is a <span style="white-space: nowrap;">2-dimensional</span> point.</p>
+    <p class="fragment" data-fragment-index="2">Add salinity measurements, and they’re points in a <span style="white-space: nowrap;">3-dimensional</span> space.</p>
+    <div class="seawater-plot fragment" data-fragment-index="1" data-dims="2" style="width: 760px; height: 330px;"></div>
+    <div class="seawater-plot fragment" data-fragment-index="2" data-dims="3" style="width: 600px; height: 330px;"></div>
+  </div>
+
+  <br>
+  <p class="fragment" data-fragment-index="3">If we measure hundreds of quantities, the data spaces have hundreds of dimensions.</p>
+
+  <p class="fragment" data-fragment-index="3">We can’t visualize high-dimensional spaces, but we can describe them mathematically.</p>
+</section>
+
+<section>
+  <h2>Fitting data</h2>
+
+  <p>Data points only tell us what’s happening at specific points: when and where they were measured. We often want to know what’s happening between and beyond those points.</p>
+
+  <div class="fragment">
+    <p>A model is a function that makes predictions everywhere.</p>
+    <img style="height: 300px; display: block; margin: 0 auto;" src="img/curve_fit.svg">
+  </div>
+
+  <br><br>
+  <p class="fragment">We usually create models by defining a function in terms of tunable <span class="bold">parameters</span> and <span class="bold">optimizing</span> the parameters to fit some “training data”.</p>
+</section>
+
+<section data-background-iframe="demos/demo0-space/2-ocean-model.html" data-background-interactive></section>
+
+<section>
+  <h2>Parameterizing a function</h2>
+
+  <p>Consider the following S-shaped curve with 3 parameters to control its shape:</p>
+
+  <img style="height: 220px; display: block; margin: 0 auto;" src="img/scaling_logistic.svg">
+
+  <div class="fragment">
+    <br>
+    <p>Add these curves together with different parameters to build any smooth shape:</p>
+
+    <iframe class="at" style="left: 90px; top: 548px; width: 1420px; height: 340px; border: none;" data-src="demos/demo2-compression/logistic-terms.html"></iframe>
+  </div>
+</section>
+
+<section data-background-iframe="demos/demo2-compression/4-adaptive-image.html" data-background-interactive></section>
+
+<section>
+  <p style="text-align: center; margin-top: 200px;">What I’ve just shown you is a single-layer neural network.</p>
+
+  <p class="fragment" style="text-align: center; margin-top: 100px;">Although neural networks are just fit-functions, they were invented to describe brains.</p>
+</section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 3 of 8:</span> Neural networks</h2>
+</section>
+
+<section>
+  <h2>A brain cell is (approximately) a function</h2>
+  <div class="cite"><a href="https://doi.org/10.1007/BF02478259" target="_blank" rel="noopener">W. McCulloch and W. Pitts, <i>A Logical Calculus of the Ideas Immanent in Nervous Activity</i> (1943).</a></div>
+
+  <img style="height: 720px; display: block; margin: 0 auto;" src="img/real_neuron_artificial_neurons-5x3-0.svg">
+</section>
+
+<section>
+  <h2>A brain cell is (approximately) a function</h2>
+  <div class="cite"><a href="https://doi.org/10.1007/BF02478259" target="_blank" rel="noopener">W. McCulloch and W. Pitts, <i>A Logical Calculus of the Ideas Immanent in Nervous Activity</i> (1943).</a></div>
+
+  <img style="height: 720px; display: block; margin: 0 auto;" src="img/real_neuron_artificial_neurons-5x3.svg">
+</section>
+
+<section>
+  <h2>But artificial neurons are very different from real neurons!</h2>
+
+  <table class="center_table">
+    <tr><td><span class="bold" style="text-decoration: underline;">Artificial neurons</span></td><td><span class="bold" style="text-decoration: underline;">Real neurons</span></td></tr>
+    <tr class="fragment"><td>deterministic sum of building blocks</td><td>noisy, history-dependent, and chaotic</td></tr>
+    <tr class="fragment"><td>inputs/outputs are arrays of numbers</td><td>data are pulses, timing carries information</td></tr>
+    <tr class="fragment"><td>only connections matter</td><td>chemicals (hormones) bypass connections</td></tr>
+    <tr class="fragment"><td>optimized by tuning the building block<br>parameters for the best fit</td><td>optimized by local rules,<br>chemical signals, and evolution</td></tr>
+    <tr class="fragment"><td>organized in layers (next section)</td><td>loosely modular, heavily cross-wired</td></tr>
+  </table>
+
+  <br><br>
+  <p class="fragment">Artificial neurons are inspired by real neurons the way airplanes are inspired by birds.</p>
+</section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 4 of 8:</span> Deep learning</h2>
+</section>
+
+<section>
+  <h2>A single-layer neural network can fit data like a glove</h2>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; column-gap: 60px; align-items: center;">
+    <div>
+      <img style="height: 650px; display: block;" src="img/glove1.png">
+    </div>
+    <div>
+      <p class="fragment">With enough S-shaped building blocks, it can follow every bump and wiggle.</p>
+
+      <p class="fragment">But sometimes we want models to learn larger, more general features, such as what a finger is, and that a hand has five of them.</p>
+
+      <p class="fragment" style="font-size: 3em; text-align: center;">5 × <img style="height: 200px; display: inline-block; vertical-align: middle;" src="img/glove-finger.png"> =</p>
+
+    </div>
+    <div>
+      <img class="fragment" style="height: 650px; display: block;" src="img/glove2.png">
+    </div>
+  </div>
+</section>
+
+<section data-background-iframe="demos/demo3-generalization/4-snowflake.html" data-background-interactive></section>
+
+<section>
+  <h2>Connecting neural fit-functions in layers</h2>
+
+  <p>Suppose we feed the output of one function into the next, and so on for many layers:</p>
+
+  <br>
+  <img style="height: 500px; display: block; margin: 0 auto;" src="img/network_three_layers.svg">
+</section>
+
+<section>
+  <h2>Connecting neural fit-functions in layers</h2>
+
+  <p>Suppose we feed the output of one function into the next, and so on for many layers:</p>
+
+  <br>
+  <img style="height: 500px; display: block; margin: 0 auto;" src="img/network_layers_braces.svg">
+
+  <br>
+  <p>The last layer fits the data, but the ones before it transform and fold the data’s space.</p>
+</section>
+
+<section data-background-iframe="demos/demo0-space/3-projections.html" data-background-interactive></section>
+
+<section data-background-iframe="demos/demo3-generalization/3-spirals.html" data-background-interactive></section>
+
+<section data-background-iframe="demos/demo3-generalization/2-circle.html" data-background-interactive></section>
+
+<section>
+  <p style="text-align: center; margin-top: 200px;">Fitting a deep (many-layered) neural network lets it search for symmetries in the data.</p>
+
+  <p class="fragment" style="text-align: center; margin-top: 100px;">Many real-world datasets have hierarchical structure and hidden symmetries.</p>
+
+  <div class="fragment">
+    <p style="text-align: center; margin-top: 100px;">Neural networks are good at finding them <span class="italic">as spatial shapes</span>.</p>
+    <p style="text-align: center;">They expect distance, continuity, and other geometric relationships to be meaningful.</p>
+  </div>
+</section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 5 of 8:</span> Words as geometry</h2>
+</section>
+
+<section>
+  <h2>Words as points in space</h2>
+
+  <div>
+    <br>
+    <p>On a computer, text is usually encoded by assigning every character a number:</p>
+    <p style="font-family: monospace; text-align: center;">a = 97, b = 98, c = 99...</p>
+  </div>
+
+  <div class="fragment">
+    <br><br>
+    <p>But this encoding doesn’t capture semantic meaning:</p>
+    <ul>
+      <li>“If” and “Whether” are close in meaning, but are spelled entirely differently.</li>
+      <li>“Showing” and “Snowing” are far in meaning, but are spelled nearly the same.</li>
+    </ul>
+  </div>
+
+  <br><br>
+  <p class="fragment">Remember that neural networks look for <span class="italic">spatial</span> patterns, and words encoded this way don’t reveal their relationships in space.</p>
+</section>
+
+<section>
+  <h2>Words as points in space</h2>
+
+  <br><br><br>
+  <p>Instead, train a model to map words to points in a 100-dimensional space.</p>
+
+  <br><br><br><br>
+  <p>Nearby points are similar words, faraway points are dissimilar, and arithmetic relationships correspond to relationships in meaning.</p>
+</section>
+
+<section data-background-iframe="demos/demo4-attention/1-embedding.html" data-background-interactive></section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 6 of 8:</span> Words in sentences and long texts</h2>
+</section>
+
+<section>
+  <h2>Relationships among words</h2>
+  <div class="cite"><a href="https://doi.org/10.48550/arXiv.1409.0473" target="_blank" rel="noopener">D. Bahdanau, K. Cho, Y. Bengio, <i>Neural Machine Translation by Jointly Learning to Align and Translate</i> (2016).</a></div>
+
+  <p>The meaning of a text is not just the words, but also their relationships in sequence.</p>
+
+  <div class="fragment">
+    <p>To predict a word, we need to know how much the other words matter: its <span class="bold">attention matrix</span>.</p>
+
+    <div style="height: 420px; display: flex; justify-content: center; align-items: flex-end; gap: 60px; margin-bottom: 14px;">
+      <img style="height: calc(100% * 422 / 534);" src="img/self-attention.gif">
+      <img style="height: 100%;" src="img/self-attention-matrix.svg">
+    </div>
+  </div>
+
+  <br>
+  <p class="fragment">Language models learn which word to predict and how much the others matter in a single fit.</p>
+</section>
+
+<section data-background-iframe="demos/demo4-attention/2-translation.html" data-background-interactive></section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 7 of 8:</span> Syntax as world-modeling</h2>
+</section>
+
+<section>
+  <h2>What we’ve established so far</h2>
+
+  <ul>
+    <li class="fragment">Neural networks fit the shape of any given dataset.</li>
+    <li class="fragment">Deep (many-layered) neural networks find hierarchical structure and hidden symmetries.</li>
+    <li class="fragment">The meanings of words can be encoded as points in a geometric space.</li>
+    <li class="fragment">Relationships among words can be encoded as attention matrices.</li>
+  </ul>
+
+  <br>
+  <p class="fragment">If we fit a neural network to trillions of words of human-generated text, it will find hidden relationships among those words and be able to predict the sorts of things people say.</p>
+
+  <br>
+  <p class="fragment">But are these “sorts of things” just syntax and style or are they knowledge about the world and methods of human reasoning?</p>
+
+  <br>
+  <p class="fragment">As it turns out, language carries hints of world-modeling in its syntax.<br>Let’s look at one example: <span class="bold">verb microclasses</span>.</p>
+</section>
+
+<section data-background-iframe="demos/demo4-attention/3-verb-classes.html?stage=1" data-background-interactive></section>
+<section data-background-iframe="demos/demo4-attention/3-verb-classes.html?stage=2" data-background-interactive></section>
+<section data-background-iframe="demos/demo4-attention/3-verb-classes.html?stage=3" data-background-interactive></section>
+
+<section>
+  <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 8 of 8:</span> Large Language Models (LLMs)</h2>
+</section>
+
+<section>
+  <h2>Large Language Model (LLM)</h2>
+
+  <p>An LLM is a neural network with word embeddings and attention matrices, trained on Internet-scale text, with enough parameters and layers to find all the nuanced patterns.</p>
+
+  <img style="height: 610px; display: block; margin: 0 auto; margin-top: -20px;" src="img/trillions-of-words-and-parameters.svg">
+</section>
+
+<section>
+  <h2>Predictive AI → generative AI</h2>
+
+  <p>The LLM is trained to predict probabilities for the next word after a long sequence.</p>
+
+  <div class="fragment">
+    <p>To generate new text, pass in incomplete text and ask for a likely word to complete it.</p>
+
+    <img style="height: 250px; display: block; margin: 0 auto;" src="img/llm-token-prediction-1.svg">
+  </div>
+
+  <div class="fragment">
+    <p>Then append the predicted word to the input and do it again (and again…).</p>
+
+    <img style="height: 250px; display: block; margin: 0 auto;" src="img/llm-token-prediction-2.svg">
+  </div>
+</section>
+
+<section>
+  <h2>An LLM trained purely to complete Internet-scale text…</h2>
+
+  <br><br>
+  <p class="fragment" style="font-size: 1.21em;">1. Contains knowledge about the world (like a book) in a way that can be queried with natural language (unlike a book).</p>
+
+  <br><br><br>
+  <p class="fragment" style="font-size: 1.21em;">2. Can be instructed to follow new, previously unseen patterns, and therefore solve generic problems with only a few examples (few-shot learning).</p>
+
+  <br><br><br>
+  <p class="fragment" style="font-size: 1.21em;">Both knowledge and human reasoning have been imprinted on text datasets in a way that a model can fit and reproduce.</p>
+</section>
+
+<section>
+  <h2>Your project: knowledge &amp; reasoning from autocomplete</h2>
+
+  <br>
+  <p>Open <a href="https://dsi-rse.github.io/build-a-bot/day1/" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day1/</a><br>and <a href="https://dsi-rse.github.io/build-a-bot/day1/worksheet.html" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day1/worksheet.html</a>.
+  <br>
+  <p>This “base” LLM is trained on nothing but raw text samples.</p>
+
+  <br><br>
+  <p>First, play with it as an autocomplete engine. It does not answer questions like ChatGPT.</p>
+
+  <br>
+  <p>Then use the techniques described in the worksheet to trick it into revealing knowledge and solving problems.</p>
+
+  <br>
+  <p>This shows where the <span class="italic">capacity</span> to answer questions comes from. Commercial chatbots <span class="italic">refine</span> that capacity, making it more convenient and reliable, but it doesn’t come from nowhere.</p>
+</p>
+</section>
+
+
+
+
+</div>
+</div>
+
+<script src="../lib/reveal/reveal.js"></script>
+<!-- one copy of TensorFlow.js, shared by the demos that use it (see demos/common/tf-host.js) -->
+<script src="demos/lib/tf.min.js"></script>
+<script src="demos/common/tf-host.js"></script>
+<!-- the translation demo's model, loaded in the background from the start (see demos/common/translator-host.js) -->
+<script src="demos/common/translator-host.js"></script>
+<!-- the 2D and rotatable 3D scatter plots on the "Data as points in space" slide -->
+<script src="demos/seawater_plots.js"></script>
+<script src="../common/lecture.js"></script>
+<script>
+startLecture({
+  // compile these TensorFlow.js demos' GPU programs now, unseen, so they don't freeze on first use
+  warmUp: [
+    "demos/demo0-space/2-ocean-model.html",
+    "demos/demo2-compression/4-adaptive-image.html",
+    "demos/demo3-generalization/4-snowflake.html",
+    "demos/demo3-generalization/3-spirals.html",
+    "demos/demo3-generalization/2-circle.html",
+  ],
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Day 3 lecture</title>
+<!-- reveal.js 6.0.2, vendored in ../lib/reveal (no build step, works offline) -->
+<link rel="stylesheet" href="../lib/reveal/reset.css">
+<link rel="stylesheet" href="../lib/reveal/reveal.css">
+<!-- the demos' colors and fonts, then the slides' own typography -->
+<link rel="stylesheet" href="../common/stage.css">
+<link rel="stylesheet" href="../common/talk.css">
+</head>
+<body>
+<!--
+  HOW THIS WORKS: see ../day1/lecture.html. Run ./dev-view.sh at the top of the repo and open
+  http://localhost:8000/day3/lecture.html (it reloads, on the same slide, whenever it's saved).
+  Each <section> is one 1600 x 900 slide; images are in img/.
+-->
+<div class="reveal">
+<div class="slides">
+
+<style>
+  .reveal span.bold { font-weight: bold; color: #606060; }
+  .reveal span.italic { font-style: italic; }
+</style>
+
+<section>
+  <h1 class="at" style="left: 90px; top: 300px; width: 1400px">Day 3: Tool use</h1>
+  <p class="at" style="left: 92px; top: 600px">Jim Pivarski</p>
+  <p class="at grey" style="left: 92px; top: 655px; font-size: 28px">University of Chicago, Data Science Institute</p>
+</section>
+
+<!-- your slides -->
+
+<section>
+  <h2>Modern chatbots also talk to “tools” like web search</h2>
+
+  <p>The web is a better source of correct facts than the neural network itself.</p>
+
+  <img style="height: 640px; display: block; margin: 0 auto;" src="img/tool-web-search.png">
+</section>
+
+<!-- your slides -->
+
+</div>
+</div>
+
+<script src="../lib/reveal/reveal.js"></script>
+<script src="../common/lecture.js"></script>
+<script>
+startLecture();
+</script>
+</body>
+</html>

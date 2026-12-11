@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Verb classes: which sentences work depends on what kind of event the verb describes</title>
+<link rel="stylesheet" href="../common/stage.css">
+<style>
+  #grid { position: absolute; left: 40px; top: 130px; width: 1520px; border-collapse: separate; border-spacing: 8px; table-layout: fixed; }
+  #grid col.lab { width: 330px; }
+  #grid th, #grid td { vertical-align: middle; text-align: left; font-weight: normal; }
+  #grid [data-col] { cursor: pointer; }
+  /* the verb at the top of each column (not a button: the whole column is clickable) */
+  #grid thead th { vertical-align: bottom; text-align: center; padding: 0 10px 24px 10px; font-size: 40px; font-weight: bold; color: #000; }
+  #grid thead th.hover, #grid tfoot th.hover { color: var(--accent); }
+  /* what kind of event the column's verbs describe, under the column */
+  #grid tfoot th { vertical-align: top; text-align: center; padding: 8px 10px 0 10px; font-size: 26px; line-height: 1.3; color: var(--ink); }
+  /* a rule under the four columns (not the row headings), between the sentences and the class names;
+     each piece reaches across half of the 8px gap on either side, so the pieces join into one line */
+  #grid tfoot th[data-col] { position: relative; padding-top: 26px; }
+  #grid tfoot th[data-col]::before { content: ""; position: absolute; top: 8px; left: -4px; right: -4px; border-top: 1.5px solid #999; }
+  #grid tfoot th[data-col="0"]::before { left: 0; }
+  #grid tfoot th[data-col="3"]::before { right: 0; }
+  /* the same rule between the verbs at the top and the sentences */
+  #grid thead th[data-col] { position: relative; }
+  #grid thead th[data-col]::after { content: ""; position: absolute; bottom: 8px; left: -4px; right: -4px; border-top: 1.5px solid #999; }
+  #grid thead th[data-col="0"]::after { left: 0; }
+  #grid thead th[data-col="3"]::after { right: 0; }
+  /* the key, under the sentence templates, on the same line as the last line of the class names */
+  #grid tfoot th.key { vertical-align: bottom; text-align: left; padding: 8px 12px 0 0; }
+  #grid .sw { display: inline-block; width: 26px; height: 26px; border-radius: 6px; vertical-align: -5px; margin-right: 10px; background: rgb(251, 214, 172); }
+  #grid tbody th { font-weight: bold; white-space: nowrap; font-size: 26px; line-height: 1.3; color: var(--ink); padding: 0 12px 0 0; }
+  #grid td { font-size: 28px; line-height: 1.3; border-radius: 10px; padding: 0 18px; height: 120px; color: var(--ink); }
+  #grid td.ok { background: none; }
+  #grid td.bad { background: rgb(251, 214, 172); }
+  #grid td b { font-weight: bold; border-radius: 4px; padding: 0 2px; margin: 0 -2px; transition: background-color 0.8s ease; }
+  #grid td b.flash { background: rgba(255, 255, 255, 0.95); transition: none; }
+  /* revealed in three stages (?stage=1, 2, 3; three slides in the lecture), hidden with visibility so
+     nothing moves: 1 the table alone; 2 + the background colors and their key; 3 + the rule and class
+     names under the columns */
+  body.stage1 #grid td.bad { background: none; }
+  body.stage1 #grid tfoot th.key { visibility: hidden; }
+  body.stage1 #grid tfoot th[data-col], body.stage2 #grid tfoot th[data-col] { visibility: hidden; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="../common/stage.js"></script>
+<script>
+"use strict";
+// Four small classes of English verbs (from VerbNet, following Levin 1993). Every verb in a class
+// fits the same sentence frames, and the pattern follows from what kind of event the verb describes:
+// contact, motion, a change of state. Click anywhere in a column to swap in another member of
+// its class: the sentences change, but which of them work does not. Space swaps all four.
+const TEMPLATES = ["Kim {past} Bill on the arm.", "Kim {past} at the branch.", "The branch {pres} easily.", "The branch {past}."];
+const CLASSES = [
+  { name: "pure contact", vn: "touch-20", pattern: [1, 0, 0, 0], verbs: [
+    ["touch", "touched", "touches"], ["caress", "caressed", "caresses"], ["graze", "grazed", "grazes"], ["kiss", "kissed", "kisses"],
+    ["pet", "petted", "pets"], ["squeeze", "squeezed", "squeezes"], ["stroke", "stroked", "strokes"]] },
+  { name: "contact through motion", vn: "hit-18.1", pattern: [1, 1, 0, 0], verbs: [
+    ["hit", "hit", "hits"], ["bash", "bashed", "bashes"], ["beat", "beat", "beats"], ["hammer", "hammered", "hammers"],
+    ["jab", "jabbed", "jabs"], ["kick", "kicked", "kicks"], ["pound", "pounded", "pounds"], ["slap", "slapped", "slaps"],
+    ["smack", "smacked", "smacks"], ["strike", "struck", "strikes"], ["whack", "whacked", "whacks"]] },
+  { name: "change of state brought about by contact and motion", vn: "cut-21.1", pattern: [1, 1, 1, 0], verbs: [
+    ["cut", "cut", "cuts"], ["chop", "chopped", "chops"], ["clip", "clipped", "clips"], ["slice", "sliced", "slices"]] },
+  { name: "pure change of state", vn: "break-45.1", pattern: [0, 0, 1, 1], verbs: [
+    ["break", "broke", "breaks"], ["fracture", "fractured", "fractures"], ["splinter", "splintered", "splinters"], ["split", "split", "splits"]] },
+];
+const STAGE = Math.max(1, Math.min(3, +new URLSearchParams(location.search).get("stage") || 3));
+document.body.classList.add("stage" + STAGE);
+// the verb shown in each column, kept across the stages (each stage is a separate slide and page load)
+const IDX_KEY = "verb-classes-idx";
+let idx = CLASSES.map(() => 0);
+try {
+  const saved = JSON.parse(sessionStorage.getItem(IDX_KEY));
+  if (Array.isArray(saved) && saved.length === CLASSES.length) idx = saved.map((k, i) => ((k | 0) % CLASSES[i].verbs.length + CLASSES[i].verbs.length) % CLASSES[i].verbs.length);
+} catch (e) {}
+const saveIdx = () => { try { sessionStorage.setItem(IDX_KEY, JSON.stringify(idx)); } catch (e) {} };
+
+const table = Stage.el("table", { id: "grid" });
+table.innerHTML =
+  `<colgroup><col class="lab"><col><col><col><col></colgroup>` +
+  `<thead><tr><th></th>${CLASSES.map((c, i) => `<th data-col="${i}" id="verb${i}"></th>`).join("")}</tr></thead>` +
+  `<tbody>${TEMPLATES.map((t, r) =>
+    `<tr><th>${t.replace(/\{past\}|\{pres\}/, "___")}</th>${CLASSES.map((c, i) => `<td data-col="${i}" class="${c.pattern[r] ? "ok" : "bad"}" id="c${r}-${i}"></td>`).join("")}</tr>`).join("")}</tbody>` +
+  `<tfoot><tr><th class="key"><span class="sw"></span>ungrammatical</th>${CLASSES.map((c, i) => `<th data-col="${i}" id="name${i}">${c.name}</th>`).join("")}</tr></tfoot>`;
+// the whole column is clickable, including the gaps between its cells
+function columnAt(e) {
+  for (let i = 0; i < CLASSES.length; i++) {
+    const r = document.getElementById("verb" + i).getBoundingClientRect(), pad = 8 * Stage.scale;
+    if (e.clientX >= r.left - pad / 2 && e.clientX <= r.right + pad / 2) return i;
+  }
+  return null;
+}
+table.addEventListener("click", (e) => { const i = columnAt(e); if (i != null) next(i); });
+table.addEventListener("mousemove", (e) => {
+  const i = columnAt(e);
+  CLASSES.forEach((_, k) => { for (const id of ["verb", "name"]) document.getElementById(id + k).classList.toggle("hover", k === i); });
+  table.style.cursor = i == null ? "" : "pointer";
+});
+table.addEventListener("mouseleave", () => CLASSES.forEach((_, k) => { for (const id of ["verb", "name"]) document.getElementById(id + k).classList.remove("hover"); }));
+
+function render(i, flash) {
+  const c = CLASSES[i], [base, past, pres] = c.verbs[idx[i]];
+  document.getElementById("verb" + i).textContent = base;
+  TEMPLATES.forEach((t, r) => {
+    const form = t.includes("{pres}") ? pres : past;
+    const [a, b] = t.split(/\{past\}|\{pres\}/);
+    const cell = document.getElementById(`c${r}-${i}`);
+    cell.innerHTML = `${a}<b>${form}</b>${b}`;
+    if (flash) {
+      const m = cell.querySelector("b");
+      m.classList.add("flash");
+      requestAnimationFrame(() => requestAnimationFrame(() => m.classList.remove("flash")));
+    }
+  });
+}
+function next(i) { idx[i] = (idx[i] + 1) % CLASSES[i].verbs.length; saveIdx(); render(i, true); }
+function nextAll() { CLASSES.forEach((_, i) => next(i)); }
+CLASSES.forEach((_, i) => render(i, false));
+
+document.addEventListener("keydown", (e) => { if (e.key === " " && !e.repeat) { e.preventDefault(); nextAll(); } });
+
+Stage.cite([
+  ["J. Gropen, S. Pinker, M. Hollander, R. Goldberg, R. Wilson, <i>The learnability and acquisition of the dative alternation in English</i>, Language <b>65</b> (1989).", "https://doi.org/10.2307/415332"],
+  ["B. Levin, <i>English Verb Classes and Alternations</i> (1993).", "https://press.uchicago.edu/ucp/books/book/chicago/E/bo3684144.html"],
+  ["VerbNet: touch-20, hit-18.1, cut-21.1, break-45.1.", "https://verbs.colorado.edu/verbnet/"],
+], { x: 310, y: 16, w: 1200 });
+Stage.nav(STAGE > 1 ? "3-verb-classes.html?stage=" + (STAGE - 1) : "2-translation.html", STAGE < 3 ? "3-verb-classes.html?stage=" + (STAGE + 1) : null);
+window.demo = { CLASSES, TEMPLATES, STAGE, get idx() { return idx; }, next, nextAll };
+</script>
+</body>
+</html>

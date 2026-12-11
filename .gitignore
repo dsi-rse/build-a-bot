@@ -1,3 +1,9 @@
 OPENROUTER_API_KEY.txt
 node_modules/
 .DS_Store
+FOR-REFERENCE/
+*/worksheet.html
+
+# Emacs auto-save and lock files
+\#*\#
+.#*

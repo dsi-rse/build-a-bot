@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Day 4 lecture</title>
+<!-- reveal.js 6.0.2, vendored in ../lib/reveal (no build step, works offline) -->
+<link rel="stylesheet" href="../lib/reveal/reset.css">
+<link rel="stylesheet" href="../lib/reveal/reveal.css">
+<!-- the demos' colors and fonts, then the slides' own typography -->
+<link rel="stylesheet" href="../common/stage.css">
+<link rel="stylesheet" href="../common/talk.css">
+</head>
+<body>
+<!--
+  HOW THIS WORKS: see ../day1/lecture.html. Run ./dev-view.sh at the top of the repo and open
+  http://localhost:8000/day4/lecture.html (it reloads, on the same slide, whenever it's saved).
+  Each <section> is one 1600 x 900 slide; images are in img/.
+-->
+<div class="reveal">
+<div class="slides">
+
+<style>
+  .reveal span.bold { font-weight: bold; color: #606060; }
+  .reveal span.italic { font-style: italic; }
+</style>
+
+<section>
+  <h1 class="at" style="left: 90px; top: 300px; width: 1400px">Day 4: Reasoning</h1>
+  <p class="at" style="left: 92px; top: 600px">Jim Pivarski</p>
+  <p class="at grey" style="left: 92px; top: 655px; font-size: 28px">University of Chicago, Data Science Institute</p>
+</section>
+
+<!-- your slides -->
+
+<section>
+  <h2>An internal tool: “reasoning”</h2>
+  <div class="cite"><a href="https://doi.org/10.48550/arXiv.2201.11903" target="_blank" rel="noopener">J. Wei et al., <i>Chain-of-Thought Prompting Elicits Reasoning in Large Language Models</i> (2022).</a><a href="https://doi.org/10.1038/s41586-025-09422-z" target="_blank" rel="noopener">D. Guo et al., <i>DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning</i> (2025).</a></div>
+
+  <p>A complex problem is more likely to be solved correctly if it’s a summary of a long transcript with the problem broken down into steps. Intermediate transcripts aren’t shown to the user.</p>
+
+  <br>
+  <img style="height: 500px; display: block; margin: 0 auto;" src="img/tool-reasoning.png">
+</section>
+
+<!-- your slides -->
+
+<section>
+  <h2>Agents, such as coding agents</h2>
+
+  <p>If these transcripts are interpreted by other programs as instructions to run, the chatbot can change real things, like creating files of code and running them.</p>
+
+  <img style="height: 600px; display: block; margin: 0 auto;" src="img/tool-agent.png">
+</section>
+
+<!-- your slides -->
+
+</div>
+</div>
+
+<script src="../lib/reveal/reveal.js"></script>
+<script src="../common/lecture.js"></script>
+<script>
+startLecture();
+</script>
+</body>
+</html>
