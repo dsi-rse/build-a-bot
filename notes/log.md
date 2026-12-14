@@ -719,3 +719,14 @@ Jim: serve-llm.sh should serve exactly the LLM the browser runs; then find autoc
 - **Not run as a server**: Jim's `mamba update --all` (2026-12-14 10:10) upgraded conda-forge llama.cpp 12418 → 12767, which needs libssl.so.4 / libcrypto.so.4, but openssl stayed 3.6.5, so `llama-server` doesn't start ("libssl.so.4: cannot open shared object file"). Downloading an upstream llama.cpp binary to test with was not allowed in this session. The examples were found with the same weights in PyTorch instead (f16, GPU).
 - Earlier the same day, on Llama-2-13B (serve-llm.sh llama2, then running): ten instruction prompts × 5 at T 0.5; the base behaviour was clear.
 - Instruct comparison: llama-3.3-70b-instruct via OpenRouter (the page's raw route, BOS, providers pinned), ~840 short calls. Scripts in the session scratchpad, not kept.
+
+## 2026-12-14 — Day 2 lecture: the instruct-LLM page as the last slide
+
+Jim: the Day 2 instruct-LLM page embedded at the end of day2/lecture.html (he had moved the Day 1 page's slide to after the temperature slide). `<section data-background-iframe="instruct-llm/index.html">`; the lecture's llm-host comment now covers both pages.
+- Checked in Chrome (DevTools MCP, dev-view :8000; Jim's serve-llm.sh now running the browser's model on :8080, llama-server fixed): slide 11 of 11; instruct by default with «user»/«assistant»; key dialog in a fresh profile, then a tagged one-word question → "Blue.∎". base-LLM → the opt-in question → load it → the lecture's host (no own LLMHost; it fails here, no WebGPU) → :8080 → greedy "What color is the grass? What color is the sun? …". So both embedded pages share the lecture's one base model.
+- serve-llm.sh's model, greedy, gives exactly the PyTorch copy's text for "The capital of France is" and the one-word prompt (20 tokens each).
+
+## 2026-12-14 — Day 2's Toolbox without "append system prompt"
+
+Jim: remove "append system prompt" from Day 2's Toolbox tab; it stays in the Full Toolbox. `DAY2_PIECES` (bot/pieces.js, used only by day2/build-a-bot) is now user input, LLM completion, repeat. Checked in Chrome: Toolbox = those three; Full Toolbox has all 16 pieces, system prompt first; the piece still works on the page (saved bots that have it load), no console messages.
+- day2/worksheet.md still lists it under "The pieces" (from the Toolbox), says the Full Toolbox isn't needed today, and its problem asks for a system prompt: left for Jim.

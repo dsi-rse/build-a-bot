@@ -37,7 +37,7 @@
 
   <p class="fragment">A Large Language Model (LLM) is:</p>
   <ul>
-    <li class="fragment">A <span class="bold">model</span> of data; in other words, a fit-function that approximately reproduces the data.</li>
+    <li class="fragment">A <span class="bold">model</span> of data; that is, a fit-function that approximately reproduces the data.</li>
     <li class="fragment">The data are natural <span class="bold">language</span> texts, written by humans.</li>
     <li class="fragment">The model is <span class="bold">large</span> (trillion parameters) and the dataset is <span class="bold">larger</span> (tens of trillions of words).</li>
   </ul>
@@ -53,7 +53,7 @@
 </section>
 
 <section>
-  <h2>First training (“pre-training”)</h2>
+  <h2>First round of training (“pre-training”)</h2>
 
   <p>The model is trained to predict the next word's probability using a raw dataset too large to memorize: it learns “the kinds of things people write” rather than exactly what people write.</p>
 
@@ -120,26 +120,45 @@
   </ul>
 </section>
 
-
-
-
-<section>
-
-
-
-</section>
-
-
-<!-- your slides -->
+<section data-background-iframe="instruct-llm/index.html" data-background-interactive></section>
 
 <section>
-  <h2>Basic chatbot = LLM + transcript</h2>
+  <h2>Basic chatbot = instruct-LLM + transcript</h2>
 
-  <p>An LLM has no memory and need not even be a persistent entity.</p>
-
-  <img style="height: 640px; display: block; margin: 0 auto;" src="img/basic-chatbot.png">
+  <img style="height: 700px; display: block; margin: 0 auto;" src="img/basic-chatbot.png">
 </section>
 
+<section>
+  <h2>The LLM has no memory: it's all in the transcript</h2>
+
+  <br>
+  <p style="font-size: 1.21em;">The LLM itself is literally an autocompletion engine.</p>
+  <ul>
+    <li class="fragment">It “knows” what was in its training data.</li>
+    <li class="fragment">It “knows” everything in its context (autocomplete prompt: messages and documents).</li>
+  </ul>
+  <p class="fragment">But nothing else.</p>
+
+  <br>
+  <p class="fragment">All the LLM chatbots and agents of the past four years work by passing around transcripts, appending to them or manipulating them, fitting them into the LLM's context window (about a million words), and/or executing what the LLM wrote on the transcript.</p>
+
+  <br>
+  <p class="fragment">The LLM itself is a function that can be evaluated on any (large enough) computer, and might even switch computers mid-conversation.</p>
+</section>
+
+<section>
+  <h2>Your project: use an instruct-LLM and build a chatbot</h2>
+
+  <br><br>
+  <p>Open <a href="https://dsi-rse.github.io/build-a-bot/day2/instruct-llm/" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day2/instruct-llm/</a><br>and <a href="https://dsi-rse.github.io/build-a-bot/day2/build-a-bot/" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day2/build-a-bot/</a><br>and <a href="https://dsi-rse.github.io/build-a-bot/day2/worksheet.html" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day2/worksheet.html</a>.
+  </p>
+
+  <br><br>
+  <p>First, play with instruct-LLM autocompletions. The worksheet has some suggestions to try.<br>In particular, change the transcript history, including the LLM's previous outputs.</p>
+
+  <br><br>
+  <p>Next, use the build-a-bot system to make a 2022-era chatbot. Our next two tutorial sessions will build on this to add modern chatbot features.</p>
+</section>
 
 </div>
 </div>
@@ -149,9 +168,10 @@
 <script>
 startLecture();
 </script>
-<!-- the base-LLM for the last slide, loaded in the background from the start (a few seconds in, so the
-     first slides draw first); the slide's page uses it (window.parent.LLMHost). If it can't run in this
-     browser, that page looks for ./serve-llm.sh's server at localhost:8080 instead. -->
+<!-- the base-LLM for the embedded completion pages (day1/index.html, and instruct-llm/index.html's
+     base-LLM), loaded in the background from the start (a few seconds in, so the first slides draw
+     first); those pages use it (window.parent.LLMHost). If it can't run in this browser, they look
+     for ./serve-llm.sh's server at localhost:8080 instead. -->
 <script type="module">
 import "../common/llm-host.js";
 setTimeout(() => window.LLMHost.preload(), 3000);
