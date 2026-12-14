@@ -4,6 +4,8 @@ node_modules/
 FOR-REFERENCE/
 */worksheet.html
 
+__pycache__
+
 # Emacs auto-save and lock files
 \#*\#
 .#*

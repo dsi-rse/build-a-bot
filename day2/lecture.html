@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
-<title>Day 2 lecture</title>
+<title>UChicago Career Center — AI Fundamentals — Day 2</title>
 <!-- reveal.js 6.0.2, vendored in ../lib/reveal (no build step, works offline) -->
 <link rel="stylesheet" href="../lib/reveal/reset.css">
 <link rel="stylesheet" href="../lib/reveal/reveal.css">
@@ -26,10 +26,34 @@
 </style>
 
 <section>
-  <h1 class="at" style="left: 90px; top: 300px; width: 1400px">Day 2: Instruct-LLM and a basic harness</h1>
+  <h1 class="at" style="left: 90px; top: 300px; width: 1400px">Career Center — AI Fundamentals</h1>
+  <p class="at" style="left: 92px; top: 430px; font-size: 40px">Day 2: From Large Language Models to Chatbots</p>
   <p class="at" style="left: 92px; top: 600px">Jim Pivarski</p>
   <p class="at grey" style="left: 92px; top: 655px; font-size: 28px">University of Chicago, Data Science Institute</p>
 </section>
+
+<section>
+  <h2>Recap of last time</h2>
+
+  <p class="fragment">A Large Language Model (LLM) is:</p>
+  <ul>
+    <li class="fragment">A <span class="bold">model</span> of data; in other words, a fit-function that approximately reproduces the data.</li>
+    <li class="fragment">The data are natural <span class="bold">language</span> texts, written by humans.</li>
+    <li class="fragment">The model is <span class="bold">large</span> (trillion parameters) and the dataset is <span class="bold">larger</span> (tens of trillions of words).</li>
+  </ul>
+
+  <br>
+  <p class="fragment">LLMs are implemented as deep neural networks with words embedded in a vector space and relationships between words discovered via attention.</p>
+  <ul>
+    <li class="fragment"><span class="bold">Neural networks</span> are fit functions that can fit any smooth or continuous shape.</li>
+    <li class="fragment"><span class="bold">Deep</span> neural networks find hidden symmetries and hierarchical patterns by warping and folding the space in which the data are fitted.</li>
+    <li class="fragment"><span class="bold">Word embeddings</span> represent word meanings as positions in a many-dimensional space.</li>
+    <li class="fragment">The <span class="bold">attention mechanism</span> learns which words are important to each other in a large text.</li>
+  </ul>
+</section>
+
+
+
 
 <!-- your slides -->
 
