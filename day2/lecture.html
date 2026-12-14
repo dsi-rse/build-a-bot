@@ -52,7 +52,53 @@
   </ul>
 </section>
 
+<section>
+  <h2>First training (“pre-training”)</h2>
 
+  <p>The model is trained to predict the next word's probability using a raw dataset too large to memorize: it learns “the kinds of things people write” rather than exactly what people write.</p>
+
+  <img style="height: 610px; display: block; margin: 0 auto; margin-top: -20px;" src="img/trillions-of-words-and-parameters.svg">
+</section>
+
+<section>
+  <h2>Generating text</h2>
+
+  <div>
+    <p><span class="bold">Step 1:</span> pass in incomplete text and ask for a likely word to complete it.</p>
+
+    <img style="height: 250px; display: block; margin: 0 auto;" src="img/llm-token-prediction-1.svg">
+  </div>
+
+  <div class="fragment">
+    <p><span class="bold">Step 2:</span> append the predicted word to the input and go to step 1.</p>
+
+    <img style="height: 250px; display: block; margin: 0 auto;" src="img/llm-token-prediction-2.svg">
+  </div>
+</section>
+
+<section>
+  <h2>Technicality: not always the most likely word</h2>
+
+  <p>Exactly maximizing probability in every step can lead to cycles and other unnatural output.</p>
+
+  <div class="fragment">
+    <p>“Temperature” sets a rough maximum on next word improbability, by analogy with physics (temperature is a rough maximum on the kinetic energy of molecules).</p>
+    <img style="height: 550px; display: block; margin: -30px auto;" src="img/temperature-and-autocomplete.svg">
+  </div>
+</section>
+
+
+
+
+
+
+
+
+<section>
+
+
+
+</section>
 
 
 <!-- your slides -->
