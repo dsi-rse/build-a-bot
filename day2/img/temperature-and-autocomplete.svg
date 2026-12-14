@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <svg
-   width="1364"
+   width="1500"
    height="900"
-   viewBox="0 0 1364 900"
+   viewBox="0 0 1500 900"
    version="1.1"
    id="svg91"
    sodipodi:docname="temperature-and-autocomplete.svg"
@@ -24,20 +24,20 @@
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
      inkscape:zoom="0.94777778"
-     inkscape:cx="682.12192"
-     inkscape:cy="450"
+     inkscape:cx="681.06682"
+     inkscape:cy="450.52755"
      inkscape:current-layer="svg91" />
   <metadata
      id="metadata1">
     <c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTowMTA3MDg5NC0zYmVkLTQxM2ItYjI1Ny0zMTViYmU1OGEzY2EAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaGx+EAvTZGdGs6don4V3o3wAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo2ZDhhY2E3My00ZTcxLTRiZWItODQ5Ni00ZTlhZDhhMjkyY2NscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNovsMEVRF2KjX9igMN5PXBNgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggcl5f8W8yvZF2ha77HeE9hGyhvQ9OsNE3WvgMFDb2kk2kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaACYA0ov+jwnKYiMdgHIxcYAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRNAAAAAAAAAAAAAAAAAGRoYXNoWCD72fe1WmvplkFj45vkH6W+iXq5ThhLe+eyPGS4Z+XThWRuYW1lbmp1bWJmIG1hbmlmZXN0amV4Y2x1c2lvbnOBomVzdGFydBiYZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjAxMDcwODk0LTNiZWQtNDEzYi1iMjU3LTMxNWJiZTU4YTNjYS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjFhNTViNmI1LTMxZGQtNGE1Yi05N2QzLWY5NGYzZmI2ZDQxZnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCByXl/xbzK9kXaFrvsd4T2EbKG9D06w0Tda+AwUNvaSTaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggXr8MxxyENBNHd8Eez4S8CyyCEXWJVSPsvjzLmcRv6jGiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggfQJ0GqCg7KPSSSIrCk8+Pt6uOofzFKggNNzYBq3RECl0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQAnMgj9Fh1JYlO1IpVXL76ndQXS7UxwlnBeeECOn1iJRls1iilGqoS+ZEemLR+WZO92ruSrsW6tWsNk+yPb5XOM=</c2pa:manifest>
   </metadata>
+  <path
+     id="line1"
+     style="stroke:#363f49;stroke-width:3;stroke-linecap:round"
+     d="M 110.3408,758.5 V 133.24701"
+     sodipodi:nodetypes="cc" />
   <rect
-     width="1364"
-     height="900"
-     fill="white"
-     id="rect1" />
-  <rect
-     x="26"
+     x="158"
      y="118"
      width="221"
      height="197"
@@ -47,43 +47,43 @@
      stroke-width="4"
      id="rect2" />
   <line
-     x1="91.9"
-     y1="168.4"
-     x2="37.9"
-     y2="141.4"
+     x1="223.89999"
+     y1="168.39999"
+     x2="169.89999"
+     y2="141.39999"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line2" />
   <line
-     x1="94.8"
-     y1="162.6"
-     x2="56.1"
+     x1="226.79999"
+     y1="162.60001"
+     x2="188.10001"
      y2="143.2"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line3" />
   <line
-     x1="97.8"
+     x1="229.79999"
      y1="156.7"
-     x2="70.3"
-     y2="143.0"
+     x2="202.3"
+     y2="143"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line4" />
   <line
-     x1="100.7"
-     y1="150.9"
-     x2="55.1"
-     y2="128.1"
+     x1="232.70001"
+     y1="150.89999"
+     x2="187.10001"
+     y2="128.10001"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line5" />
   <circle
-     cx="117"
+     cx="249"
      cy="170"
      r="17"
      fill="#ea3e41"
@@ -91,52 +91,52 @@
      stroke-width="2.5"
      id="circle5" />
   <ellipse
-     cx="110.5"
-     cy="163.2"
-     rx="4.8"
-     ry="3.1"
-     fill="white"
+     cx="105.03668"
+     cy="272.77789"
+     rx="4.8000002"
+     ry="3.0999999"
+     fill="#ffffff"
      opacity="0.55"
-     transform="rotate(-35 110.5 163.2)"
+     transform="rotate(-35)"
      id="ellipse5" />
   <line
-     x1="204.1"
+     x1="336.10001"
      y1="167.3"
-     x2="159.1"
+     x2="291.10001"
      y2="206.3"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line6" />
   <line
-     x1="199.9"
-     y1="162.4"
-     x2="167.6"
-     y2="190.4"
+     x1="331.89999"
+     y1="162.39999"
+     x2="299.60001"
+     y2="190.39999"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line7" />
   <line
-     x1="195.6"
+     x1="327.60001"
      y1="157.5"
-     x2="172.8"
+     x2="304.79999"
      y2="177.3"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line8" />
   <line
-     x1="191.4"
-     y1="152.6"
-     x2="153.4"
-     y2="185.6"
+     x1="323.39999"
+     y1="152.60001"
+     x2="285.39999"
+     y2="185.60001"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line9" />
   <circle
-     cx="215"
+     cx="347"
      cy="145"
      r="17"
      fill="#ea3e41"
@@ -144,52 +144,52 @@
      stroke-width="2.5"
      id="circle9" />
   <ellipse
-     cx="208.5"
-     cy="138.2"
-     rx="4.8"
-     ry="3.1"
-     fill="white"
+     cx="199.653"
+     cy="308.50958"
+     rx="4.8000002"
+     ry="3.0999999"
+     fill="#ffffff"
      opacity="0.55"
-     transform="rotate(-35 208.5 138.2)"
+     transform="rotate(-35)"
      id="ellipse9" />
   <line
-     x1="69.7"
+     x1="201.7"
      y1="215.2"
-     x2="120.7"
+     x2="252.70001"
      y2="185.2"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line10" />
   <line
-     x1="72.9"
+     x1="204.89999"
      y1="220.7"
-     x2="109.5"
+     x2="241.5"
      y2="199.2"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line11" />
   <line
-     x1="76.2"
+     x1="208.2"
      y1="226.3"
-     x2="102.1"
-     y2="211.0"
+     x2="234.10001"
+     y2="211"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line12" />
   <line
-     x1="79.4"
+     x1="211.39999"
      y1="231.8"
-     x2="122.5"
+     x2="254.5"
      y2="206.5"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line13" />
   <circle
-     cx="55"
+     cx="187"
      cy="235"
      r="17"
      fill="#ea3e41"
@@ -197,52 +197,52 @@
      stroke-width="2.5"
      id="circle13" />
   <ellipse
-     cx="48.5"
-     cy="228.2"
-     rx="4.8"
-     ry="3.1"
-     fill="white"
+     cx="16.966801"
+     cy="290.46103"
+     rx="4.8000002"
+     ry="3.0999999"
+     fill="#ffffff"
      opacity="0.55"
-     transform="rotate(-35 48.5 228.2)"
+     transform="rotate(-35)"
      id="ellipse13" />
   <line
-     x1="114.1"
-     y1="288.2"
-     x2="57.1"
-     y2="306.2"
+     x1="246.10001"
+     y1="288.20001"
+     x2="189.10001"
+     y2="306.20001"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line14" />
   <line
-     x1="112.1"
-     y1="282.0"
-     x2="71.2"
-     y2="294.9"
+     x1="244.10001"
+     y1="282"
+     x2="203.2"
+     y2="294.89999"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line15" />
   <line
-     x1="110.2"
-     y1="275.8"
-     x2="81.2"
-     y2="285.0"
+     x1="242.20001"
+     y1="275.79999"
+     x2="213.2"
+     y2="285"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line16" />
   <line
-     x1="108.2"
-     y1="269.6"
-     x2="60.1"
-     y2="284.8"
+     x1="240.20001"
+     y1="269.60001"
+     x2="192.10001"
+     y2="284.79999"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line17" />
   <circle
-     cx="133"
+     cx="265"
      cy="272"
      r="17"
      fill="#ea3e41"
@@ -250,52 +250,52 @@
      stroke-width="2.5"
      id="circle17" />
   <ellipse
-     cx="126.5"
-     cy="265.2"
-     rx="4.8"
-     ry="3.1"
-     fill="white"
+     cx="59.638329"
+     cy="365.50861"
+     rx="4.8000002"
+     ry="3.0999999"
+     fill="#ffffff"
      opacity="0.55"
-     transform="rotate(-35 126.5 265.2)"
+     transform="rotate(-35)"
      id="ellipse17" />
   <line
-     x1="189.4"
-     y1="255.4"
-     x2="144.4"
-     y2="216.4"
+     x1="321.39999"
+     y1="255.39999"
+     x2="276.39999"
+     y2="216.39999"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line18" />
   <line
-     x1="193.6"
+     x1="325.60001"
      y1="250.5"
-     x2="161.3"
+     x2="293.29999"
      y2="222.5"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line19" />
   <line
-     x1="197.9"
-     y1="245.6"
-     x2="175.0"
+     x1="329.89999"
+     y1="245.60001"
+     x2="307"
      y2="225.8"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line20" />
   <line
-     x1="202.1"
+     x1="334.10001"
      y1="240.7"
-     x2="164.1"
+     x2="296.10001"
      y2="207.8"
      stroke="#ea3e41"
      stroke-width="3"
      stroke-linecap="round"
      id="line21" />
   <circle
-     cx="213"
+     cx="345"
      cy="263"
      r="17"
      fill="#ea3e41"
@@ -303,127 +303,127 @@
      stroke-width="2.5"
      id="circle21" />
   <ellipse
-     cx="206.5"
-     cy="256.2"
-     rx="4.8"
-     ry="3.1"
-     fill="white"
+     cx="130.33267"
+     cy="404.02237"
+     rx="4.8000002"
+     ry="3.0999999"
+     fill="#ffffff"
      opacity="0.55"
-     transform="rotate(-35 206.5 256.2)"
+     transform="rotate(-35)"
      id="ellipse21" />
   <path
-     d="M266,310 V225 Q266,222 269,222 H314 Q317,222 317,225 V310"
+     d="m 398,310 v -85 q 0,-3 3,-3 h 45 q 3,0 3,3 v 85"
      fill="#ea3e41"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path21" />
   <path
-     d="M327,310 V246 Q327,243 330,243 H375 Q378,243 378,246 V310"
+     d="m 459,310 v -64 q 0,-3 3,-3 h 45 q 3,0 3,3 v 64"
      fill="#ea3e41"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path22" />
   <path
-     d="M388,310 V259 Q388,256 391,256 H436 Q439,256 439,259 V310"
+     d="m 520,310 v -51 q 0,-3 3,-3 h 45 q 3,0 3,3 v 51"
      fill="#ea3e41"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path23" />
   <path
-     d="M449,310 V270 Q449,267 452,267 H497 Q500,267 500,270 V310"
+     d="m 581,310 v -40 q 0,-3 3,-3 h 45 q 3,0 3,3 v 40"
      fill="#ea3e41"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path24" />
   <path
-     d="M511,310 V277 Q511,274 514,274 H559 Q562,274 562,277 V310"
+     d="m 643,310 v -33 q 0,-3 3,-3 h 45 q 3,0 3,3 v 33"
      fill="#ea3e41"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path25" />
   <path
-     d="M572,310 V283 Q572,280 575,280 H620 Q623,280 623,283 V310"
+     d="m 704,310 v -27 q 0,-3 3,-3 h 45 q 3,0 3,3 v 27"
      fill="#ea3e41"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path26" />
   <path
-     d="M723,310 V228 Q723,225 726,225 H771 Q774,225 774,228 V310"
+     d="m 855,310 v -82 q 0,-3 3,-3 h 45 q 3,0 3,3 v 82"
      fill="#ea3e41"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path27" />
   <path
-     d="M785,310 V248 Q785,245 788,245 H833 Q836,245 836,248 V310"
+     d="m 917,310 v -62 q 0,-3 3,-3 h 45 q 3,0 3,3 v 62"
      fill="#ea3e41"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path28" />
   <path
-     d="M848,310 V261 Q848,258 851,258 H896 Q899,258 899,261 V310"
+     d="m 980,310 v -49 q 0,-3 3,-3 h 45 q 3,0 3,3 v 49"
      fill="#ea3e41"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path29" />
   <path
-     d="M910,310 V271 Q910,268 913,268 H958 Q961,268 961,271 V310"
+     d="m 1042,310 v -39 q 0,-3 3,-3 h 45 q 3,0 3,3 v 39"
      fill="#ea3e41"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path30" />
   <path
-     d="M972,310 V278 Q972,275 975,275 H1020 Q1023,275 1023,278 V310"
+     d="m 1104,310 v -32 q 0,-3 3,-3 h 45 q 3,0 3,3 v 32"
      fill="#ea3e41"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path31" />
   <path
-     d="M1034,310 V284 Q1034,281 1037,281 H1082 Q1085,281 1085,284 V310"
+     d="m 1166,310 v -26 q 0,-3 3,-3 h 45 q 3,0 3,3 v 26"
      fill="#ea3e41"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path32" />
   <line
-     x1="258"
+     x1="390"
      y1="310"
-     x2="633"
+     x2="765"
      y2="310"
      stroke="#363f49"
      stroke-width="3"
      stroke-linecap="round"
      id="line32" />
   <line
-     x1="710"
+     x1="842"
      y1="310"
-     x2="1100"
+     x2="1232"
      y2="310"
      stroke="#363f49"
      stroke-width="3"
      stroke-linecap="round"
      id="line33" />
   <text
-     x="1152.0"
-     y="288.0"
+     x="1284"
+     y="288"
      text-anchor="start"
      font-family="Helvetica, Arial, sans-serif"
-     font-size="50"
+     font-size="50px"
      font-weight="700"
      fill="#4285f4"
      id="text33">…moon</text>
   <rect
-     x="26"
+     x="158"
      y="345"
      width="221"
      height="190"
@@ -433,34 +433,34 @@
      stroke-width="4"
      id="rect33" />
   <line
-     x1="82.6"
-     y1="387.1"
-     x2="52.0"
-     y2="373.4"
+     x1="214.60001"
+     y1="387.10001"
+     x2="184"
+     y2="373.39999"
      stroke="#fda725"
      stroke-width="3"
      stroke-linecap="round"
      id="line34" />
   <line
-     x1="85.2"
-     y1="381.2"
-     x2="63.2"
-     y2="371.4"
+     x1="217.20001"
+     y1="381.20001"
+     x2="195.2"
+     y2="371.39999"
      stroke="#fda725"
      stroke-width="3"
      stroke-linecap="round"
      id="line35" />
   <line
-     x1="87.8"
-     y1="375.3"
-     x2="72.2"
-     y2="368.4"
+     x1="219.79999"
+     y1="375.29999"
+     x2="204.2"
+     y2="368.39999"
      stroke="#fda725"
      stroke-width="3"
      stroke-linecap="round"
      id="line36" />
   <circle
-     cx="105"
+     cx="237"
      cy="390"
      r="16"
      fill="#fda725"
@@ -468,43 +468,43 @@
      stroke-width="2.5"
      id="circle36" />
   <ellipse
-     cx="98.9"
-     cy="383.6"
+     cx="-30.881714"
+     cy="446.6655"
      rx="4.5"
-     ry="2.9"
-     fill="white"
+     ry="2.9000001"
+     fill="#ffffff"
      opacity="0.55"
-     transform="rotate(-35 98.9 383.6)"
+     transform="rotate(-35)"
      id="ellipse36" />
   <line
-     x1="189.6"
+     x1="321.60001"
      y1="396.5"
-     x2="160.7"
+     x2="292.70001"
      y2="413.5"
      stroke="#fda725"
      stroke-width="3"
      stroke-linecap="round"
      id="line37" />
   <line
-     x1="186.3"
-     y1="391.0"
-     x2="165.6"
-     y2="403.2"
+     x1="318.29999"
+     y1="391"
+     x2="297.60001"
+     y2="403.20001"
      stroke="#fda725"
      stroke-width="3"
      stroke-linecap="round"
      id="line38" />
   <line
-     x1="183.1"
+     x1="315.10001"
      y1="385.5"
-     x2="168.4"
-     y2="394.1"
+     x2="300.39999"
+     y2="394.10001"
      stroke="#fda725"
      stroke-width="3"
      stroke-linecap="round"
      id="line39" />
   <circle
-     cx="205"
+     cx="337"
      cy="380"
      r="16"
      fill="#fda725"
@@ -512,43 +512,43 @@
      stroke-width="2.5"
      id="circle39" />
   <ellipse
-     cx="198.9"
-     cy="373.6"
+     cx="56.769249"
+     cy="495.83167"
      rx="4.5"
-     ry="2.9"
-     fill="white"
+     ry="2.9000001"
+     fill="#ffffff"
      opacity="0.55"
-     transform="rotate(-35 198.9 373.6)"
+     transform="rotate(-35)"
      id="ellipse39" />
   <line
-     x1="77.5"
+     x1="209.5"
      y1="433.5"
-     x2="106.3"
+     x2="238.29999"
      y2="416.5"
      stroke="#fda725"
      stroke-width="3"
      stroke-linecap="round"
      id="line40" />
   <line
-     x1="80.7"
-     y1="439.0"
-     x2="101.4"
-     y2="426.8"
+     x1="212.7"
+     y1="439"
+     x2="233.39999"
+     y2="426.79999"
      stroke="#fda725"
      stroke-width="3"
      stroke-linecap="round"
      id="line41" />
   <line
-     x1="84.0"
+     x1="216"
      y1="444.5"
-     x2="98.6"
-     y2="435.9"
+     x2="230.60001"
+     y2="435.89999"
      stroke="#fda725"
      stroke-width="3"
      stroke-linecap="round"
      id="line42" />
   <circle
-     cx="62"
+     cx="194"
      cy="450"
      r="16"
      fill="#fda725"
@@ -556,43 +556,43 @@
      stroke-width="2.5"
      id="circle42" />
   <ellipse
-     cx="55.9"
-     cy="443.6"
+     cx="-100.51984"
+     cy="471.15085"
      rx="4.5"
-     ry="2.9"
-     fill="white"
+     ry="2.9000001"
+     fill="#ffffff"
      opacity="0.55"
-     transform="rotate(-35 55.9 443.6)"
+     transform="rotate(-35)"
      id="ellipse42" />
   <line
-     x1="120.8"
-     y1="502.7"
-     x2="90.2"
-     y2="516.2"
+     x1="252.79999"
+     y1="502.70001"
+     x2="222.20001"
+     y2="516.20001"
      stroke="#fda725"
      stroke-width="3"
      stroke-linecap="round"
      id="line43" />
   <line
-     x1="118.2"
-     y1="496.8"
-     x2="96.2"
-     y2="506.6"
+     x1="250.20001"
+     y1="496.79999"
+     x2="228.20001"
+     y2="506.60001"
      stroke="#fda725"
      stroke-width="3"
      stroke-linecap="round"
      id="line44" />
   <line
-     x1="115.6"
-     y1="490.9"
-     x2="100.0"
-     y2="497.9"
+     x1="247.60001"
+     y1="490.89999"
+     x2="232"
+     y2="497.89999"
      stroke="#fda725"
      stroke-width="3"
      stroke-linecap="round"
      id="line45" />
   <circle
-     cx="138"
+     cx="270"
      cy="488"
      r="16"
      fill="#fda725"
@@ -600,43 +600,43 @@
      stroke-width="2.5"
      id="circle45" />
   <ellipse
-     cx="131.9"
-     cy="481.6"
+     cx="-60.060196"
+     cy="545.87054"
      rx="4.5"
-     ry="2.9"
-     fill="white"
+     ry="2.9000001"
+     fill="#ffffff"
      opacity="0.55"
-     transform="rotate(-35 131.9 481.6)"
+     transform="rotate(-35)"
      id="ellipse45" />
   <line
-     x1="188.0"
-     y1="462.2"
-     x2="164.2"
-     y2="438.4"
+     x1="320"
+     y1="462.20001"
+     x2="296.20001"
+     y2="438.39999"
      stroke="#fda725"
      stroke-width="3"
      stroke-linecap="round"
      id="line46" />
   <line
-     x1="192.6"
-     y1="457.6"
-     x2="175.5"
+     x1="324.60001"
+     y1="457.60001"
+     x2="307.5"
      y2="440.5"
      stroke="#fda725"
      stroke-width="3"
      stroke-linecap="round"
      id="line47" />
   <line
-     x1="197.2"
-     y1="453.1"
-     x2="185.1"
-     y2="441.0"
+     x1="329.20001"
+     y1="453.10001"
+     x2="317.10001"
+     y2="441"
      stroke="#fda725"
      stroke-width="3"
      stroke-linecap="round"
      id="line48" />
   <circle
-     cx="208"
+     cx="340"
      cy="473"
      r="16"
      fill="#fda725"
@@ -644,127 +644,127 @@
      stroke-width="2.5"
      id="circle48" />
   <ellipse
-     cx="201.9"
-     cy="466.6"
+     cx="5.8840985"
+     cy="573.73364"
      rx="4.5"
-     ry="2.9"
-     fill="white"
+     ry="2.9000001"
+     fill="#ffffff"
      opacity="0.55"
-     transform="rotate(-35 201.9 466.6)"
+     transform="rotate(-35)"
      id="ellipse48" />
   <path
-     d="M266,531 V416 Q266,413 269,413 H314 Q317,413 317,416 V531"
+     d="M 398,531 V 416 q 0,-3 3,-3 h 45 q 3,0 3,3 v 115"
      fill="#fda725"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path48" />
   <path
-     d="M327,531 V472 Q327,469 330,469 H375 Q378,469 378,472 V531"
+     d="m 459,531 v -59 q 0,-3 3,-3 h 45 q 3,0 3,3 v 59"
      fill="#fda725"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path49" />
   <path
-     d="M388,531 V497 Q388,494 391,494 H436 Q439,494 439,497 V531"
+     d="m 520,531 v -34 q 0,-3 3,-3 h 45 q 3,0 3,3 v 34"
      fill="#fda725"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path50" />
   <path
-     d="M449,531 V512 Q449,509 452,509 H497 Q500,509 500,512 V531"
+     d="m 581,531 v -19 q 0,-3 3,-3 h 45 q 3,0 3,3 v 19"
      fill="#fda725"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path51" />
   <path
-     d="M511,531 V519 Q511,516 514,516 H559 Q562,516 562,519 V531"
+     d="m 643,531 v -12 q 0,-3 3,-3 h 45 q 3,0 3,3 v 12"
      fill="#fda725"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path52" />
   <path
-     d="M572,531 V525 Q572,522 575,522 H620 Q623,522 623,525 V531"
+     d="m 704,531 v -6 q 0,-3 3,-3 h 45 q 3,0 3,3 v 6"
      fill="#fda725"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path53" />
   <path
-     d="M723,531 V427 Q723,424 726,424 H771 Q774,424 774,427 V531"
+     d="M 855,531 V 427 q 0,-3 3,-3 h 45 q 3,0 3,3 v 104"
      fill="#fda725"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path54" />
   <path
-     d="M785,531 V475 Q785,472 788,472 H833 Q836,472 836,475 V531"
+     d="m 917,531 v -56 q 0,-3 3,-3 h 45 q 3,0 3,3 v 56"
      fill="#fda725"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path55" />
   <path
-     d="M848,531 V500 Q848,497 851,497 H896 Q899,497 899,500 V531"
+     d="m 980,531 v -31 q 0,-3 3,-3 h 45 q 3,0 3,3 v 31"
      fill="#fda725"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path56" />
   <path
-     d="M910,531 V513 Q910,510 913,510 H958 Q961,510 961,513 V531"
+     d="m 1042,531 v -18 q 0,-3 3,-3 h 45 q 3,0 3,3 v 18"
      fill="#fda725"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path57" />
   <path
-     d="M972,531 V519 Q972,516 975,516 H1020 Q1023,516 1023,519 V531"
+     d="m 1104,531 v -12 q 0,-3 3,-3 h 45 q 3,0 3,3 v 12"
      fill="#fda725"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path58" />
   <path
-     d="M1034,531 V525 Q1034,522 1037,522 H1082 Q1085,522 1085,525 V531"
+     d="m 1166,531 v -6 q 0,-3 3,-3 h 45 q 3,0 3,3 v 6"
      fill="#fda725"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path59" />
   <line
-     x1="258"
+     x1="390"
      y1="531"
-     x2="633"
+     x2="765"
      y2="531"
      stroke="#363f49"
      stroke-width="3"
      stroke-linecap="round"
      id="line59" />
   <line
-     x1="710"
+     x1="842"
      y1="531"
-     x2="1100"
+     x2="1232"
      y2="531"
      stroke="#363f49"
      stroke-width="3"
      stroke-linecap="round"
      id="line60" />
   <text
-     x="1152.0"
-     y="509.0"
+     x="1284"
+     y="509"
      text-anchor="start"
      font-family="Helvetica, Arial, sans-serif"
-     font-size="50"
+     font-size="50px"
      font-weight="700"
      fill="#4285f4"
      id="text60">…sofa</text>
   <rect
-     x="26"
+     x="158"
      y="563"
      width="221"
      height="195"
@@ -774,21 +774,21 @@
      stroke-width="4"
      id="rect60" />
   <path
-     d="M77.9,606.9 A21,21 0 0 1 91.9,592.9"
+     d="m 209.9,606.9 a 21,21 0 0 1 14,-14"
      fill="none"
      stroke="#1f68c4"
      stroke-width="2.6"
      stroke-linecap="round"
      id="path60" />
   <path
-     d="M72.2,605.1 A27,27 0 0 1 90.1,587.2"
+     d="m 204.2,605.1 a 27,27 0 0 1 17.9,-17.9"
      fill="none"
      stroke="#1f68c4"
      stroke-width="2.6"
      stroke-linecap="round"
      id="path61" />
   <circle
-     cx="98"
+     cx="230"
      cy="613"
      r="15"
      fill="#3f9dfe"
@@ -796,30 +796,30 @@
      stroke-width="2.5"
      id="circle61" />
   <ellipse
-     cx="92.3"
-     cy="607.0"
-     rx="4.2"
+     cx="-164.42511"
+     cy="625.87866"
+     rx="4.1999998"
      ry="2.7"
-     fill="white"
+     fill="#ffffff"
      opacity="0.55"
-     transform="rotate(-35 92.3 607.0)"
+     transform="rotate(-35)"
      id="ellipse61" />
   <path
-     d="M204.5,619.1 A21,21 0 0 1 204.5,638.9"
+     d="m 336.5,619.1 a 21,21 0 0 1 0,19.8"
      fill="none"
      stroke="#1f68c4"
      stroke-width="2.6"
      stroke-linecap="round"
      id="path62" />
   <path
-     d="M209.8,616.3 A27,27 0 0 1 209.8,641.7"
+     d="m 341.8,616.3 a 27,27 0 0 1 0,25.4"
      fill="none"
      stroke="#1f68c4"
      stroke-width="2.6"
      stroke-linecap="round"
      id="path63" />
   <circle
-     cx="186"
+     cx="318"
      cy="629"
      r="15"
      fill="#3f9dfe"
@@ -827,30 +827,30 @@
      stroke-width="2.5"
      id="circle63" />
   <ellipse
-     cx="180.3"
-     cy="623.0"
-     rx="4.2"
+     cx="-101.51694"
+     cy="689.45984"
+     rx="4.1999998"
      ry="2.7"
-     fill="white"
+     fill="#ffffff"
      opacity="0.55"
-     transform="rotate(-35 180.3 623.0)"
+     transform="rotate(-35)"
      id="ellipse63" />
   <path
-     d="M51.5,689.9 A21,21 0 0 1 51.5,670.1"
+     d="m 183.5,689.9 a 21,21 0 0 1 0,-19.8"
      fill="none"
      stroke="#1f68c4"
      stroke-width="2.6"
      stroke-linecap="round"
      id="path64" />
   <path
-     d="M46.2,692.7 A27,27 0 0 1 46.2,667.3"
+     d="m 178.2,692.7 a 27,27 0 0 1 0,-25.4"
      fill="none"
      stroke="#1f68c4"
      stroke-width="2.6"
      stroke-linecap="round"
      id="path65" />
   <circle
-     cx="70"
+     cx="202"
      cy="680"
      r="15"
      fill="#3f9dfe"
@@ -858,44 +858,44 @@
      stroke-width="2.5"
      id="circle65" />
   <ellipse
-     cx="64.3"
-     cy="674.0"
-     rx="4.2"
+     cx="-225.79102"
+     cy="664.70172"
+     rx="4.1999998"
      ry="2.7"
-     fill="white"
+     fill="#ffffff"
      opacity="0.55"
-     transform="rotate(-35 64.3 674.0)"
+     transform="rotate(-35)"
      id="ellipse65" />
   <path
-     d="M131.5,721.9 A21,21 0 0 1 131.5,702.1"
+     d="m 263.5,721.9 a 21,21 0 0 1 0,-19.8"
      fill="none"
      stroke="#1f68c4"
      stroke-width="2.6"
      stroke-linecap="round"
      id="path66" />
   <path
-     d="M126.2,724.7 A27,27 0 0 1 126.2,699.3"
+     d="m 258.2,724.7 a 27,27 0 0 1 0,-25.4"
      fill="none"
      stroke="#1f68c4"
      stroke-width="2.6"
      stroke-linecap="round"
      id="path67" />
   <path
-     d="M168.5,702.1 A21,21 0 0 1 168.5,721.9"
+     d="m 300.5,702.1 a 21,21 0 0 1 0,19.8"
      fill="none"
      stroke="#1f68c4"
      stroke-width="2.6"
      stroke-linecap="round"
      id="path68" />
   <path
-     d="M173.8,699.3 A27,27 0 0 1 173.8,724.7"
+     d="m 305.8,699.3 a 27,27 0 0 1 0,25.4"
      fill="none"
      stroke="#1f68c4"
      stroke-width="2.6"
      stroke-linecap="round"
      id="path69" />
   <circle
-     cx="150"
+     cx="282"
      cy="712"
      r="15"
      fill="#3f9dfe"
@@ -903,248 +903,271 @@
      stroke-width="2.5"
      id="circle69" />
   <ellipse
-     cx="144.3"
-     cy="706.0"
-     rx="4.2"
+     cx="-178.61328"
+     cy="736.80072"
+     rx="4.1999998"
      ry="2.7"
-     fill="white"
+     fill="#ffffff"
      opacity="0.55"
-     transform="rotate(-35 144.3 706.0)"
+     transform="rotate(-35)"
      id="ellipse69" />
   <path
-     d="M266,752 V587 Q266,584 269,584 H314 Q317,584 317,587 V752"
+     d="M 398,752 V 587 q 0,-3 3,-3 h 45 q 3,0 3,3 v 165"
      fill="#3f9dfe"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path70" />
   <path
-     d="M327,752 V716 Q327,713 330,713 H375 Q378,713 378,716 V752"
+     d="m 459,752 v -36 q 0,-3 3,-3 h 45 q 3,0 3,3 v 36"
      fill="#3f9dfe"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path71" />
   <path
-     d="M388,752 V740 Q388,737 391,737 H436 Q439,737 439,740 V752"
+     d="m 520,752 v -12 q 0,-3 3,-3 h 45 q 3,0 3,3 v 12"
      fill="#3f9dfe"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path72" />
   <path
-     d="M449,752 V748 Q449,745 452,745 H497 Q500,745 500,748 V752"
+     d="m 581,752 v -4 q 0,-3 3,-3 h 45 q 3,0 3,3 v 4"
      fill="#3f9dfe"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path73" />
   <path
-     d="M511,752 V751 Q511,748 514,748 H559 Q562,748 562,751 V752"
+     d="m 643,752 v -1 q 0,-3 3,-3 h 45 q 3,0 3,3 v 1"
      fill="#3f9dfe"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path74" />
   <path
-     d="M572,752 V752 Q572,749 575,749 H620 Q623,749 623,752 V752"
+     d="m 704,752 v 0 q 0,-3 3,-3 h 45 q 3,0 3,3 v 0"
      fill="#3f9dfe"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path75" />
   <path
-     d="M723,752 V584 Q723,581 726,581 H771 Q774,581 774,584 V752"
+     d="M 855,752 V 584 q 0,-3 3,-3 h 45 q 3,0 3,3 v 168"
      fill="#3f9dfe"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path76" />
   <path
-     d="M785,752 V716 Q785,713 788,713 H833 Q836,713 836,716 V752"
+     d="m 917,752 v -36 q 0,-3 3,-3 h 45 q 3,0 3,3 v 36"
      fill="#3f9dfe"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path77" />
   <path
-     d="M848,752 V740 Q848,737 851,737 H896 Q899,737 899,740 V752"
+     d="m 980,752 v -12 q 0,-3 3,-3 h 45 q 3,0 3,3 v 12"
      fill="#3f9dfe"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path78" />
   <path
-     d="M910,752 V749 Q910,746 913,746 H958 Q961,746 961,749 V752"
+     d="m 1042,752 v -3 q 0,-3 3,-3 h 45 q 3,0 3,3 v 3"
      fill="#3f9dfe"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path79" />
   <path
-     d="M972,752 V751 Q972,748 975,748 H1020 Q1023,748 1023,751 V752"
+     d="m 1104,752 v -1 q 0,-3 3,-3 h 45 q 3,0 3,3 v 1"
      fill="#3f9dfe"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path80" />
   <path
-     d="M1034,752 V752 Q1034,749 1037,749 H1082 Q1085,749 1085,752 V752"
+     d="m 1166,752 v 0 q 0,-3 3,-3 h 45 q 3,0 3,3 v 0"
      fill="#3f9dfe"
      stroke="#363f49"
      stroke-width="2.6"
      stroke-linejoin="round"
      id="path81" />
   <line
-     x1="258"
+     x1="390"
      y1="752"
-     x2="633"
+     x2="765"
      y2="752"
      stroke="#363f49"
      stroke-width="3"
      stroke-linecap="round"
      id="line81" />
   <line
-     x1="710"
+     x1="842"
      y1="752"
-     x2="1100"
+     x2="1232"
      y2="752"
      stroke="#363f49"
      stroke-width="3"
      stroke-linecap="round"
      id="line82" />
   <text
-     x="1152.0"
-     y="730.0"
+     x="1284"
+     y="730"
      text-anchor="start"
      font-family="Helvetica, Arial, sans-serif"
-     font-size="50"
+     font-size="50px"
      font-weight="700"
      fill="#4285f4"
      id="text82">…mat</text>
   <text
-     x="715.0"
-     y="88.0"
+     x="847"
+     y="88"
      text-anchor="start"
      font-family="Helvetica, Arial, sans-serif"
-     font-size="47"
+     font-size="47px"
      font-weight="700"
      fill="#4285f4"
      id="text83">The cat sat on the…</text>
   <text
-     x="748.5"
-     y="785"
+     x="880.42438"
+     y="786.75769"
      text-anchor="middle"
      font-family="Helvetica, Arial, sans-serif"
-     font-size="18px"
+     font-size="23.4px"
      font-weight="400"
      fill="#363f49"
-     id="text84"><tspan
-       style="font-weight:bold"
+     id="text84"
+     style="stroke-width:1.3"><tspan
+       style="font-weight:bold;stroke-width:1.3"
        id="tspan91">mat</tspan></text>
   <text
-     x="810.5"
-     y="785"
+     x="942.51349"
+     y="786.90619"
      text-anchor="middle"
      font-family="Helvetica, Arial, sans-serif"
-     font-size="18px"
+     font-size="23.4px"
      font-weight="400"
      fill="#363f49"
-     id="text85"><tspan
-       style="font-weight:bold"
+     id="text85"
+     style="stroke-width:1.3"><tspan
+       style="font-weight:bold;stroke-width:1.3"
        id="tspan92">floor</tspan></text>
   <text
-     x="873.5"
-     y="785"
+     x="1005.5081"
+     y="786.90619"
      text-anchor="middle"
      font-family="Helvetica, Arial, sans-serif"
-     font-size="18px"
+     font-size="23.4px"
      font-weight="400"
      fill="#363f49"
-     id="text86"><tspan
-       style="font-weight:bold"
+     id="text86"
+     style="stroke-width:1.3"><tspan
+       style="font-weight:bold;stroke-width:1.3"
        id="tspan93">sofa</tspan></text>
   <text
-     x="935.5"
-     y="785"
+     x="1067.3839"
+     y="786.90619"
      text-anchor="middle"
      font-family="Helvetica, Arial, sans-serif"
-     font-size="18px"
+     font-size="23.4px"
      font-weight="400"
      fill="#363f49"
-     id="text87"><tspan
-       style="font-weight:bold"
+     id="text87"
+     style="stroke-width:1.3"><tspan
+       style="font-weight:bold;stroke-width:1.3"
        id="tspan94">roof</tspan></text>
   <text
-     x="997.5"
-     y="785"
+     x="1129.5135"
+     y="786.42023"
      text-anchor="middle"
      font-family="Helvetica, Arial, sans-serif"
-     font-size="18px"
+     font-size="23.4px"
      font-weight="400"
      fill="#363f49"
-     id="text88"><tspan
-       style="font-weight:bold"
+     id="text88"
+     style="stroke-width:1.3"><tspan
+       style="font-weight:bold;stroke-width:1.3"
        id="tspan95">moon</tspan></text>
   <text
-     x="1059.5"
-     y="785"
+     x="1211.4271"
+     y="786.90619"
      text-anchor="middle"
      font-family="Helvetica, Arial, sans-serif"
-     font-size="18px"
+     font-size="23.4px"
      font-weight="400"
      fill="#363f49"
-     id="text89"><tspan
-       style="font-weight:bold"
+     id="text89"
+     style="stroke-width:1.3"><tspan
+       style="font-weight:bold;stroke-width:1.3"
        id="tspan96">banana</tspan></text>
   <line
-     x1="262"
+     x1="394"
      y1="811"
-     x2="616"
+     x2="748"
      y2="811"
      stroke="#363f49"
      stroke-width="3"
      stroke-linecap="round"
      id="line89" />
   <path
-     d="M630,811 L610,801 L615,811 L610,821 Z"
+     d="m 762,811 -20,-10 5,10 -5,10 z"
      fill="#363f49"
      stroke="#363f49"
      stroke-width="2"
      stroke-linejoin="round"
      id="path89" />
   <line
-     x1="1108"
+     x1="1240"
      y1="812"
-     x2="722"
+     x2="854"
      y2="812"
      stroke="#363f49"
      stroke-width="3"
      stroke-linecap="round"
      id="line90" />
   <path
-     d="M708,812 L728,802 L723,812 L728,822 Z"
+     d="m 840,812 20,-10 -5,10 5,10 z"
      fill="#363f49"
      stroke="#363f49"
      stroke-width="2"
      stroke-linejoin="round"
      id="path90" />
   <text
-     x="445.0"
-     y="866.0"
+     x="577"
+     y="866"
      text-anchor="middle"
      font-family="Helvetica, Arial, sans-serif"
-     font-size="34"
+     font-size="34px"
      font-weight="700"
      fill="#363f49"
      id="text90">energy</text>
   <text
-     x="910.0"
-     y="868.0"
+     x="1042"
+     y="868"
      text-anchor="middle"
      font-family="Helvetica, Arial, sans-serif"
-     font-size="34"
+     font-size="34px"
      font-weight="700"
      fill="#363f49"
      id="text91">autocomplete fitness</text>
+  <path
+     d="m 110.3408,116.99988 -10,20 10,-5 10,5 z"
+     fill="#363f49"
+     stroke="#363f49"
+     stroke-width="2"
+     stroke-linejoin="round"
+     id="path1" />
+  <text
+     x="-445.5845"
+     y="65.679169"
+     text-anchor="middle"
+     font-family="Helvetica, Arial, sans-serif"
+     font-size="34px"
+     font-weight="700"
+     fill="#363f49"
+     id="text2"
+     transform="rotate(-90)">temperature</text>
 </svg>
