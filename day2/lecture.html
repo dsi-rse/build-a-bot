@@ -55,7 +55,7 @@
 <section>
   <h2>First round of training (“pre-training”)</h2>
 
-  <p>The model is trained to predict the next word's probability using a raw dataset too large to memorize: it learns “the kinds of things people write” rather than exactly what people write.</p>
+  <p>The model is trained to predict the next word’s probability using a raw dataset too large to memorize: it learns “the kinds of things people write” rather than exactly what people write.</p>
 
   <img style="height: 610px; display: block; margin: 0 auto; margin-top: -20px;" src="img/trillions-of-words-and-parameters.svg">
 </section>
@@ -87,7 +87,7 @@
   </div>
 </section>
 
-<section data-background-iframe="../day1/index.html" data-background-interactive></section>
+<section id="base-llm" data-background-iframe="../day1/index.html" data-background-interactive></section>
 
 <section>
   <h2>An LLM trained purely to complete Internet-scale text…</h2>
@@ -99,7 +99,7 @@
   <p style="font-size: 1.21em;">2. Can be instructed to follow new, previously unseen patterns, and therefore solve generic problems with only a few examples (few-shot learning).</p>
 
   <br><br><br>
-  <p class="fragment" style="font-size: 1.21em;">But as a tool, it's too inconvenient and fragile to use like this.</p>
+  <p class="fragment" style="font-size: 1.21em;">But as a tool, it’s too inconvenient and fragile to use like this.</p>
 </section>
 
 <section>
@@ -116,11 +116,11 @@
   <p class="fragment" data-fragment-index="3"><span class="bold">Two main sources of fine-tuning data:</span> </p>
   <ul>
     <li class="fragment" data-fragment-index="4">Reinforcement Learning from Human Feedback (RLHF): humans rate the quality of the messages, and this score is what the optimizer maximizes.</li>
-    <li class="fragment" data-fragment-index="5">Questions and answers from standardized tests of knowledge and skills (designed for humans). The optimizer maximizes the LLM's grade on these tests.</li>
+    <li class="fragment" data-fragment-index="5">Questions and answers from standardized tests of knowledge and skills (designed for humans). The optimizer maximizes the LLM’s grade on these tests.</li>
   </ul>
 </section>
 
-<section data-background-iframe="instruct-llm/index.html" data-background-interactive></section>
+<section id="instruct-llm" data-background-iframe="instruct-llm/index.html" data-background-interactive></section>
 
 <section>
   <h2>Basic chatbot = instruct-LLM + transcript</h2>
@@ -129,7 +129,7 @@
 </section>
 
 <section>
-  <h2>The LLM has no memory: it's all in the transcript</h2>
+  <h2>The LLM has no memory: it’s all in the transcript</h2>
 
   <br>
   <p style="font-size: 1.21em;">The LLM itself is literally an autocompletion engine.</p>
@@ -140,7 +140,7 @@
   <p class="fragment">But nothing else.</p>
 
   <br>
-  <p class="fragment">All the LLM chatbots and agents of the past four years work by passing around transcripts, appending to them or manipulating them, fitting them into the LLM's context window (about a million words), and/or executing what the LLM wrote on the transcript.</p>
+  <p class="fragment">All the LLM chatbots and agents of the past four years work by passing around transcripts, appending to them or manipulating them, fitting them into the LLM’s context window (about a million words), and/or executing what the LLM wrote on the transcript.</p>
 
   <br>
   <p class="fragment">The LLM itself is a function that can be evaluated on any (large enough) computer, and might even switch computers mid-conversation.</p>
@@ -153,7 +153,7 @@
   <p>Open <a href="https://dsi-rse.github.io/build-a-bot/day2/instruct-llm/" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day2/instruct-llm/</a><br>and <a href="https://dsi-rse.github.io/build-a-bot/day2/build-a-bot/" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day2/build-a-bot/</a><br>and <a href="https://dsi-rse.github.io/build-a-bot/day2/worksheet.html" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day2/worksheet.html</a>.</p>
 
   <br><br>
-  <p>First, play with instruct-LLM autocompletions. The worksheet has some suggestions to try.<br>In particular, change the transcript history, including the LLM's previous outputs.</p>
+  <p>First, play with instruct-LLM autocompletions. The worksheet has some suggestions to try.<br>In particular, change the transcript history, including the LLM’s previous outputs.</p>
 
   <br><br>
   <p>Next, use the build-a-bot system to make a 2022-era chatbot. Our next two tutorial sessions will build on this to add modern chatbot features.</p>

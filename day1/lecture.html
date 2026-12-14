@@ -171,7 +171,7 @@
   <p class="fragment">We usually create models by defining a function in terms of tunable <span class="bold">parameters</span> and <span class="bold">optimizing</span> the parameters to fit some “training data”.</p>
 </section>
 
-<section data-background-iframe="demos/demo0-space/2-ocean-model.html" data-background-interactive></section>
+<section id="model-fits-data" data-background-iframe="demos/demo0-space/2-ocean-model.html" data-background-interactive></section>
 
 <section>
   <h2>Parameterizing a function</h2>
@@ -188,7 +188,7 @@
   </div>
 </section>
 
-<section data-background-iframe="demos/demo2-compression/4-adaptive-image.html" data-background-interactive></section>
+<section id="fit-image" data-background-iframe="demos/demo2-compression/4-adaptive-image.html" data-background-interactive></section>
 
 <section>
   <p style="text-align: center; margin-top: 200px;">What I’ve just shown you is a single-layer neural network.</p>
@@ -255,7 +255,7 @@
   </div>
 </section>
 
-<section data-background-iframe="demos/demo3-generalization/4-snowflake.html" data-background-interactive></section>
+<section id="fit-folded" data-background-iframe="demos/demo3-generalization/4-snowflake.html" data-background-interactive></section>
 
 <section>
   <h2>Connecting neural fit-functions in layers</h2>
@@ -278,11 +278,11 @@
   <p>The last layer fits the data, but the ones before it transform and fold the data’s space.</p>
 </section>
 
-<section data-background-iframe="demos/demo0-space/3-projections.html" data-background-interactive></section>
+<section id="projections" data-background-iframe="demos/demo0-space/3-projections.html" data-background-interactive></section>
 
-<section data-background-iframe="demos/demo3-generalization/3-spirals.html" data-background-interactive></section>
+<section id="fit-spirals" data-background-iframe="demos/demo3-generalization/3-spirals.html" data-background-interactive></section>
 
-<section data-background-iframe="demos/demo3-generalization/2-circle.html" data-background-interactive></section>
+<section id="fit-circles" data-background-iframe="demos/demo3-generalization/2-circle.html" data-background-interactive></section>
 
 <section>
   <p style="text-align: center; margin-top: 200px;">Fitting a deep (many-layered) neural network lets it search for symmetries in the data.</p>
@@ -331,7 +331,7 @@
   <p>Nearby points are similar words, faraway points are dissimilar, and arithmetic relationships correspond to relationships in meaning.</p>
 </section>
 
-<section data-background-iframe="demos/demo4-attention/1-embedding.html" data-background-interactive></section>
+<section id="word-embedding" data-background-iframe="demos/demo4-attention/1-embedding.html" data-background-interactive></section>
 
 <section>
   <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 6 of 8:</span> Words in sentences and long texts</h2>
@@ -356,7 +356,7 @@
   <p class="fragment">Language models learn which word to predict and how much the others matter in a single fit.</p>
 </section>
 
-<section data-background-iframe="demos/demo4-attention/2-translation.html" data-background-interactive></section>
+<section id="cross-attention" data-background-iframe="demos/demo4-attention/2-translation.html" data-background-interactive></section>
 
 <section>
   <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 7 of 8:</span> Syntax as world-modeling</h2>
@@ -426,7 +426,7 @@
   <p class="fragment" style="font-size: 1.21em;">2. Can be instructed to follow new, previously unseen patterns, and therefore solve generic problems with only a few examples (few-shot learning).</p>
 
   <br><br><br>
-  <p class="fragment" style="font-size: 1.21em;">Knowledge and the capacity for problem-solving <span class="italic">are imprinted in the text we've all been writing</span>, in a way that a model can fit and reproduce.</p>
+  <p class="fragment" style="font-size: 1.21em;">Knowledge and the capacity for problem-solving <span class="italic">are imprinted in the text we’ve all been writing</span>, in a way that a model can fit and reproduce.</p>
 </section>
 
 <section>
@@ -447,9 +447,6 @@
   <p>This shows where the <span class="italic">capacity</span> to answer questions comes from. Commercial chatbots <span class="italic">refine</span> that capacity, making it more convenient and reliable, but it doesn’t come from nowhere.</p>
 </p>
 </section>
-
-
-
 
 </div>
 </div>
