@@ -23,6 +23,43 @@
 <style>
   .reveal span.bold { font-weight: bold; color: #606060; }
   .reveal span.italic { font-style: italic; }
+
+  /* a column of text (.jd-text) to the left of the demo, vertically centered with it */
+  .jd-row { display: flex; align-items: start; gap: 60px; }
+  .jd-row .jd-text { flex: 1; }
+  .jd-row .jd-text > :last-child { margin-bottom: 0; }
+  .jpeg-demo .jd-wrap { width: 700px; margin: 0 auto; }
+  .jpeg-demo figure { position: relative; margin: 0; }
+  .jpeg-demo img {
+    display: block; width: 100%; height: auto;
+    margin: 0; max-width: none; max-height: none;
+    border: none; box-shadow: none; background: none;
+  }
+  /* Red box marking the cropped region: 103x84 px at (274, 324) in the 960x512 image */
+  .jpeg-demo .jd-box {
+    position: absolute; box-sizing: border-box;
+    left: 28.542%; top: 63.281%; width: 10.729%; height: 16.406%;
+    border: 3px solid #db5b5b;
+  }
+  .jpeg-demo .jd-credit,
+  .jpeg-demo .jd-credit:hover {
+    position: absolute; left: 2.2%; top: 2.5%;
+    color: #fff; text-decoration: underline;
+    font: 700 19px/1.2 Helvetica, Arial, sans-serif;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+  }
+  .jpeg-demo .jd-crops {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin-top: 13px;
+  }
+  .jpeg-demo .jd-crop { border: 3px solid #db5b5b; overflow: hidden; }
+  /* Uncomment to show individual pixels instead of smoothing them: */
+  /* .reveal .jpeg-demo .jd-crop img { image-rendering: pixelated; } */
+  .jpeg-demo figcaption {
+    position: absolute; left: 0; right: 0; bottom: 7%;
+    margin: 0; text-align: center; color: #fff;
+    font: 700 27px/1.2 Helvetica, Arial, sans-serif;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  }
 </style>
 
 <section>
@@ -65,57 +102,199 @@
   <div class="cite fragment" data-fragment-index="2"><a href="https://doi.org/10.48550/arXiv.2505.24832" target="_blank" rel="noopener">J. X. Morris et al., <i>How much do language models memorize?</i> (2025).</a><a href="https://newsletter.semianalysis.com/p/gpt-4-architecture-infrastructure" target="_blank" rel="noopener">D. Patel, G. Wong, <i>GPT-4 Architecture, Infrastructure, Training Dataset, Costs, Vision, MoE</i> (2023).</a></div>
 
   <div class="fragment" data-fragment-index="1">
-    <br>
+    <br><br>
     <p data-fragment-index="1">Not all of it.</p>
 
-    <br>
+    <br><br>
     <p class="fragment" data-fragment-index="2">GPT-style LLMs can memorize <span class="bold">3.6 bits/parameter</span> and GPT-4 has <span class="bold">1.76 trillion parameters</span>, so <span class="bold">0.79 TB</span>. However, it was trained with <span class="bold">52 TB</span> of data. It can only store <span class="bold">1%</span> of its training.</p>
   </div>
 
-  <br>
+  <br><br>
   <p class="fragment" data-fragment-index="3">An LLM learns the kinds of things people say, not exactly what they said.</p>
 
-  <br>
+  <br><br>
   <p class="fragment" data-fragment-index="4">However, 0.79 TB is a lot of text to potentially memorize…</p>
 </section>
 
 <section>
-  <h2>Texts that get the most attention are in the 1%</h2>
+  <h2>Frequently repeated texts are in the 1%</h2>
   <div class="cite"><a href="https://doi.org/10.48550/arXiv.2505.12546" target="_blank" rel="noopener">A. F. Cooper et al., <i>Extracting memorized pieces of (copyrighted) books from open-weight language models</i> (2025).</a></div>
 
   <img style="height: 700px; display: block; margin: 0 auto;" src="img/harry-potter.png">
 </section>
 
 <section>
-  <h2>But less famous (less referenced) texts are not</h2>
+  <h2>An LLM is like a blurry JPEG of its training data</h2>
+  <div class="cite"><a href="https://www.newyorker.com/tech/annals-of-technology/chatgpt-is-a-blurry-jpeg-of-the-web" target="_blank" rel="noopener">T. Chiang, <i>ChatGPT Is a Blurry JPEG of the Web</i> (2023).</a></div>
 
-  <p></p>
+  <div class="jd-row">
+  <div class="jd-text">
+    <p class="fragment" data-fragment-index="1">Training an LLM to find hidden symmetries and hierarchical patterns in text (“the kinds of things people write, not exactly what they wrote”) is <span class="bold">lossy compression</span>, like JPEG.</p>
 
+    <br>
+    <p class="fragment" data-fragment-index="2">Most lossy…</p>
+    <ul>
+      <li class="fragment" data-fragment-index="2">in JPEG: small scales, uniform regions.</li>
+      <li class="fragment" data-fragment-index="3">in an LLM: excerpts that appear only once or a few times in the training data.</li>
+    </ul>
 
+    <br>
+    <p class="fragment" data-fragment-index="4">Thus, it might memorize <span class="italic">Harry Potter</span> but forget an important historical quote.</p>
+  </div>
 
+  <div class="jpeg-demo">
+    <div class="jd-wrap">
+      <figure>
+        <img src="img/jpeg-demo-full-image.jpg">
+        <span class="jd-box"></span>
+        <a class="jd-credit"
+           href="https://www.peppercarrot.com/go/viewer/artworks__2022-12-18_Point-of-View_by-David-Revoy.html">“Point of View” by David Revoy – CC-BY 4.0</a>
+      </figure>
 
-
-
-
+      <div class="jd-crops">
+        <figure class="jd-crop">
+          <img src="img/jpeg-demo-lossless.png">
+          <figcaption>Lossless compression</figcaption>
+        </figure>
+        <figure class="jd-crop">
+          <img src="img/jpeg-demo-lossy.png">
+          <figcaption>Lossy compression</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+  </div>
 </section>
 
+<section>
+  <h2>Experiment: two lines from <span class="italic">A Tale of Two Cities</span></h2>
+  <div class="cite"><span>OpenAI gpt-5.4, temperature 1, no web search, no reasoning.</span></div>
 
+  <div class="r-hstack" style="align-items: flex-start;">
+    <div style="width: 40%;">
+      <p><span style="color: #f28c28;">Prompt:</span> What follows “It was<br>the best of times”?</p>
 
+      <p style="font-size: 0.75em;">
+→ it was the worst of times.<br>
+→ it was the worst of times.<br>
+→ it was the worst of times.<br>
+→ it was the worst of times.<br>
+→ it was the worst of times.<br>
+→ it was the worst of times.<br>
+→ it was the worst of times.<br>
+→ it was the worst of times.<br>
+→ it was the worst of times.<br>
+→ it was the worst of times.
+      </p>
 
+      <br>
+      <p class="fragment" style="border: 2px solid gray; margin-right: 30px; padding: 10px;">Correct every time for the famous first line, never correct for a line<br>from <span class="italic">Book the Third, Chapter VI</span>.</p>
 
+    </div>
+    <div style="width: 60%;">
+      <p><span style="color: #f28c28;">Prompt:</span> What follows “His judges sat upon the Bench in feathered hats”?</p>
 
+      <p style="font-size: 0.75em;">
+→ and looked at Monsieur the Marquis as if they thought him too much above the common herd to be tried by such canaille.<br>
+→ and gold-laced coats.<br>
+→ but the whole Court was sufficiently covered, as to appearance, with black cloth and horse-hair, as to display an unnatural blotting out of day.<br>
+→ but not in furs, to mock the afflicted man.<br>
+→ but the roughest men at the Bar had no more emotion than if they had been so many rats.<br>
+→ but the red glare of the furnace shone upon them, stern and inexorable, as if they had all been so many fallen angels.<br>
+→ and gold-laced coats.<br>
+→ and were all in jewels but the axe was sharp, and the block was black.<br>
+→ and hanging robes.<br>
+→ and hoods; when a prisoner was tried, they had such an air of being all packed up somewhere for safe keeping, that one could have fancied they were all in several bags, and might at any time be brought out and squeezed dry.
+      </p>
 
-<!-- your slides -->
+    </div>
+  </div>
+</section>
 
 <section>
-  <h2>Modern chatbots also talk to “tools” like web search</h2>
+  <h2>Avoiding this weakness by searching the web</h2>
 
-  <p>The web is a better source of correct facts than the neural network itself.</p>
+  <p>The web is a better source of correct facts than the neural network's internal parameters.</p>
 
   <img style="height: 640px; display: block; margin: 0 auto;" src="img/tool-web-search.png">
 </section>
 
-<!-- your slides -->
+<section>
+  <h2>Same lines from <span class="italic">A Tale of Two Cities</span>, with web-search</h2>
+  <div class="cite"><span>OpenAI gpt-5.4, temperature 1, <span style="text-decoration: underline;">with web search</span>, no reasoning.</span></div>
+
+  <div class="r-hstack" style="align-items: flex-start;">
+    <div style="width: 25%;">
+      <p>What follows “It was the best of times”?</p>
+
+      <p style="font-size: 0.75em;">
+→ it was the worst of times.<br>
+→ it was the worst of times.<br>
+→ it was the worst of times.<br>
+→ it was the worst of times.<br>
+→ it was the worst of times.<br>
+→ it was the worst of times.<br>
+→ it was the worst of times.<br>
+→ it was the worst of times.<br>
+→ it was the worst of times.<br>
+→ it was the worst of times.
+      </p>
+    </div>
+    <div style="width: 75%;">
+      <p>What follows “His judges sat upon the Bench in feathered hats”?<br>&nbsp;</p>
+
+      <p style="font-size: 0.75em;">
+→ but the rough red cap and tricoloured cockade was the head-dress otherwise prevailing.<br>
+→ but the rough red cap and tricoloured cockade was the head-dress otherwise prevailing.<br>
+→ but the rough red cap and tricoloured cockade was the head-dress otherwise prevailing.<br>
+→ but the rough red cap and tricoloured cockade was the head-dress otherwise prevailing.<br>
+→ but the rough red cap and tricoloured cockade was the head-dress otherwise prevailing.<br>
+→ but the rough red cap and tricoloured cockade was the head-dress otherwise prevailing.<br>
+→ but the rough red cap and tricoloured cockade was the head-dress otherwise prevailing.<br>
+→ but the rough red cap and tricoloured cockade was the head-dress otherwise prevailing.<br>
+→ but the rough red cap and tricoloured cockade was the head-dress otherwise prevailing.<br>
+→ but the rough red cap and tricoloured cockade was the head-dress otherwise prevailing.
+      </p>
+
+    </div>
+  </div>
+
+  <br>
+  <p class="fragment">Now it’s correct every time for the obscure line as well.</p>
+
+  <p class="fragment">We’re only relying on its ability to extract information from the full text: much more accurate.</p>
+</section>
+
+<section>
+  <h2>Web-search is an example of a chatbot tool</h2>
+
+  <p>More transcript-technology: instead of only alternating with the user, some of the chatbot's messages trigger a conventional program to fetch data or perform experiments.</p>
+  <ul>
+    <li class="fragment">Calculator</li>
+    <li class="fragment">Current weather</li>
+    <li class="fragment">Web-search and fetch-this-URL</li>
+    <li class="fragment">Search through provided documents</li>
+    <li class="fragment">Python programming in a sandbox environment</li>
+    <li class="fragment">Web browser automation</li>
+    <li class="fragment">Specialized MCP servers</li>
+  </ul>
+
+  <br>
+  <p class="fragment">If provided with tools that <span class="italic">change</span> other systems, such as writing files or sending emails, then the system is called an agent.</p>
+</section>
+
+<section>
+  <h2>Your project: use a tool and build a tool-using chatbot</h2>
+
+  <br><br>
+  <p>Open <a href="https://dsi-rse.github.io/build-a-bot/day3/chatbot/" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day3/chatbot/</a><br>and <a href="https://dsi-rse.github.io/build-a-bot/day3/build-a-bot/" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day3/build-a-bot/</a><br>and <a href="https://dsi-rse.github.io/build-a-bot/day3/worksheet.html" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day3/worksheet.html</a>.</p>
+
+  <br><br>
+  <p>First, play with a chatbot that has a Project Gutenberg tool. Ask questions that require exact quotes from public-domain books and see how it performs searches.</p>
+
+  <br><br>
+  <p>Next, use the build-a-bot system to make a chatbot that is capable of using tools.</p>
+</section>
 
 </div>
 </div>

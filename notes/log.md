@@ -730,3 +730,7 @@ Jim: the Day 2 instruct-LLM page embedded at the end of day2/lecture.html (he ha
 
 Jim: remove "append system prompt" from Day 2's Toolbox tab; it stays in the Full Toolbox. `DAY2_PIECES` (bot/pieces.js, used only by day2/build-a-bot) is now user input, LLM completion, repeat. Checked in Chrome: Toolbox = those three; Full Toolbox has all 16 pieces, system prompt first; the piece still works on the page (saved bots that have it load), no console messages.
 - day2/worksheet.md still lists it under "The pieces" (from the Toolbox), says the Full Toolbox isn't needed today, and its problem asks for a system prompt: left for Jim.
+
+## 2026-12-14 — Day 3 lecture: a text column beside the JPEG demo
+
+On the "blurry JPEG" slide, the `.jpeg-demo` is wrapped in a `.jd-row` flex row (`align-items: center`, 60px gap) with a `.jd-text` column on its left (placeholder "HERE", for Jim to fill in). The column's last element has no bottom margin, so the text's center lines up exactly with the demo's (checked in Chrome: both at the same y). The demo keeps its 700px width; the text column takes the rest (~660px of the 1420px content width).
