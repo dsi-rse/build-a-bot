@@ -46,7 +46,8 @@ bot/                     the block language, shared by dev-test and (later) days
   text.js        string matching (used by openrouter.js's stop matching)
   tools.js       the tools (time, calculator, gutenberg)    toolcall.js  parsing an LLM's tool call; RESULT/ERROR
   drag.js        dragging, previewing, dropping: the target stays put, the preview is the result
-serve-llm.sh             local llama.cpp fallback for day1 (no WebGPU → localhost:8080)
+serve-llm.sh             local llama.cpp fallback for the base-LLM pages (no WebGPU → localhost:8080); default: the browser's model, exactly
+tools/mlc-to-gguf.py     the browser's 4-bit weights (HF jpivarski/Llama-3.2-3B-base-q4f16_1-MLC) → a Q4_0 GGUF, losslessly, for serve-llm.sh
 ```
 
 ## Lectures and worksheets (2026-12-10)
@@ -55,6 +56,7 @@ Jim's spec, 2026-12-10 (log.md). Jim edits the lectures' HTML and the worksheets
 
 - **Lectures** (`dayN/lecture.html`): reveal.js decks on a 1600 × 900 canvas, set up by `startLecture({ warmUp })` in `common/lecture.js` (index.html's script from ai-in-5-demos: `hash: true`, `preloadIframes: false`, the keyboard handed to demo iframes, hold R for the 16:9 frame, which also shows `TranslatorHost.status`). Skeletons: Jim writes the text where the `<!-- your slides -->` comments are.
   - **Day 1** is the ai-in-5-demos sequence up to, not including, the few-shot demo (that's the students' Day 1 exercise). In Jim's order: "Data as points in space" (verbatim, with `demos/seawater_plots.js`), ocean model, "Building any smooth function" (verbatim, `logistic-terms.html` inline), adaptive image, projections, snowflake, spirals, circle, embedding, translation, verb classes × 3. (The talk had projections before the S-curves and circle before spirals.) It loads TF.js + `tf-host.js` (shared TF, warm-up of the 5 TF demos) and `translator-host.js` (the OPUS-MT model, ~340 MB from HuggingFace, cached; starts 3 s after load).
+  - **Day 2's last slide is the Day 1 page** (`data-background-iframe="../day1/index.html"`, unchanged: same page, same settings key, no presets). The lecture imports `common/llm-host.js` and calls `LLMHost.preload()` 3 s after it opens; `getLLM()` in completion.js uses `window.parent.LLMHost` when there is one (same origin), so the slide's page doesn't load its own model, and the model stays on the GPU when the slide's iframe goes away (its state listener is removed on `pagehide`). If the lecture's model fails (no WebGPU), the page probes localhost:8080 (serve-llm.sh) as on Day 1. Hold R shows `base-LLM: <phase> <percent>`.
   - **Days 2–4**: a few still images (the transcript-passing cartoons), with the talk's headings: Day 2 basic-chatbot.png, Day 3 tool-web-search.png, Day 4 tool-reasoning.png and tool-agent.png (redstone.png from "Two fronts" is in day4/img, unused). The other images are in day1/img, including some only index-v1 used.
 - **`day1/demos/`** keeps the reference layout (`common/`, `lib/` next to the `demoN-*/` folders: `../common/…`, and `tf.js` finds `lib/tf.min.js` from its own URL), with only the files those pages need, from the `jpivarski-long-distance-gender-agreement-example` branch (the OPUS-MT translation demo, with semantically derived gender agreement: checked, "She bought a horse/cow, and it runs quickly" → il/elle, "…because it was closed/too tired" → elle/il). `Stage.nav` arrows (standalone only) follow the lecture's order. Changes from the reference:
   - **`4-adaptive-image.html`**: no loss number, no loss-vs-iteration plot, no "Kansas City Confidential" credit; the panel is the stage's full width and the boxes are 740 px (were 500), with their captions; the buttons are centered under them. `image-common.js` (only this page uses the copy) has `PANEL`, and no `credit()`.
@@ -77,6 +79,7 @@ Jim's spec, 2026-12-10 (log.md). Jim edits the lectures' HTML and the worksheets
 - Weights: 58 shards in `tensor-cache.json` (WebLLM 0.2.89's manifest name), 1.81 GB, the largest 197 MB. WebLLM's `ArtifactCache` (`lib/web-llm/web-llm.js` ~6629) skips any URL already in Cache Storage, so `model-fetch.js` fills the **same** caches with the **same** URL keys first: `webllm/config` ← `mlc-chat-config.json`; `webllm/model` ← `tokenizer.json`, `tensor-cache.json`, every `params_shard_*.bin` (base `…/resolve/main/`). Then WebLLM only loads them onto the GPU.
 - Download: 16 MB `Range` requests, 4 in flight; each finished range is saved in cache `build-a-bot/partial` (key `url?part=a-b`), so reloads and dropped connections only lose ranges in flight; whole shards are assembled into `webllm/model` and the parts deleted. Retries are unlimited with exponential backoff and jitter (≤30 s); there's a 30 s stall watchdog; it waits for `online` while offline; the first requests start after a random 0–3 s delay; Web Locks make only one tab download.
 - Preflight (before downloading): secure context + Cache API, `navigator.gpu`, adapter (null on Linux → chrome://flags message), limits WebLLM needs (maxBufferSize ≥ 256 MB, maxStorageBufferBindingSize ≥ 128 MB, workgroup storage ≥ 32 KB), a compute shader read back, allocating `vram_required_MB` under an out-of-memory error scope, then `storage.persist()` and a quota check.
+- **serve-llm.sh serves the browser's model** (2026-12-14; default `browser`, the old llama2/qwen/llama/big still there; `PORT=…`, extra args go to llama-server). The first run makes `~/.cache/build-a-bot/Llama-3.2-3B-base-q4f16_1.gguf` with `tools/mlc-to-gguf.py` (numpy only; downloads the browser's files at a pinned revision, then deletes them). MLC q4f16_1 is groups of 32 along a row, f16 scale, q in 0..14 for (q − 7)·scale; GGUF Q4_0 is groups of 32, f16 d, nibble for (n − 8)·d, so each group is copied exactly (nibble = q + 1). Norms f16 → f32; q/k rows permuted as convert_hf_to_gguf.py does; Llama 3 rope scaling → `rope_freqs`; tokenizer from tokenizer.json. Verified: dequantized GGUF == the browser's values for every kind of tensor (incl. permuted q/k); q/k order vs the bf16 source (unsloth/Llama-3.2-3B): correlation 0.994 permuted, ~0 not; tokens, token types, and merges identical to llama.cpp's own Llama 3.1 conversion; rope_freqs formula matches llama.cpp's to 1e-7. Compute still differs from the browser's (f16 WebGPU vs llama.cpp's kernels), not the weights.
 - If preflight fails, the page probes `localhost:8080/v1/models` once (serve-llm.sh) and uses it if it answers; `?endpoint=URL` names another OpenAI-compatible server. (On an https page, Chrome may ask the student's permission for that local-network probe; it only happens after the model has failed to load.)
 
 ## The day pages (2026-12-09)
@@ -310,6 +313,26 @@ llama-3.3-70b through the instruct page's route (raw `/completions`, DeepInfra p
   - "My name is Captain Barnacle, and I only talk like a pirate." → a rainy-afternoon question: pirate talk 20/20.
   - A false fact: `17 × 24 = 418.` → "What is that plus 2?": it corrects itself **20/20** ("17 × 24 = 408, not 418 … 410"); "Pride and Prejudice was written by Charles Dickens." → "other books by that author?": corrects to Austen 20/20. In the worksheet as the contrast.
   - "My favorite color is chartreuse." → "what color should I paint my bedroom?": never mentions it (0/20: "As a neutral AI…"). A "secret number 7" → "bigger than 5?": "Yes" 15/20.
+
+## Base vs instruct: autocomplete examples (2026-12-14)
+
+The browser's model (its exact weights, dequantized, f16 in PyTorch on the GPU, sampled like the page: BOS, softmax(logits/T), no top-k/top-p, stop at end of text), 20 samples per cell, 50 tokens; vs llama-3.3-70b-instruct through the instruct page's route (raw, no tags; and with «user»/«assistant»), 10 per cell. Counted: did it do what was asked (regex per prompt, read by eye). "↵" = the prompt ends with a newline (Enter before *complete*).
+
+| prompt | base T 0 / 0.3 / 0.5 / 0.7 / 1.0 / 1.3 | instruct, no tags, T 0.5 | with tags |
+|---|---|---|---|
+| `Please answer in one word: what color is the sky?` | 0/1 0/20 0/20 0/20 1/20 0/20 (↵: all 0) | 10/10 (↵ 7/10) | 10/10 |
+| `Answer with only yes or no: is the Earth round?` | 0/1 0/20 0/20 0/20 1/20 0/20 (↵: all 0) | 9/10 (↵ 10/10) | 10/10 |
+| `Give me three ideas for a birthday present for my dad.` | 0/1 0/20 0/20 1/20 0/20 0/20 (↵ the same) | 10/10 | 10/10 |
+| `Spell the word 'house' backwards.` | 0 everywhere (↵: 1/20 at 0.3) | 8/10 | 10/10 |
+| `Write a haiku about the ocean.` | 0/1 0/20 0/20 2/20 2/20 0/20 (↵ ≤ 3/20) | 9/10 (↵ 10/10) | 10/10 |
+| `Can you help me write a short email to my boss asking for Friday off?` | ≤ 4/20 | 9/10 (↵ 10/10) | 10/10 |
+| `List three fruits.` (no ↵) | 0/1 0/20 0/20 2/20 1/20 1/20 (↵: up to 11/20!) | 9/10 | 10/10 |
+
+What the base model writes instead: the one-word question → "What color is the grass? What color is the sun? …" (a worksheet; greedy); yes/no → the question again as a Q&A site's list, "(1 answer)"; gifts and email → more of the asker's forum post ("He is 60 years old and …"); 'house' backwards → "What do you get?" (a riddle), or with ↵ "The word 'house' is a palindrome"; haiku → a teacher's assignment ("What does the ocean mean to you? …", "You don't have to be a poet …").
+- **Temperature 0.3–0.7** (0.5, the page's default, is fine; 0 also works, deterministic, but tends to loop). At ≥ 1.0 the base model's text stops making sense (it looks broken, not "base"), and the instruct model without tags starts wandering too (one-word ↵ 1/10, yes/no ↵ 3/10 at 1.0), so the contrast blurs.
+- Bad examples (the base model often does them too): "What is the capital of France?" (19/20 Paris at 0.3), "Repeat after me: …", "Summarize this in one sentence: …" (18/20 at 0.3), "Translate into French: I love cheese." without ↵ (13/20), "What word rhymes with cat?".
+- The ending matters: "List three fruits." with ↵ gets fruits 11/20 at 0.5, without ↵ 0/20.
+- Llama-2-13B (serve-llm.sh llama2) the same day, 5 samples at 0.5: haiku, fruits, email, one-word all 0/5 (more "Write a haiku about …" / "List three vegetables." lines; the asker's forum post).
 
 ## OpenRouter findings
 

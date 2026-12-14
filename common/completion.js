@@ -4,6 +4,8 @@
 //
 // If the base model can't run in this browser (no WebGPU), a llama-server at localhost:8080
 // (../serve-llm.sh) is used if there is one; ?endpoint=URL names another OpenAI-compatible server.
+// Embedded in a lecture that loads common/llm-host.js itself (day2/lecture.html), it uses the
+// lecture's model (window.parent.LLMHost) instead of loading its own.
 //
 // startCompletion(opts), on a page with common/stage.{css,js} and common/completion.css:
 //   modes        the LLMs to choose from, in the switch's order: ["base"] (no switch, no OpenRouter key),
@@ -124,9 +126,14 @@ export function startCompletion(opts) {
   let llmHost = null, baseState = { phase: "check", text: "checking this computer…" };
   async function getLLM() {
     if (!llmHost) {
-      await import("./llm-host.js");
-      llmHost = window.LLMHost;
-      llmHost.onState(onBaseState);
+      // In a lecture slide (an iframe), use the lecture's model if it has one: it started loading when
+      // the lecture opened, and it stays on the GPU when the slide's iframe goes away.
+      let lent = null;
+      try { lent = window.parent !== window && window.parent.LLMHost; } catch (e) { /* another origin */ }
+      if (!lent) await import("./llm-host.js");
+      llmHost = lent || window.LLMHost;
+      const unlisten = llmHost.onState(onBaseState);
+      if (lent) window.addEventListener("pagehide", unlisten);
       onBaseState(llmHost.state);
     }
     return llmHost;

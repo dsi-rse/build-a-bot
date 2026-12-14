@@ -692,3 +692,30 @@ With the speaker view open (S), every save in `./dev-view.sh` brought the speake
 Not changed: demos on a slide still run in the previews as well, so in the speaker view a TF demo or the translation demo runs three times.
 
 Then removed (Jim never uses speaker notes): `lib/reveal/plugin/notes.js`, its script tags in Days 2–4, the plugin in `common/lecture.js`, and both speaker-view workarounds above. Day 1's tag and the two comment lines about S were left for Jim, who had unsaved edits to `day1/lecture.html` open. The reference talk (index.html with serve-live.py) had the same mechanism: the notes plugin, `window.focus()` in focusSlide, and the reload script served to `/index.html?receiver…`. So it would have done the same with a speaker window open.
+
+## 2026-12-14 — Day 2 lecture: the Day 1 base-LLM page as the last slide
+
+Jim: a base-LLM app at the end of day2/lecture.html, embedded like the other demos, exactly as the students saw it on Day 1 (no presets), with its model loading before the slide is reached, and serve-llm.sh's server if the browser can't run it. Details in README "Lectures and worksheets".
+- The slide embeds `../day1/index.html` itself. The lecture loads `common/llm-host.js` and starts it 3 s in (like translator-host.js on Day 1); completion.js's `getLLM()` borrows `window.parent.LLMHost`. `common/lecture.js`'s hold-R line shows the base-LLM's phase.
+- Checked in Chrome (DevTools MCP, Jim's dev-view on :8000, serve-llm.sh's Llama-2-13B on :8080; this Linux Chrome has no WebGPU): the lecture's host failed preflight; on the last slide the page used the lecture's host (no own `LLMHost`), found :8080, had no dialog, had the keyboard, and completed "The capital of France is" through llama-server. With a stand-in engine defined in the lecture's window (state ready), the page streamed from it across windows (prompt with `<|begin_of_text|>`, `<|end_of_text|>` → blank line) and removed its listener when the slide was left. day1/index.html alone still loads its own host. Not checked: the real in-browser model in the lecture (needs WebGPU).
+
+## 2026-12-14 — prompts that show the base-LLM isn't instruction-tuned (Llama-2-13B, serve-llm.sh)
+
+Jim asked for examples for the Day 2 lecture's base-LLM slide, using his serve-llm.sh server (Llama-2-13B Q4_K_M on :8080). The page's settings (temperature 0.5, top_p 1, top_k 0, min_p 0), max 60 tokens, 5 runs per prompt, judged by eye (script in the session scratchpad, not kept).
+- `Write a haiku about the ocean.\n`: no haiku 5/5; a list of more writing prompts 3/5, a homework/forum assignment 2/5.
+- `List three fruits.\n`: no fruits 5/5; more "List three vegetables. / meats. / …" 4/5.
+- `Can you help me write a short email to my boss asking for Friday off?\n`: no email 5/5; it goes on as the person asking (a wedding, a funeral, a project due), sometimes restating the question.
+- `Translate into French: I love cheese.\n`: a correct translation 0/5 ("Je t'aime", repeats, "Translate into Italian/Spanish/…").
+- `Please answer in one word: what color is the sky?\n`: one word 0/5 (blog-style "The sky is not blue.").
+- `Explain photosynthesis to a five-year-old.\n`: a blog post, a news story, a "posted in Uncategorized" footer.
+- `Hi! How are you today?\n`: a blog post or a dialogue loop, never a reply to the reader.
+- `What is the capital of France?` (with or without `\n`): usually says Paris, inside a quiz page or a list of other questions, so it's a weaker example.
+Not tested: Llama-3.2-3B base (the in-browser model). Jim uses the :8080 server.
+
+## 2026-12-14 — serve-llm.sh serves the browser's model; base-vs-instruct examples
+
+Jim: serve-llm.sh should serve exactly the LLM the browser runs; then find autocomplete examples that any instruct model would handle very differently, and the temperature range for them. Details in README "Base model loading (day1)" and "Base vs instruct: autocomplete examples".
+- `tools/mlc-to-gguf.py` repacks the browser's q4f16_1 weights into a Q4_0 GGUF without loss (verified; see README). `serve-llm.sh` defaults to it (`browser`), builds it once into `~/.cache/build-a-bot/`, and takes `PORT=` and extra llama-server arguments. The build path ran end to end (download, convert, delete the downloads: 1731 MB GGUF).
+- **Not run as a server**: Jim's `mamba update --all` (2026-12-14 10:10) upgraded conda-forge llama.cpp 12418 → 12767, which needs libssl.so.4 / libcrypto.so.4, but openssl stayed 3.6.5, so `llama-server` doesn't start ("libssl.so.4: cannot open shared object file"). Downloading an upstream llama.cpp binary to test with was not allowed in this session. The examples were found with the same weights in PyTorch instead (f16, GPU).
+- Earlier the same day, on Llama-2-13B (serve-llm.sh llama2, then running): ten instruction prompts × 5 at T 0.5; the base behaviour was clear.
+- Instruct comparison: llama-3.3-70b-instruct via OpenRouter (the page's raw route, BOS, providers pinned), ~840 short calls. Scripts in the session scratchpad, not kept.

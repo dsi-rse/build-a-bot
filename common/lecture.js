@@ -66,7 +66,10 @@ function startLecture(opts) {
     const fix = tall > 0 ? `${tall} px too tall` : wide > 0 ? `${wide} px too wide` : "16:9 exactly";
     // and whether the translation demo's model has loaded yet
     const mt = window.TranslatorHost ? ` · translation model: ${window.TranslatorHost.status}` : "";
-    aspectFrame.firstChild.textContent = `window ${ww} × ${wh}: ${fix}${mt}`;
+    // and the base-LLM's (Day 2's last slide; see common/llm-host.js)
+    const st = window.LLMHost && window.LLMHost.state;
+    const llm = st ? ` · base-LLM: ${st.phase}${st.frac != null && st.phase !== "ready" ? " " + Math.floor(100 * st.frac) + "%" : ""}` : "";
+    aspectFrame.firstChild.textContent = `window ${ww} × ${wh}: ${fix}${mt}${llm}`;
   }
   const isTyping = (t) => t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
   const isR = (e) => e.key.toLowerCase() === "r" && !e.ctrlKey && !e.metaKey && !e.altKey;

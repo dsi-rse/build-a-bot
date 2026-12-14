@@ -87,9 +87,38 @@
   </div>
 </section>
 
+<section data-background-iframe="../day1/index.html" data-background-interactive></section>
 
+<section>
+  <h2>An LLM trained purely to complete Internet-scale text…</h2>
 
+  <br><br>
+  <p style="font-size: 1.21em;">1. Contains knowledge about the world (like a book) in a way that can be queried with natural language (unlike a book).</p>
 
+  <br><br><br>
+  <p style="font-size: 1.21em;">2. Can be instructed to follow new, previously unseen patterns, and therefore solve generic problems with only a few examples (few-shot learning).</p>
+
+  <br><br><br>
+  <p class="fragment" style="font-size: 1.21em;">But as a tool, it's too inconvenient and fragile to use like this.</p>
+</section>
+
+<section>
+  <h2>Second round of training (“post-training”)</h2>
+  <div class="cite"><a class="fragment" data-fragment-index="4" href="https://doi.org/10.48550/arXiv.2203.02155" target="_blank" rel="noopener">L. Ouyang et al., <i>Training language models to follow instructions with human feedback</i> (2022).</a><a class="fragment" data-fragment-index="5" href="https://doi.org/10.48550/arXiv.2411.15124" target="_blank" rel="noopener">N. Lambert et al., <i>Tülu 3: Pushing Frontiers in Open Language Model Post-Training</i> (2024).</a></div>
+
+  <br>
+  <p class="fragment" data-fragment-index="1">We want the LLM to answer questions in a back-and-forth exchange.</p>
+
+  <br>
+  <p class="fragment" data-fragment-index="2">So we continue training the LLM on text, this time in the form of stage directions between two characters, “Assistant” and “User”, with the LLM only completing “Assistant” messages.</p>
+
+  <br><br>
+  <p class="fragment" data-fragment-index="3"><span class="bold">Two main sources of fine-tuning data:</span> </p>
+  <ul>
+    <li class="fragment" data-fragment-index="4">Reinforcement Learning from Human Feedback (RLHF): humans rate the quality of the messages, and this score is what the optimizer maximizes.</li>
+    <li class="fragment" data-fragment-index="5">Questions and answers from standardized tests of knowledge and skills (designed for humans). The optimizer maximizes the LLM's grade on these tests.</li>
+  </ul>
+</section>
 
 
 
@@ -111,7 +140,6 @@
   <img style="height: 640px; display: block; margin: 0 auto;" src="img/basic-chatbot.png">
 </section>
 
-<!-- your slides -->
 
 </div>
 </div>
@@ -120,6 +148,13 @@
 <script src="../common/lecture.js"></script>
 <script>
 startLecture();
+</script>
+<!-- the base-LLM for the last slide, loaded in the background from the start (a few seconds in, so the
+     first slides draw first); the slide's page uses it (window.parent.LLMHost). If it can't run in this
+     browser, that page looks for ./serve-llm.sh's server at localhost:8080 instead. -->
+<script type="module">
+import "../common/llm-host.js";
+setTimeout(() => window.LLMHost.preload(), 3000);
 </script>
 </body>
 </html>
