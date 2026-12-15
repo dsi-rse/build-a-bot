@@ -39,7 +39,16 @@ def slug(text):
 def body_html(text):
     """The worksheet's Markdown as HTML, with its problems wrapped; returns (html, title)."""
     tokens = md.parse(text)
-    out = []           # tokens, plus ("open", level, id) / ("close",) markers
+    # links in headings (the apps the students run alongside the worksheet) open in a new tab, and
+    # their headings get class="app-link" (no top margin, so a pair of them stays grouped)
+    for heading, inline in zip(tokens, tokens[1:]):
+        if heading.type == "heading_open":
+            for child in inline.children or []:
+                if child.type == "link_open":
+                    child.attrSet("target", "_blank")
+                    child.attrSet("rel", "noopener")
+                    heading.attrSet("class", "app-link")
+    out = []         # tokens, plus ("open", level, id) / ("close",) markers
     open_level = None  # the heading level of the problem being written, if any
     ids = set()
     sections = []      # the headings (level, slug) enclosing the current position

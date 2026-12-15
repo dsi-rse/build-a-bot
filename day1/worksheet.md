@@ -1,19 +1,19 @@
 # Day 1: Base-LLM experiments
 
-## ▶ [Open the app: dsi-rse.github.io/build-a-bot/day1](https://dsi-rse.github.io/build-a-bot/day1/)
+## [dsi-rse.github.io/build-a-bot/day1](https://dsi-rse.github.io/build-a-bot/day1/)
 
-**Open it now, at the start of the lecture.** The base-LLM (Llama 3.2, 3 billion parameters) runs inside your web browser, so the page first downloads it (about 1.8 GB). That takes a few minutes, and it only happens once: on later visits it loads from your browser's storage. It needs a recent Chrome, Edge, or Safari with WebGPU. If the page says WebGPU is off, ask for help.
+**Open the above link now, at the start of the lecture.** The base-LLM (Llama 3.2, 3 billion parameters) runs inside your web browser, so the page first downloads it (about 1.8 GB). It will take a few minutes, especially with everyone loading the page at the same time, but it only happens once. It needs a recent Chrome, Edge, or Safari with WebGPU. If the page says WebGPU is disabled, ask for help.
 
 **How to use it:** type (or paste) text into the big box and press **complete** (or Ctrl+Enter / ⌘+Enter). The model continues your text, in blue. Press **stop** to stop it. Your text and the model's are both editable: change anything and complete again.
 
-- **temperature**: how random the choice of each next word is. 0 always picks the most likely word, and higher values are more surprising.
+- **temperature**: how random the choice of each next word is. 0 always picks the most likely word, and higher values are more surprising. Values above 1 quickly devolve into jibberish.
 - **max tokens**: the most tokens (word pieces) it writes at a time. Blank means it goes on until you press stop.
 
-This model is a *base* LLM. It was trained only to continue text from the internet, books, and so on, and *not* to answer questions or follow instructions. Everything below is about getting a text-continuation machine to do useful work.
+This model is a *base* LLM. It was trained only to continue text from the internet, books, and so on, and *not* to answer questions or follow instructions. In the exercises below, we'll try to trick a text-continuation machine into doing useful work.
 
----
+# Intelligence from autocomplete
 
-## 1. Introduction
+## Playing with it
 
 Complete these, or anything you like:
 
@@ -25,13 +25,9 @@ This is the worst
 This is my favorite
 ```
 
-Complete each several times. (Undo with Ctrl+Z / ⌘+Z, or delete the blue text, and complete again.)
+Complete each several times. (Delete the blue text, and press **complete** again.) Does a trailing space matter?
 
-**Question:** does a trailing space matter? Compare `This is the worst` with `This is the worst ` (with a space at the end). Why would it make a difference? (Hint: think about how text is split into tokens, and where the spaces go.)
-
----
-
-## 2. Few-shot prompting
+## Few-shot prompting
 
 Paste this, with nothing after the last `A:`, and complete:
 
@@ -59,7 +55,7 @@ Do the same with another book, one that is likely to be in the model's training 
 
 ---
 
-## 3. Cloze
+## Cloze
 
 A *cloze* prompt is a sentence with its end missing, so that the most likely continuation is the answer:
 
@@ -73,9 +69,11 @@ Use this technique to answer the question you asked about your own book in the p
 
 ---
 
-## 4. A generic problem-solver
+## A generic problem-solver
 
 With the right examples, a text-continuation machine can do all sorts of tasks. Try each of these:
+
+**Categorization:**
 
 ```
 apple, banana → fruit
@@ -86,6 +84,8 @@ shirt, pants → clothes
 trumpet, violin →
 ```
 
+**Sentiment analysis:**
+
 ```
 I won the lottery! → happy
 My dog ran away. → sad
@@ -93,6 +93,8 @@ Someone stole my bike! → angry
 There's a spider on my pillow! → scared
 I got an A on my test! →
 ```
+
+**Number of letters:**
 
 ```
 cat → 3
@@ -109,7 +111,7 @@ If any of these didn't work (try each several times), say why. What is the patte
 
 ---
 
-## 5. Chain of reasoning
+## Chain of reasoning
 
 ```
 Q: Tom has four cars and sells one. How many wheels do his cars have now?
@@ -133,3 +135,7 @@ Find out how the model's ability to solve the problem depends on the examples an
 3. Any other variations you think of.
 
 Each completion is random, so one try doesn't tell you much. For each version, complete it **5 or 10 times** and count how many times it gets 8. Which matters more, the examples or the steps in them?
+
+## What else can you get autocomplete to do?
+
+If you have time, try to trick the text-continuation machine into solving other problems. Google, Wikipedia, and Claude may be helpful.

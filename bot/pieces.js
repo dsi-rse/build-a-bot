@@ -702,8 +702,7 @@ export const CATEGORIES = {
   "Tools": Object.keys(TOOLS).map((name) => "tool_" + name),
 };
 // The simpler toolboxes of Days 2 and 3 (their "Toolbox" tab; "Full Toolbox" has everything): the pieces, with no sections.
-// (Day 2's has no "append system prompt": Jim, 2026-12-14; it's still in its Full Toolbox.)
-export const DAY2_PIECES = ["add_user_input", "add_llm_completion", "repeat_forever"];
+export const DAY2_PIECES = ["add_system_prompt", "add_user_input", "add_llm_completion", "repeat_forever"];
 export const DAY3_PIECES = ["add_system_prompt", "add_user_input", "add_llm_completion", "add_tool_result", "only_last", "repeat", ...CATEGORIES.Tools];
 // all of it, each section under a label (ui.js draws the rules on either side of it); or, given a list
 // of pieces, just those

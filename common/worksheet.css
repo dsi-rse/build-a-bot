@@ -14,11 +14,13 @@ a { color: #1155cc; text-decoration: none; }
 a:hover { text-decoration: underline; }
 
 h1, h2, h3, h4 { color: #000; font-weight: bold; line-height: 1.25; }
-h1 { font-size: 34px; margin: 0 0 18px; }
+h1 { font-size: 34px; margin: 56px 0 18px; }
 h2 { font-size: 25px; margin: 38px 0 10px; }
 h3 { font-size: 20px; margin: 28px 0 8px; }
 h4 { font-size: 18px; margin: 22px 0 6px; }
-h1 + h2, hr + h1 { margin-top: 0; }
+main > h1:first-child, h1 + h2 { margin-top: 0; }   /* the page's title; after a --- the margins collapse */
+/* headings that are links to the apps (tools/worksheet.py): grouped, as under "Two apps today:" */
+.app-link { margin-top: 0; }
 
 p, ul, ol { margin: 0 0 14px; }
 li { margin-bottom: 4px; }

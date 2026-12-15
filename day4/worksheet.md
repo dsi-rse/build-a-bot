@@ -1,6 +1,6 @@
 # Day 4: Reasoning
 
-## ▶ [Open the app: dsi-rse.github.io/build-a-bot/day4](https://dsi-rse.github.io/build-a-bot/day4/)
+## [dsi-rse.github.io/build-a-bot/day4](https://dsi-rse.github.io/build-a-bot/day4/)
 
 The **Full Toolbox** has every piece, in sections. Your bots from Days 2 and 3 are in the tabs. (Use the double-square button on a tab to copy a bot before changing it.)
 

@@ -2,9 +2,9 @@
 
 Two apps today:
 
-## ▶ [Part 1: a chatbot with a Project Gutenberg tool: dsi-rse.github.io/build-a-bot/day3/chatbot](https://dsi-rse.github.io/build-a-bot/day3/chatbot/)
+## [dsi-rse.github.io/build-a-bot/day3/chatbot](https://dsi-rse.github.io/build-a-bot/day3/chatbot/)
 
-## ▶ [Part 2: build-a-bot with tools: dsi-rse.github.io/build-a-bot/day3/build-a-bot](https://dsi-rse.github.io/build-a-bot/day3/build-a-bot/)
+## [dsi-rse.github.io/build-a-bot/day3/build-a-bot](https://dsi-rse.github.io/build-a-bot/day3/build-a-bot/)
 
 An LLM can't look anything up, run a calculation, or check the time: all it can do is write text. But a harness can read what it writes. If the LLM writes a message that is a **tool call**, the harness runs the tool and puts the **tool's result** into the transcript as a new message, and then the LLM writes its next message, which can use the result.
 

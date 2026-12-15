@@ -734,3 +734,20 @@ Jim: remove "append system prompt" from Day 2's Toolbox tab; it stays in the Ful
 ## 2026-12-14 — Day 3 lecture: a text column beside the JPEG demo
 
 On the "blurry JPEG" slide, the `.jpeg-demo` is wrapped in a `.jd-row` flex row (`align-items: center`, 60px gap) with a `.jd-text` column on its left (placeholder "HERE", for Jim to fill in). The column's last element has no bottom margin, so the text's center lines up exactly with the demo's (checked in Chrome: both at the same y). The demo keeps its 700px width; the text column takes the rest (~660px of the 1420px content width).
+
+## 2026-12-15 — "append system prompt" back in Day 2's Toolbox
+
+Jim changed his mind about the 2026-12-14 removal: `DAY2_PIECES` (bot/pieces.js) is again system prompt, user input, LLM completion, repeat, the same as before that change (the comment about it is gone too). Not checked in a browser.
+
+## 2026-12-15 — worksheets: header links open in a new tab
+
+Jim: the `## [...](...)` links at the top of each worksheet are the apps the students run alongside it, so they should open in a new tab. `tools/worksheet.py` sets `target="_blank" rel="noopener"` on every link inside a heading, at parse time, so the Pages build and dev-view both get it. Checked by rendering all four worksheets: the six header links have it, no other link does. Not checked in a browser.
+
+## 2026-12-15 — worksheets: app-link headings without the top margin
+
+Jim: header links shouldn't have h2's 38px top margin (Days 2 and 3 have a pair of them under "Two apps today:"); other headings keep theirs. tools/worksheet.py gives a heading with a link `class="app-link"`, and common/worksheet.css sets `.app-link { margin-top: 0; }`, so the gap above is the previous element's bottom margin (14px after a paragraph, 10px after the first link heading). Checked: all six header links have the class, no other heading has one, and dev-view serves it. Not looked at in a browser.
+- tools/__pycache__/worksheet.cpython-312.pyc is tracked in git, and it gets rewritten whenever worksheet.py is imported (by dev-view too); restored each time, left for Jim.
+
+## 2026-12-15 — worksheets: more space above `# ...` headings
+
+Jim: the `# ...` headings need more margin above them. common/worksheet.css: h1's top margin is 56px (was 0); the page's title (`main > h1:first-child`) keeps 0. The old `hr + h1 { margin-top: 0 }` is gone: an hr's 36px bottom margin collapses into the h1's 56px. Measured in Chrome (dev-view :8000) on all four worksheets: every h1 after the title is 56px below the element before it (a paragraph, an hr, or a problem box whose closing --- isn't drawn), and titles have 0.
