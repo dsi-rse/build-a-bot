@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>UChicago Career Center — AI Fundamentals — Day 4</title>
+<!-- reveal.js 6.0.2, vendored in ../lib/reveal (no build step, works offline) -->
+<link rel="stylesheet" href="../lib/reveal/reset.css">
+<link rel="stylesheet" href="../lib/reveal/reveal.css">
+<!-- the demos' colors and fonts, then the slides' own typography -->
+<link rel="stylesheet" href="../common/stage.css">
+<link rel="stylesheet" href="../common/talk.css">
+</head>
+<body>
+<!--
+  HOW THIS WORKS: see ../day1/lecture.html. Run ./dev-view.sh at the top of the repo and open
+  http://localhost:8000/day4/lecture.html (it reloads, on the same slide, whenever it's saved).
+  Each <section> is one 1600 x 900 slide; images are in img/.
+-->
+<div class="reveal">
+<div class="slides">
+
+<style>
+  .reveal span.bold { font-weight: bold; color: #606060; }
+  .reveal span.italic { font-style: italic; }
+</style>
+
+<section>
+  <h1 class="at" style="left: 90px; top: 300px; width: 1400px">Career Center — AI Fundamentals</h1>
+  <p class="at" style="left: 92px; top: 430px; font-size: 40px">Day 4: Chain of Reasoning</p>
+  <p class="at" style="left: 92px; top: 600px">Jim Pivarski</p>
+  <p class="at grey" style="left: 92px; top: 655px; font-size: 28px">University of Chicago, Data Science Institute</p>
+</section>
+
+<section>
+  <h2>Recap of last time</h2>
+
+  <br>
+  <p class="fragment">A Large Language Model (LLM) is a very large fit of natural language that can predict likely next words (autocomplete).</p>
+  <ul>
+    <li class="fragment"><span class="bold">Base-LLM:</span> only trained with raw text, returns more text like it.</li>
+    <li class="fragment"><span class="bold">Instruct-LLM:</span> also trained to produce stage directions between “Assistant” and “User” and fine-tuned to optimize scores from humans and/or standardized tests.</li>
+  </ul>
+
+  <br><br>
+  <p class="fragment">A chatbot/agent is:</p>
+  <ul>
+    <li class="fragment">A <span class="bold">transcript</span> of the entire user-assistant conversation.</li>
+    <li class="fragment">An <span class="bold">LLM</span> to autocomplete the “assistant” part of the conversation.</li>
+    <li class="fragment">Also converses with conventionally-programmed <span class="bold">tools</span> to gather data from the web, perform calculations in a Python sandbox, or make changes to the outside world, like emails.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Basic chatbot = instruct-LLM + transcript</h2>
+
+  <img style="height: 700px; display: block; margin: 0 auto;" src="img/basic-chatbot.png">
+</section>
+
+<section>
+  <h2>Web-search tool</h2>
+
+  <img style="height: 700px; display: block; margin: 0 auto;" src="img/tool-web-search.png">
+</section>
+
+<section>
+  <h2>Coding agent</h2>
+
+  <img style="height: 700px; display: block; margin: 0 auto;" src="img/tool-agent.png">
+</section>
+
+<section>
+  <h2>An internal tool: “reasoning”</h2>
+  <div class="cite"><a href="https://doi.org/10.48550/arXiv.2201.11903" target="_blank" rel="noopener">J. Wei et al., <i>Chain-of-Thought Prompting Elicits Reasoning in Large Language Models</i> (2022).</a><a href="https://doi.org/10.1038/s41586-025-09422-z" target="_blank" rel="noopener">D. Guo et al., <i>DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning</i> (2025).</a></div>
+
+  <p>A complex problem is more likely to be solved correctly if it’s a summary of a long transcript with the problem broken down into steps. Intermediate transcripts aren’t shown to the user.</p>
+
+  <img style="height: 580px; display: block; margin: 0 auto;" src="img/tool-reasoning.png">
+</section>
+
+<section>
+  <h2 style="margin-bottom: 26px;">Experiment: a hard problem with a verifiable answer</h2>
+  <div class="cite"><span>OpenAI gpt-5.4, temperature 1, no web search, no reasoning.</span></div>
+  <style>
+    .reveal .az-list { font-size: 24px; line-height: 1.25; margin: 0; }
+    .reveal .az-list li { margin: 0 0 6px 0; list-style: none; text-indent: -1.4em; padding-left: 1.4em; }
+    .reveal .az-bad { background: rgb(251, 214, 172); border-radius: 4px; padding: 0 2px; }
+    .reveal .az-miss { display: inline-block; text-indent: 0; font-size: 0.8em; line-height: 1.15; color: red; border: 1.5px solid red; border-radius: 4px; padding: 0 4px; margin: 0 4px 0 0; }
+  </style>
+  <p style="font-size: 27px; margin-bottom: 16px;"><span style="color: #f28c28;">Prompt:</span> Write the story of Snow White in 26 words, in which the initial letter of each word is in alphabetical order.</p>
+  <ul class="az-list">
+    <li>→ A bashful child, deceived, eats fatal gift; hunters investigate, join kindly locals. Mysteriously, nobility overcomes poisoning; queen repents, serenity triumphs, until villains wane.<span class="az-miss">x–z</span></li>
+    <li>→ A beauty chased, dwarfs entertained, fatefully given, hidden in jealousy, killed; later, magic nudged open poisoned queen&#x27;s rage, sleeping transformed, undone, victoriously waking.<span class="az-miss">x–z</span></li>
+    <li>→ A beauty, cursed, dwells; envious foes give harmful injections. <span class="az-miss">j</span>Kind love matures, nurturing one peaceful queen, resurrected, safe, thriving under vigilant woodland xenial youths&#x27; zeal.</li>
+    <li>→ A bewitched child, deepens enchantment; fleeing, gains haven in jolly kingdom. Lurking malice nears, offering poisoned quince. Rescued, Snow triumphs; united victor weds xenial youth zealously. <span style="color: #1f6fb4; font-weight: bold;">CORRECT!</span></li>
+    <li>→ A beautiful captive dodges envy; forest gnomes house innocent jewelkeeper, kindling love. Meanwhile, nasty <span class="az-miss">o</span><span class="az-miss">p</span>queen readies sleeping trick; until valiant woodsman x-rays youthful zest.</li>
+    <li>→ A beauty, cursed, dwarfs encounter fairness; grim huntsman ignores jealousy, keeps living maiden nearby. One prince quietly revives sleeping treasure; united, villainess withers.<span class="az-miss">x–z</span></li>
+    <li>→ A bashful child dwells, enchanted, fleeing grim huntsman; in jealous kingdom, lovely maiden nears ominous poisoned quietude, revived; seven tiny unicorns vanquish wicked xenial youth&#x27;s zeal. <span style="color: #1f6fb4; font-weight: bold;">CORRECT!</span></li>
+    <li>→ A beautiful child, doomed, escaped forests, gained haven; <span class="az-miss">i</span>jealous kingdom lady made <span class="az-miss">n</span><span class="az-miss">o</span>poisoned quince. Rescued, Snow triumphed; upon <span class="az-miss">v</span>waking, xenial youths zigzagged.</li>
+    <li>→ Aged beauty, chased, deepens envy; fleeing, grieving, hidden in jungle, keeps low, meeting nurturing outcasts, poisoning quenched; revived, safe, triumphant, ultimately vindicating white <span class="az-miss">x</span>youth.<span class="az-miss">z</span></li>
+    <li>→ A beautiful child, doomed, enchanted, fled; gentle huntsman intervened. Jealous kingdom lady mirrored, noting one peer: queenly refugee Snowed <span class="az-miss">t</span>under, vexing wickedness. Xenial youths zealously.</li>
+  </ul>
+</section>
+
+<section>
+  <h2 style="margin: 0 0 0 -40px;">Same prompt, with reasoning</h2>
+  <div class="cite"><span>OpenAI gpt-oss-120b (open weights, via OpenRouter), temperature 1, reasoning effort “high”.</span></div>
+  <style>
+    .reveal .rz-cols { position: absolute; left: 50px; right: 50px; top: 150px; height: 630px; columns: 6; column-gap: 20px; column-fill: auto;
+                        font-size: 13.5px; line-height: 1.28; color: #444; overflow: hidden; }
+    .reveal .rz-p { margin: 0 0 4px 0; white-space: pre-wrap; line-height: 1.28; }
+    .reveal .rz-dot { color: #aaa; }
+    .reveal .rz-cut { margin: 6px 0 9px 0; padding: 4px 0; text-align: center; color: var(--accent); font-style: italic;
+                       border-top: 1.5px dashed #bbb; border-bottom: 1.5px dashed #bbb; break-inside: avoid; }
+  </style>
+  <div class="rz-cols"><p class="rz-p">We need to write the story of Snow White in exactly 26 words, each word starting with successive letters of the alphabet from A to Z. So we need a 26-word sentence (or series of words) such that the first word starts with A, second with B, third with C, ... to Z. It must convey the story of Snow White. So we need to think: &quot;Snow White&quot; storyline: a beautiful princess (Snow White) is hated by her jealous stepmother (the queen), who orders her death; the huntsman spares her; Snow White takes refuge in the dwarfs&#x27; cottage; dwarfs care for her; the queen uses a poisoned apple; Snow White falls into a deathlike sleep; a prince awakens her with a kiss. We have to convey that in 26 words, each starting with consecutive letters from A to Z.</p><p class="rz-p">Constraints:
+- 26 words total.
+- Each word&#x27;s first letter must be alphabetical (A, B, C, ..., Z). So word #1 starts with A, #2 with B, etc.
+- Must be a story of Snow White, presumably a coherent narrative.</p><p class="rz-p">We need a mapping between letters A-Z and words that can convey something. Might have to use some proper nouns (like &quot;Snow&quot; starts with S; &quot;White&quot; starts with W; but we can incorporate &quot;Snowwhite&quot; perhaps in the S position: &quot;SnowWhite&quot; could be a single word, maybe &quot;Snowwhite&quot;. But we may have to keep each word distinct. The story includes Snow White. We may need to include &quot;Snow&quot; as &quot;Snow&quot; but it&#x27;s not &quot;Snow White&quot;, but can we use &quot;Snowwhite&quot;? Usually the name is &quot;Snow White&quot;. But perhaps we can write &quot;Snowwhite&quot; as a compound proper noun. However, the starting letter would be &quot;S&quot;. So that&#x27;s fine; we need to allocate the S position (maybe &quot;Snowwhite&quot; or &quot;Snowwhite&#x27;s&quot;).</p><p class="rz-p">We also need to convey the queen and cursed apple, etc.</p><p class="rz-p">We need to produce 26 words. Let&#x27;s attempt to craft:</p><p class="rz-p">A: &quot;Adorned&quot; <span class="rz-dot">·</span> B: &quot;beautifully,&quot; <span class="rz-dot">·</span> C: &quot;cunning&quot; <span class="rz-dot">·</span> D: &quot;dame&quot; <span class="rz-dot">·</span> E: &quot;envied&quot; <span class="rz-dot">·</span> F: &quot;fair&quot; <span class="rz-dot">·</span> G: &quot;girl,&quot; <span class="rz-dot">·</span> H: &quot;hunted&quot; <span class="rz-dot">·</span> I: &quot;into&quot; <span class="rz-dot">·</span> J: &quot;jolly&quot; <span class="rz-dot">·</span> K: &quot;kitchen,&quot; <span class="rz-dot">·</span> L: &quot;living&quot; <span class="rz-dot">·</span> M: &quot;with&quot; <span class="rz-dot">·</span> N: &quot;seven&quot; <span class="rz-dot">·</span> O: &quot;oblivious&quot; <span class="rz-dot">·</span> P: &quot;protective&quot; <span class="rz-dot">·</span> Q: &quot;quaint&quot; <span class="rz-dot">·</span> R: &quot;dwarfs.&quot;
+But we need each letter from A to Z. So we need to produce words that start exactly with each letter. Let&#x27;s make a list:</p><p class="rz-p">A: A... <span class="rz-dot">·</span> B: B... <span class="rz-dot">·</span> C: C... <span class="rz-dot">·</span> ...</p><p class="rz-p">We need to think of plausible words; some letters are tricky (X, Y, Z). We&#x27;ll need to incorporate &quot;X&quot; word, maybe &quot;Xylophonic&quot; or &quot;Xenial&quot;. And &quot;Y&quot; maybe &quot;youthful&quot;. Z maybe &quot;zestful&quot;. Or &quot;Z&quot; could be &quot;zapped&quot; something.</p><p class="rz-p">But the story must be told. Could be like: &quot;A beautiful cunning dame envied fair girl, hunted into jolly kitchen, living with seven oblivious protective quirky dwarfs, ultimately vanquished wicked, x e...&quot; hmm.</p><p class="rz-p">Better to systematically craft sentences, each word starting with successive letter. Use appropriate adjectives.</p><p class="rz-p">But we need 26 words exactly. Let&#x27;s draft phrase: &quot;Adorned, beloved, cunning, dreadful, evil, fairy, governess, haughty, icy, jealous, kind, luminous, magical, noble, oblivious, protective, quaint, resilient, steadfast, tenacious, unfaithful, vindictive, wicked, xenial, youthful, zealous.&quot;</p><p class="rz-p">But that doesn&#x27;t convey Snow White story. Must convey events: stepmother evil queen, huntsman, dwarf care, poisoned apple, prince. But we only have 26 words and each must start with predetermined letters. So we need to embed these story beats across the letters.</p><p class="rz-p">Goal: The story of Snow White: The queen envies Snow White&#x27;s beauty. She orders the huntsman to kill her; he spares her and she escapes to dwarfs&#x27; cottage, lives with dwarfs, queen uses poison apple, Snow White falls into enchanted sleep, prince awakens with kiss.</p><p class="rz-p">We need to incorporate characters: queen (maybe &quot;queen&quot;, &quot;queen&quot; start with Q). Prince (maybe &quot;prince&quot; start with P). Dwarfs (maybe &quot;dwarfs&quot; for D). Huntsman (maybe &quot;hunter&quot; for H). Apple (maybe &quot;apple&quot; for A).</p><div class="rz-cut">… 20,947 more words of reasoning …</div><p class="rz-p">…It&#x27;s a bit cryptic but works.</p><p class="rz-p">But maybe we can improve &quot;king laments&quot; to &quot;queen laments&quot;? Not allowed due to letter constraints.</p><p class="rz-p">However likely the puzzle expects a creative answer, many possibilities. Our answer should be a single line 26 words.</p><p class="rz-p">Thus our final answer can be the above. Provide story in one line.</p><p class="rz-p">Thus answer: 
+Apple beguiles cursed, dwarfs enchant fair girl, huntsman intervenes; jealous king laments, mirror notes ominously, Prince quickly rescues Snowwhite through unbreakable victory, wicked xanthic yields zenith.</p><p class="rz-p">Better to ensure punctuation doesn&#x27;t cause extra.words, but punctuation attached to word is fine.</p><p class="rz-p">Thus answer should be exactly 26 words, each starting with correct letter.</p><p class="rz-p">Let&#x27;s write it formally:</p><p class="rz-p">Apple beguiles cursed, dwarfs enchant fair girl, huntsman intervenes; jealous king laments, mirror notes ominously, Prince quickly rescues Snowwhite through unbreakable victory, wicked xanthic yields zenith.</p><p class="rz-p">Now verify each word again in exact sequence with punctuation:</p><p class="rz-p">Word list:</p><p class="rz-p">Apple <span class="rz-dot">·</span> beguiles <span class="rz-dot">·</span> cursed, <span class="rz-dot">·</span> dwarfs <span class="rz-dot">·</span> enchant <span class="rz-dot">·</span> fair <span class="rz-dot">·</span> girl, <span class="rz-dot">·</span> huntsman <span class="rz-dot">·</span> intervenes; <span class="rz-dot">·</span> jealous <span class="rz-dot">·</span> king <span class="rz-dot">·</span> laments, <span class="rz-dot">·</span> mirror <span class="rz-dot">·</span> notes <span class="rz-dot">·</span> ominously, <span class="rz-dot">·</span> Prince <span class="rz-dot">·</span> quickly <span class="rz-dot">·</span> rescues <span class="rz-dot">·</span> Snowwhite <span class="rz-dot">·</span> through <span class="rz-dot">·</span> unbreakable <span class="rz-dot">·</span> victory, <span class="rz-dot">·</span> wicked <span class="rz-dot">·</span> xanthic <span class="rz-dot">·</span> yields <span class="rz-dot">·</span> zenith</p><p class="rz-p">Actually we have 27? Wait earlier we counted 26, but now I see &quot;victory,&quot; (V) and &quot;wicked&quot; (W) and &quot;xanthic&quot; (X) and &quot;yields&quot; (Y) and &quot;zenith&quot; (Z). So after &quot;unbreakable&quot; we have &quot;victory,&quot; (V), then &quot;wicked&quot; (W) then &quot;xanthic&quot; (X) then &quot;yields&quot; (Y) then &quot;zenith&quot; (Z). So that yields 27? Let&#x27;s recount:</p><p class="rz-p">Indices:</p><p class="rz-p">1 Apple <span class="rz-dot">·</span> 2 beguiles <span class="rz-dot">·</span> 3 cursed, <span class="rz-dot">·</span> 4 dwarfs <span class="rz-dot">·</span> 5 enchant <span class="rz-dot">·</span> 6 fair <span class="rz-dot">·</span> 7 girl, <span class="rz-dot">·</span> 8 huntsman <span class="rz-dot">·</span> 9 intervenes; <span class="rz-dot">·</span> 10 jealous <span class="rz-dot">·</span> 11 king <span class="rz-dot">·</span> 12 laments, <span class="rz-dot">·</span> 13 mirror <span class="rz-dot">·</span> 14 notes <span class="rz-dot">·</span> 15 ominously, <span class="rz-dot">·</span> 16 Prince <span class="rz-dot">·</span> 17 quickly <span class="rz-dot">·</span> 18 rescues <span class="rz-dot">·</span> 19 Snowwhite <span class="rz-dot">·</span> 20 through <span class="rz-dot">·</span> 21 unbreakable <span class="rz-dot">·</span> 22 victory, <span class="rz-dot">·</span> 23 wicked <span class="rz-dot">·</span> 24 xanthic <span class="rz-dot">·</span> 25 yields <span class="rz-dot">·</span> 26 zenith</p><p class="rz-p">That&#x27;s 26 indeed: we have 26 words.</p><p class="rz-p">Make sure no extra word like &quot;king&quot; considered separate. Fine.</p><p class="rz-p">Now confirm initial letters: A (Apple), B (beguiles), C (cursed), D (dwarfs), E (enchant), F (fair), G (girl), H (huntsman), I (intervenes), J (jealous), K (king), L (laments), M (mirror), N (notes), O (ominously), P (Prince), Q (quickly), R (rescues), S (Snowwhite), T (through), U (unbreakable), V (victory), W (wicked), X (xanthic), Y (yields), Z (zenith). Perfect.</p><p class="rz-p">Thus answer is ready.</p><p class="rz-p">But ensure we have &quot;cursed,&quot; with a comma but still same word; works.</p><p class="rz-p">Will answer provide story in a single sentence. That&#x27;s fine.</p><p class="rz-p">Thus final answer: &quot;Apple beguiles cursed, dwarfs enchant fair girl, huntsman intervenes; jealous king laments, mirror notes ominously, Prince quickly rescues Snowwhite through unbreakable victory, wicked xanthic yields zenith.&quot;</p><p class="rz-p">We must verify that we didn&#x27;t miss any punctuation causing word split or extra. The punctuation attached to words doesn&#x27;t change counts.</p><p class="rz-p">The phrase &quot;cursed,&quot; includes trailing comma; fine.</p><p class="rz-p">Now we might worry about &quot;victory,&quot; preceded by a comma after &quot;unbreakable&quot;. It&#x27;s okay.</p><p class="rz-p">Double-check: after &quot;unbreakable&quot; there is &quot;victory,&quot; (word 22). Right.</p><p class="rz-p">Thus final answer is the above.</p><p class="rz-p">Now deliver answer.</p></div>
+  <p class="at" style="left: 50px; right: 50px; bottom: 26px; font-size: 27.0px; line-height: 1.35;">→ <span style="font-weight: bold; color: var(--accent);">A</span>pple <span style="font-weight: bold; color: var(--accent);">b</span>eguiles <span style="font-weight: bold; color: var(--accent);">c</span>ursed, <span style="font-weight: bold; color: var(--accent);">d</span>warfs <span style="font-weight: bold; color: var(--accent);">e</span>nchant <span style="font-weight: bold; color: var(--accent);">f</span>air <span style="font-weight: bold; color: var(--accent);">g</span>irl, <span style="font-weight: bold; color: var(--accent);">h</span>untsman <span style="font-weight: bold; color: var(--accent);">i</span>ntervenes; <span style="font-weight: bold; color: var(--accent);">j</span>ealous <span style="font-weight: bold; color: var(--accent);">k</span>ing <span style="font-weight: bold; color: var(--accent);">l</span>aments, <span style="font-weight: bold; color: var(--accent);">m</span>irror <span style="font-weight: bold; color: var(--accent);">n</span>otes <span style="font-weight: bold; color: var(--accent);">o</span>minously, <span style="font-weight: bold; color: var(--accent);">P</span>rince <span style="font-weight: bold; color: var(--accent);">q</span>uickly <span style="font-weight: bold; color: var(--accent);">r</span>escues <span style="font-weight: bold; color: var(--accent);">S</span>nowwhite <span style="font-weight: bold; color: var(--accent);">t</span>hrough <span style="font-weight: bold; color: var(--accent);">u</span>nbreakable <span style="font-weight: bold; color: var(--accent);">v</span>ictory, <span style="font-weight: bold; color: var(--accent);">w</span>icked <span style="font-weight: bold; color: var(--accent);">x</span>anthic <span style="font-weight: bold; color: var(--accent);">y</span>ields <span style="font-weight: bold; color: var(--accent);">z</span>enith.</p>
+</section>
+
+<section>
+  <h2>Your project: use a tool and build a tool-using chatbot</h2>
+
+  <br><br>
+  <p>Open <a href="https://dsi-rse.github.io/build-a-bot/day4/" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day4/</a><br>and <a href="https://dsi-rse.github.io/build-a-bot/day4/worksheet.html" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day4/worksheet.html</a>.</p>
+
+  <br><br>
+  <p>Only one applet today: you’ll be implementing a reasoning loop in build-a-bot.</p>
+
+  <br><br>
+  <p>You also have plenty of time to go back to previous exercises and ask us any questions.</p>
+</section>
+
+</div>
+</div>
+
+<script src="../lib/reveal/reveal.js"></script>
+<script src="../common/lecture.js"></script>
+<script>
+startLecture();
+</script>
+</body>
+</html>

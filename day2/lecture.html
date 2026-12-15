@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>UChicago Career Center — AI Fundamentals — Day 2</title>
+<!-- reveal.js 6.0.2, vendored in ../lib/reveal (no build step, works offline) -->
+<link rel="stylesheet" href="../lib/reveal/reset.css">
+<link rel="stylesheet" href="../lib/reveal/reveal.css">
+<!-- the demos' colors and fonts, then the slides' own typography -->
+<link rel="stylesheet" href="../common/stage.css">
+<link rel="stylesheet" href="../common/talk.css">
+</head>
+<body>
+<!--
+  HOW THIS WORKS: see ../day1/lecture.html. Run ./dev-view.sh at the top of the repo and open
+  http://localhost:8000/day2/lecture.html (it reloads, on the same slide, whenever it's saved).
+  Each <section> is one 1600 x 900 slide; images are in img/.
+-->
+<div class="reveal">
+<div class="slides">
+
+<style>
+  .reveal span.bold { font-weight: bold; color: #606060; }
+  .reveal span.italic { font-style: italic; }
+</style>
+
+<section>
+  <h1 class="at" style="left: 90px; top: 300px; width: 1400px">Career Center — AI Fundamentals</h1>
+  <p class="at" style="left: 92px; top: 430px; font-size: 40px">Day 2: From Large Language Models to Chatbots</p>
+  <p class="at" style="left: 92px; top: 600px">Jim Pivarski</p>
+  <p class="at grey" style="left: 92px; top: 655px; font-size: 28px">University of Chicago, Data Science Institute</p>
+</section>
+
+<section>
+  <h2>Recap of last time</h2>
+
+  <p class="fragment">A Large Language Model (LLM) is:</p>
+  <ul>
+    <li class="fragment">A <span class="bold">model</span> of data; that is, a fit-function that approximately reproduces the data.</li>
+    <li class="fragment">The data are natural <span class="bold">language</span> texts, written by humans.</li>
+    <li class="fragment">The model is <span class="bold">large</span> (trillion parameters) and the dataset is <span class="bold">larger</span> (tens of trillions of words).</li>
+  </ul>
+
+  <br>
+  <p class="fragment">LLMs are implemented as deep neural networks with words embedded in a vector space and relationships between words discovered via attention.</p>
+  <ul>
+    <li class="fragment"><span class="bold">Neural networks</span> are fit functions that can fit any smooth or continuous shape.</li>
+    <li class="fragment"><span class="bold">Deep</span> neural networks find hidden symmetries and hierarchical patterns by warping and folding the space in which the data are fitted.</li>
+    <li class="fragment"><span class="bold">Word embeddings</span> represent word meanings as positions in a many-dimensional space.</li>
+    <li class="fragment">The <span class="bold">attention mechanism</span> learns which words are important to each other in a large text.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>First round of training (“pre-training”)</h2>
+
+  <p>The model is trained to predict the next word’s probability using a raw dataset too large to memorize: it learns “the kinds of things people write” rather than exactly what people write.</p>
+
+  <img style="height: 610px; display: block; margin: 0 auto; margin-top: -20px;" src="img/trillions-of-words-and-parameters.svg">
+</section>
+
+<section>
+  <h2>Generating text</h2>
+
+  <div>
+    <p><span class="bold">Step 1:</span> pass in incomplete text and ask for a likely word to complete it.</p>
+
+    <img style="height: 250px; display: block; margin: 0 auto;" src="img/llm-token-prediction-1.svg">
+  </div>
+
+  <div class="fragment">
+    <p><span class="bold">Step 2:</span> append the predicted word to the input and go to step 1.</p>
+
+    <img style="height: 250px; display: block; margin: 0 auto;" src="img/llm-token-prediction-2.svg">
+  </div>
+</section>
+
+<section>
+  <h2>Technicality: not always the most likely word</h2>
+
+  <p>Exactly maximizing probability in every step can lead to cycles and other unnatural output.</p>
+
+  <div class="fragment">
+    <p>“Temperature” sets a rough maximum on next word fitness, by analogy with thermodynamics (temperature is a rough maximum on the kinetic energy of molecules).</p>
+    <img style="height: 550px; display: block; margin: -30px auto;" src="img/temperature-and-autocomplete.svg">
+  </div>
+</section>
+
+<section id="base-llm" data-background-iframe="../day1/index.html" data-background-interactive></section>
+
+<section>
+  <h2>An LLM trained purely to complete Internet-scale text…</h2>
+
+  <br><br>
+  <p style="font-size: 1.21em;">1. Contains knowledge about the world (like a book) in a way that can be queried with natural language (unlike a book).</p>
+
+  <br><br><br>
+  <p style="font-size: 1.21em;">2. Can be instructed to follow new, previously unseen patterns, and therefore solve generic problems with only a few examples (few-shot learning).</p>
+
+  <br><br><br>
+  <p class="fragment" style="font-size: 1.21em;">But as a tool, it’s too inconvenient and fragile to use like this.</p>
+</section>
+
+<section>
+  <h2>Second round of training (“post-training”)</h2>
+  <div class="cite"><a class="fragment" data-fragment-index="4" href="https://doi.org/10.48550/arXiv.2203.02155" target="_blank" rel="noopener">L. Ouyang et al., <i>Training language models to follow instructions with human feedback</i> (2022).</a><a class="fragment" data-fragment-index="5" href="https://doi.org/10.48550/arXiv.2411.15124" target="_blank" rel="noopener">N. Lambert et al., <i>Tülu 3: Pushing Frontiers in Open Language Model Post-Training</i> (2024).</a></div>
+
+  <br>
+  <p class="fragment" data-fragment-index="1">We want the LLM to answer questions in a back-and-forth exchange.</p>
+
+  <br>
+  <p class="fragment" data-fragment-index="2">So we continue training the LLM on text, this time in the form of stage directions between two characters, “Assistant” and “User”, with the LLM only completing “Assistant” messages.</p>
+
+  <br><br>
+  <p class="fragment" data-fragment-index="3"><span class="bold">Two main sources of fine-tuning data:</span> </p>
+  <ul>
+    <li class="fragment" data-fragment-index="4">Reinforcement Learning from Human Feedback (RLHF): humans rate the quality of the messages, and this score is what the optimizer maximizes.</li>
+    <li class="fragment" data-fragment-index="5">Questions and answers from standardized tests of knowledge and skills (designed for humans). The optimizer maximizes the LLM’s grade on these tests.</li>
+  </ul>
+</section>
+
+<section id="instruct-llm" data-background-iframe="instruct-llm/index.html" data-background-interactive></section>
+
+<section>
+  <h2>Basic chatbot = instruct-LLM + transcript</h2>
+
+  <img style="height: 700px; display: block; margin: 0 auto;" src="img/basic-chatbot.png">
+</section>
+
+<section>
+  <h2>The LLM has no memory: it’s all in the transcript</h2>
+
+  <br>
+  <p style="font-size: 1.21em;">The LLM itself is literally an autocompletion engine.</p>
+  <ul>
+    <li class="fragment">It “knows” what was in its training data.</li>
+    <li class="fragment">It “knows” everything in its context (autocomplete prompt: messages and documents).</li>
+  </ul>
+  <p class="fragment">But nothing else.</p>
+
+  <br>
+  <p class="fragment">All the LLM chatbots and agents of the past four years work by passing around transcripts, appending to them or manipulating them, fitting them into the LLM’s context window (about a million words), and/or executing what the LLM wrote on the transcript.</p>
+
+  <br>
+  <p class="fragment">The LLM itself is a function that can be evaluated on any (large enough) computer, and might even switch computers mid-conversation.</p>
+</section>
+
+<section>
+  <h2>Your project: use an instruct-LLM and build a chatbot</h2>
+
+  <br><br>
+  <p>Open <a href="https://dsi-rse.github.io/build-a-bot/day2/instruct-llm/" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day2/instruct-llm/</a><br>and <a href="https://dsi-rse.github.io/build-a-bot/day2/build-a-bot/" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day2/build-a-bot/</a><br>and <a href="https://dsi-rse.github.io/build-a-bot/day2/worksheet.html" target="_blank" rel="noopener">https://dsi-rse.github.io/build-a-bot/day2/worksheet.html</a>.</p>
+
+  <br><br>
+  <p>First, play with instruct-LLM autocompletions. The worksheet has some suggestions to try.<br>In particular, change the transcript history, including the LLM’s previous outputs.</p>
+
+  <br><br>
+  <p>Next, use the build-a-bot system to make a 2022-era chatbot. Our next two tutorial sessions will build on this to add modern chatbot features.</p>
+</section>
+
+</div>
+</div>
+
+<script src="../lib/reveal/reveal.js"></script>
+<script src="../common/lecture.js"></script>
+<script>
+startLecture();
+</script>
+<!-- the base-LLM for the embedded completion pages (day1/index.html, and instruct-llm/index.html's
+     base-LLM), loaded in the background from the start (a few seconds in, so the first slides draw
+     first); those pages use it (window.parent.LLMHost). If it can't run in this browser, they look
+     for ./serve-llm.sh's server at localhost:8080 instead. -->
+<script type="module">
+import "../common/llm-host.js";
+setTimeout(() => window.LLMHost.preload(), 3000);
+</script>
+</body>
+</html>

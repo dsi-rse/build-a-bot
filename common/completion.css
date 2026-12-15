@@ -10,6 +10,7 @@
   ::highlight(tok) { color: var(--grey); background-color: #e8e8e8; }
   ::highlight(role) { color: var(--grey); }
   ::highlight(asst) { color: var(--accent); }
+  ::highlight(user) { color: #1f8a3c; }   /* a user turn, only when it's ended by ∎ */
   .tokbtn { font-size: 26px; padding: 0; z-index: 110; }
   .tokbtn:disabled { opacity: 0.4; }
   #go { font-size: 26px; padding: 0; }
@@ -33,7 +34,7 @@
                   border: 1.5px solid #bbb; border-radius: 8px; outline: none; }
   #dialog input.secret { -webkit-text-security: disc; }   /* masked, but not a password field: no "save password?" */
   #dialog input:focus { border-color: var(--accent); }
-/* the «user» / «assistant» buttons (tokens: "tags") */
+/* the «user» / «assistant» buttons (tokens: "tags"; their ∎ button is an ordinary .tokbtn) */
 .tokbtn.tag { font-size: 22px; }
 /* the base/instruct switch as radio buttons at the far right (switchAt: "right"), above the dialog's overlay */
 .moderadio { display: flex; align-items: center; gap: 10px; font-size: 22px; color: var(--ink); cursor: pointer; z-index: 110; }

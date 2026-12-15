@@ -1,0 +1,76 @@
+/* Look of the talk's own slides, matched to the demos (common/stage.css defines the colors and fonts).
+   Every slide is a 1600 x 900 canvas, the same as a demo page, scaled as a whole to fit the screen. */
+
+.reveal {
+  font-family: var(--font);
+  font-size: 34px;               /* body text; the demos' buttons are 22px and axis labels 20-22px */
+  color: var(--ink);
+  background: #fff;
+}
+.reveal-viewport { background: #fff; }
+
+/* the default layout: text flows from the top-left, inside a margin */
+.reveal .slides > section {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 70px 90px;
+  text-align: left;
+}
+
+.reveal h1, .reveal h2, .reveal h3 {
+  font-family: var(--font);
+  font-weight: normal;
+  color: #000;
+  margin: 0 0 40px 0;
+  line-height: 1.15;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.reveal h1 { font-size: 80px; }
+.reveal h2 { font-size: 56px; }
+.reveal h3 { font-size: 40px; }
+
+.reveal p { margin: 0 0 24px 0; line-height: 1.35; }
+.reveal ul, .reveal ol { margin: 0 0 24px 1.1em; line-height: 1.35; }
+.reveal li { margin-bottom: 14px; }
+.reveal li li { font-size: 0.85em; color: #555; }
+.reveal a { color: var(--accent); text-decoration: none; }
+.reveal strong { color: #000; }
+.reveal .grey { color: var(--grey); }
+.reveal .accent { color: var(--accent); }
+.reveal small { font-size: 0.7em; color: var(--grey); }
+
+/* exact placement, like \hspace/\vspace but absolute: position in slide pixels (0-1600 x 0-900),
+   e.g.  <div class="at" style="left: 900px; top: 300px; width: 600px">...</div>  */
+.reveal .at { position: absolute; margin: 0; }
+.reveal .at img, .reveal img.at { display: block; max-width: none; margin: 0; }
+
+/* hold R: the 1600 x 900 slide's outline, everything outside it shaded, and how far the window is
+   from 16:9 (see index.html) */
+#aspect-frame {
+  position: fixed; z-index: 1000; pointer-events: none; display: none;
+  box-sizing: border-box; border: 3px solid var(--accent);
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45);
+}
+#aspect-frame.on { display: block; }
+#aspect-frame div {
+  position: absolute; right: 0; bottom: 0; padding: 4px 10px;
+  background: var(--accent); color: #fff; font: 16px var(--mono); white-space: nowrap;
+}
+
+/* citations: small grey lines in the top-right corner, above the heading (which starts at y = 70);
+   links get lighter on hover, plain notes (e.g. how an experiment was run) don't. Two lines fit. */
+.reveal .cite {
+  position: absolute; top: 16px; right: 90px; margin: 0;
+  text-align: right; font-size: 18px; line-height: 1.3; color: var(--grey);
+}
+/* items are inline (one per line via the ::before line break) so only the text itself is clickable,
+   and the box ignores the pointer so clicks beside the text reach whatever is underneath */
+.reveal .cite { pointer-events: none; }
+.reveal .cite > * { display: inline; pointer-events: auto; }
+.reveal .cite > * + *::before { content: "\A"; white-space: pre; }
+.reveal .cite a { color: var(--grey); text-decoration: none; }
+.reveal .cite a:hover { color: #bbb; }
+.reveal .cite i { font-style: italic; }   /* titles; reveal's reset.css turns <i> off */
+/* class="cite bottom": the bottom-right corner instead, for a citation of just the slide's last part */
+.reveal .cite.bottom { top: auto; bottom: 30px; }

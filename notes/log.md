@@ -676,3 +676,96 @@ Jim:
 ## 2026-12-09 — more Day 4 candidates: five chairs, multi-hop facts, trick problems
 
 Jim suggested the five-chairs puzzle (it often works for him, but slowly), multi-hop factual questions, and trick word problems. Results in README "Day 4's prompts and problem". The five chairs: 9/10 without reasoning, 8/8 with, 43–123 s; capping at 5 steps didn't make it faster. Added to Problem 1 as a second problem. Multi-hop facts and trick problems: llama-3.3-70b gets them right without reasoning. The goat crossing gets worse with reasoning (8/10 → 3/8), so Problem 3 has it as "does reasoning always help?". Graded by a judge model (spot-checked), since a regex grader misread "Ana, Cal, Ben, Eli, Dee".
+
+## 2026-12-10 — lectures, Day 1 demos, HTML worksheets, dev-view.sh, Pages workflow
+
+Jim's spec: lecture skeletons `dayN/lecture.html` (Day 1: most of ai-in-5-demos' index.html, up to and not including the few-shot demo, which is the students' Day 1 exercise, with every demo he'll use inline; Days 2–4: very short, still images of the transcript cartoons); the demos' code in `day1/demos/`, copied from FOR-REFERENCE/ai-in-5-demos (the translation demo from its `jpivarski-long-distance-gender-agreement-example` branch); `./dev-view.sh` in place of serve-live.py; worksheets as HTML pages edited as Markdown, converted when deploying (he switched Pages to GitHub Actions), with textbook-style problems whose checkboxes grey them out and are saved in localStorage. Demo changes he asked for: the adaptive image without the loss number, the loss plot, and the "Kansas City Confidential" credit, with bigger images; the embedding demo walks to a clicked word (add its neighbors, then ease everything to the new layout); verb classes in three stages (table; + colors and key; + rule and class names). Decided in planning: worksheets renamed README.md → worksheet.md; a problem is a heading starting "Problem" (optional section number before it) and ends at a heading of the same or higher level or at a `---`, which isn't drawn then; the four worksheets converted with minimal edits. Images moved from day1/img to day2–4/img (basic-chatbot; tool-web-search; tool-reasoning, tool-agent, redstone).
+
+Details in README "Lectures and worksheets". Checked in Chrome (DevTools MCP, dev-view on a local port): every demo slide loads with no console errors, ← / → pass from demos to Reveal; the seawater plots; the adaptive image's layout and optimize; verb classes 1 → 2 → 3 by → with the rotated verbs kept; the embedding walk (frames captured during it: new lines fade in, then a smooth move, orientation kept; 17 ms median frame), a walk from an expression, typing afterwards, and typed lookups identical to the original's; translation's four gender examples (il/elle right in all four); Days 2–4 images; worksheet checkboxes surviving a reload, live reload keeping the scroll position and the slide. Bug found and fixed on the way: `Stage.COLORS` has 3-digit hex colors, which the walk's color mixing didn't parse. The workflow YAML parses; it hasn't run (Jim pushes). `.gitignore`: FOR-REFERENCE/, */worksheet.html.
+
+## 2026-12-10 (later): the speaker view jumped to the front on every save
+
+With the speaker view open (S), every save in `./dev-view.sh` brought the speaker window to the front, showing the slide it was opened on. Its two preview frames are full copies of the deck (`lecture.html?receiver…`). Each one reloaded with the dev-view script, and `focusSlide` then called `window.focus()`, which raises the speaker window. The previews also came back at their first URL's slide, because they run with `history=false`. Fixes:
+- `common/lecture.js`: in a preview (`?receiver`), skip `focusSlide`, the warm-up, and the hold-R frame. This also keeps the previews from running the TF warm-up during the talk.
+- `tools/dev-view.py`: a preview writes its slide into its URL hash before reloading.
+
+Not changed: demos on a slide still run in the previews as well, so in the speaker view a TF demo or the translation demo runs three times.
+
+Then removed (Jim never uses speaker notes): `lib/reveal/plugin/notes.js`, its script tags in Days 2–4, the plugin in `common/lecture.js`, and both speaker-view workarounds above. Day 1's tag and the two comment lines about S were left for Jim, who had unsaved edits to `day1/lecture.html` open. The reference talk (index.html with serve-live.py) had the same mechanism: the notes plugin, `window.focus()` in focusSlide, and the reload script served to `/index.html?receiver…`. So it would have done the same with a speaker window open.
+
+## 2026-12-14 — Day 2 lecture: the Day 1 base-LLM page as the last slide
+
+Jim: a base-LLM app at the end of day2/lecture.html, embedded like the other demos, exactly as the students saw it on Day 1 (no presets), with its model loading before the slide is reached, and serve-llm.sh's server if the browser can't run it. Details in README "Lectures and worksheets".
+- The slide embeds `../day1/index.html` itself. The lecture loads `common/llm-host.js` and starts it 3 s in (like translator-host.js on Day 1); completion.js's `getLLM()` borrows `window.parent.LLMHost`. `common/lecture.js`'s hold-R line shows the base-LLM's phase.
+- Checked in Chrome (DevTools MCP, Jim's dev-view on :8000, serve-llm.sh's Llama-2-13B on :8080; this Linux Chrome has no WebGPU): the lecture's host failed preflight; on the last slide the page used the lecture's host (no own `LLMHost`), found :8080, had no dialog, had the keyboard, and completed "The capital of France is" through llama-server. With a stand-in engine defined in the lecture's window (state ready), the page streamed from it across windows (prompt with `<|begin_of_text|>`, `<|end_of_text|>` → blank line) and removed its listener when the slide was left. day1/index.html alone still loads its own host. Not checked: the real in-browser model in the lecture (needs WebGPU).
+
+## 2026-12-14 — prompts that show the base-LLM isn't instruction-tuned (Llama-2-13B, serve-llm.sh)
+
+Jim asked for examples for the Day 2 lecture's base-LLM slide, using his serve-llm.sh server (Llama-2-13B Q4_K_M on :8080). The page's settings (temperature 0.5, top_p 1, top_k 0, min_p 0), max 60 tokens, 5 runs per prompt, judged by eye (script in the session scratchpad, not kept).
+- `Write a haiku about the ocean.\n`: no haiku 5/5; a list of more writing prompts 3/5, a homework/forum assignment 2/5.
+- `List three fruits.\n`: no fruits 5/5; more "List three vegetables. / meats. / …" 4/5.
+- `Can you help me write a short email to my boss asking for Friday off?\n`: no email 5/5; it goes on as the person asking (a wedding, a funeral, a project due), sometimes restating the question.
+- `Translate into French: I love cheese.\n`: a correct translation 0/5 ("Je t'aime", repeats, "Translate into Italian/Spanish/…").
+- `Please answer in one word: what color is the sky?\n`: one word 0/5 (blog-style "The sky is not blue.").
+- `Explain photosynthesis to a five-year-old.\n`: a blog post, a news story, a "posted in Uncategorized" footer.
+- `Hi! How are you today?\n`: a blog post or a dialogue loop, never a reply to the reader.
+- `What is the capital of France?` (with or without `\n`): usually says Paris, inside a quiz page or a list of other questions, so it's a weaker example.
+Not tested: Llama-3.2-3B base (the in-browser model). Jim uses the :8080 server.
+
+## 2026-12-14 — serve-llm.sh serves the browser's model; base-vs-instruct examples
+
+Jim: serve-llm.sh should serve exactly the LLM the browser runs; then find autocomplete examples that any instruct model would handle very differently, and the temperature range for them. Details in README "Base model loading (day1)" and "Base vs instruct: autocomplete examples".
+- `tools/mlc-to-gguf.py` repacks the browser's q4f16_1 weights into a Q4_0 GGUF without loss (verified; see README). `serve-llm.sh` defaults to it (`browser`), builds it once into `~/.cache/build-a-bot/`, and takes `PORT=` and extra llama-server arguments. The build path ran end to end (download, convert, delete the downloads: 1731 MB GGUF).
+- **Not run as a server**: Jim's `mamba update --all` (2026-12-14 10:10) upgraded conda-forge llama.cpp 12418 → 12767, which needs libssl.so.4 / libcrypto.so.4, but openssl stayed 3.6.5, so `llama-server` doesn't start ("libssl.so.4: cannot open shared object file"). Downloading an upstream llama.cpp binary to test with was not allowed in this session. The examples were found with the same weights in PyTorch instead (f16, GPU).
+- Earlier the same day, on Llama-2-13B (serve-llm.sh llama2, then running): ten instruction prompts × 5 at T 0.5; the base behaviour was clear.
+- Instruct comparison: llama-3.3-70b-instruct via OpenRouter (the page's raw route, BOS, providers pinned), ~840 short calls. Scripts in the session scratchpad, not kept.
+
+## 2026-12-14 — Day 2 lecture: the instruct-LLM page as the last slide
+
+Jim: the Day 2 instruct-LLM page embedded at the end of day2/lecture.html (he had moved the Day 1 page's slide to after the temperature slide). `<section data-background-iframe="instruct-llm/index.html">`; the lecture's llm-host comment now covers both pages.
+- Checked in Chrome (DevTools MCP, dev-view :8000; Jim's serve-llm.sh now running the browser's model on :8080, llama-server fixed): slide 11 of 11; instruct by default with «user»/«assistant»; key dialog in a fresh profile, then a tagged one-word question → "Blue.∎". base-LLM → the opt-in question → load it → the lecture's host (no own LLMHost; it fails here, no WebGPU) → :8080 → greedy "What color is the grass? What color is the sun? …". So both embedded pages share the lecture's one base model.
+- serve-llm.sh's model, greedy, gives exactly the PyTorch copy's text for "The capital of France is" and the one-word prompt (20 tokens each).
+
+## 2026-12-14 — Day 2's Toolbox without "append system prompt"
+
+Jim: remove "append system prompt" from Day 2's Toolbox tab; it stays in the Full Toolbox. `DAY2_PIECES` (bot/pieces.js, used only by day2/build-a-bot) is now user input, LLM completion, repeat. Checked in Chrome: Toolbox = those three; Full Toolbox has all 16 pieces, system prompt first; the piece still works on the page (saved bots that have it load), no console messages.
+- day2/worksheet.md still lists it under "The pieces" (from the Toolbox), says the Full Toolbox isn't needed today, and its problem asks for a system prompt: left for Jim.
+
+## 2026-12-14 — Day 3 lecture: a text column beside the JPEG demo
+
+On the "blurry JPEG" slide, the `.jpeg-demo` is wrapped in a `.jd-row` flex row (`align-items: center`, 60px gap) with a `.jd-text` column on its left (placeholder "HERE", for Jim to fill in). The column's last element has no bottom margin, so the text's center lines up exactly with the demo's (checked in Chrome: both at the same y). The demo keeps its 700px width; the text column takes the rest (~660px of the 1420px content width).
+
+## 2026-12-15 — "append system prompt" back in Day 2's Toolbox
+
+Jim changed his mind about the 2026-12-14 removal: `DAY2_PIECES` (bot/pieces.js) is again system prompt, user input, LLM completion, repeat, the same as before that change (the comment about it is gone too). Not checked in a browser.
+
+## 2026-12-15 — worksheets: header links open in a new tab
+
+Jim: the `## [...](...)` links at the top of each worksheet are the apps the students run alongside it, so they should open in a new tab. `tools/worksheet.py` sets `target="_blank" rel="noopener"` on every link inside a heading, at parse time, so the Pages build and dev-view both get it. Checked by rendering all four worksheets: the six header links have it, no other link does. Not checked in a browser.
+
+## 2026-12-15 — worksheets: app-link headings without the top margin
+
+Jim: header links shouldn't have h2's 38px top margin (Days 2 and 3 have a pair of them under "Two apps today:"); other headings keep theirs. tools/worksheet.py gives a heading with a link `class="app-link"`, and common/worksheet.css sets `.app-link { margin-top: 0; }`, so the gap above is the previous element's bottom margin (14px after a paragraph, 10px after the first link heading). Checked: all six header links have the class, no other heading has one, and dev-view serves it. Not looked at in a browser.
+- tools/__pycache__/worksheet.cpython-312.pyc is tracked in git, and it gets rewritten whenever worksheet.py is imported (by dev-view too); restored each time, left for Jim.
+
+## 2026-12-15 — worksheets: more space above `# ...` headings
+
+Jim: the `# ...` headings need more margin above them. common/worksheet.css: h1's top margin is 56px (was 0); the page's title (`main > h1:first-child`) keeps 0. The old `hr + h1 { margin-top: 0 }` is gone: an hr's 36px bottom margin collapses into the h1's 56px. Measured in Chrome (dev-view :8000) on all four worksheets: every h1 after the title is 56px below the element before it (a paragraph, an hr, or a problem box whose closing --- isn't drawn), and titles have 0.
+
+## 2026-12-15 — Day 2 instruct page: a ∎ button, no automatic ∎, green user turns
+
+Jim: the page should send exactly what's in the box (no automatic ∎ before a header) and show what comes back; a ∎ button beside a narrower «user» (the two exactly as wide as «assistant», 3 px apart, the same as the gap between the rows); a user turn green only when it's ended by ∎, black otherwise. Asked about whitespace: he chose to keep toTokens's tidying (exactly `\n\n` after », nothing after ∎), the trimmed leading whitespace of a reply, and the line break after the model's ∎.
+- `closeTurns` removed (bot/openrouter.js; only common/completion.js used it). The tag buttons: «user» 127 px at TOK_X, ∎ 60 px at TOK_X + 130 (an ordinary .tokbtn, 26 px), «assistant» 190 px below. The buttons' table now has x offsets instead of columns; completion-test's « » ∎ are where they were (800/863/800).
+- `paintTokens`: a new `user` highlight (#1f8a3c in completion.css) for a «user» turn's text when the character after it is ∎.
+- Checked in Chrome (dev-view :8000, fetch stubbed, fake key): «user»Hi → sent `<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\nHi` (no eot), black; the stub's reply continues the user's turn, and with the model's ∎ after it that whole turn is green (correct by the rule). «user»Hi∎«assistant» → sent with `<|eot_id|>` and the assistant header; "Hi" green, the reply blue. No console messages. The worksheet's text (day2/worksheet.md: "You don't need to type ∎ yourself…") now disagrees with the page: left for Jim, who is editing the worksheets.
+
+## 2026-12-15 — "This is my favorite" with and without <|begin_of_text|>
+
+Jim asked whether an unadorned prompt continues differently without the BOS that bot/openrouter.js prepends for llama-3.3-70b-instruct. Same route (raw /completions, DeepInfra/CoreWeave pinned), not streamed, 30 tokens; 3 runs at T 0 and 20 at T 0.5 each (script in the session scratchpad, not kept).
+- OpenRouter's usage: 5 prompt tokens with BOS, 4 without, so neither provider adds a BOS itself (as found 2026-12-03).
+- T 0: with BOS " time of year. The weather is finally starting to cool down… pumpkin spice" (3/3); without, " part of the book. The author's use of language is so vivid…" (3/3, last one diverging). So it does change the output.
+- T 0.5: both are ordinary web-text continuations, never a reply. With BOS: the season 8/20, recipes 7/20. Without: books/songs/podcasts/episodes 8/20, the season 5/20, recipes 5/20, plus " kind of math problem! … ## Step 1: Understand the problem" (an instruct-tuning habit) 1/20. Different mixes, but 20 runs each is too few to call the differences in kind significant.
+
+## 2026-12-15 — Day 4 worksheet: an example transcript of the reasoning loop
+
+Jim asked for an illustrative transcript below the `HERE` line in day4/worksheet.md (he'll format it). Written by hand, not run: a $40 shirt, 25% off, 8% tax → $32.40, with each message's role and the piece that adds it: user, Begin reasoning, three steps (discount, tax, sum), a check, "END REASONING" alone (the repeat stops), End reasoning, the final answer. A different problem from the worksheet's test (58 × 67 × 13), so it doesn't give that one away.
