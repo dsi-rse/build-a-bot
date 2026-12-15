@@ -1,6 +1,8 @@
-# Day 1: Base-LLM experiments
+# Day 1: Large Language Models
 
-## [dsi-rse.github.io/build-a-bot/day1](https://dsi-rse.github.io/build-a-bot/day1/)
+---
+
+## Open this: [dsi-rse.github.io/build-a-bot/day1](https://dsi-rse.github.io/build-a-bot/day1/)
 
 **Open the above link now, at the start of the lecture.** The base-LLM (Llama 3.2, 3 billion parameters) runs inside your web browser, so the page first downloads it (about 1.8 GB). It will take a few minutes, especially with everyone loading the page at the same time, but it only happens once. It needs a recent Chrome, Edge, or Safari with WebGPU. If the page says WebGPU is disabled, ask for help.
 
@@ -11,9 +13,7 @@
 
 This model is a *base* LLM. It was trained only to continue text from the internet, books, and so on, and *not* to answer questions or follow instructions. In the exercises below, we'll try to trick a text-continuation machine into doing useful work.
 
-# Intelligence from autocomplete
-
-## Playing with it
+### Problem 1: Playing with it
 
 Complete these, or anything you like:
 
@@ -27,7 +27,9 @@ This is my favorite
 
 Complete each several times. (Delete the blue text, and press **complete** again.) Does a trailing space matter?
 
-## Few-shot prompting
+---
+
+### Problem 2: few-shot prompting
 
 Paste this, with nothing after the last `A:`, and complete:
 
@@ -49,13 +51,11 @@ A:
 
 The model doesn't "know" it's being asked a question. The examples set up a pattern (a document of questions and answers), and the most likely continuation of that pattern is an answer.
 
-### Problem
-
 Do the same with another book, one that is likely to be in the model's training data. [books-memorization.github.io](https://books-memorization.github.io/) lists books that LLMs have memorized. Write a title line and two or three example Q&A pairs, then a question of your own. Does it answer correctly? Try a few questions, and try a less famous book.
 
 ---
 
-## Cloze
+### Problem 3: Cloze
 
 A *cloze* prompt is a sentence with its end missing, so that the most likely continuation is the answer:
 
@@ -63,13 +63,11 @@ A *cloze* prompt is a sentence with its end missing, so that the most likely con
 In Alice's Adventures in Wonderland, the Queen of Hearts often says,
 ```
 
-### Problem
-
 Use this technique to answer the question you asked about your own book in the previous problem. Which works better for your question, few-shot or cloze?
 
 ---
 
-## A generic problem-solver
+### Problem 4: A generic problem-solver
 
 With the right examples, a text-continuation machine can do all sorts of tasks. Try each of these:
 
@@ -105,13 +103,11 @@ pencil → 6
 giraffe →
 ```
 
-### Problem
-
 If any of these didn't work (try each several times), say why. What is the pattern in each one, and what would the model need in order to follow it? (Hint: what does the model see, letters or tokens?)
 
 ---
 
-## Chain of reasoning
+### Problem 5: Chain of reasoning
 
 ```
 Q: Tom has four cars and sells one. How many wheels do his cars have now?
@@ -126,8 +122,6 @@ A:
 
 (The right answer is 8.)
 
-### Problem
-
 Find out how the model's ability to solve the problem depends on the examples and their steps:
 
 1. Remove the steps from the examples, so each answer is just `The answer is 12.`
@@ -136,6 +130,8 @@ Find out how the model's ability to solve the problem depends on the examples an
 
 Each completion is random, so one try doesn't tell you much. For each version, complete it **5 or 10 times** and count how many times it gets 8. Which matters more, the examples or the steps in them?
 
+---
+
 ## What else can you get autocomplete to do?
 
-If you have time, try to trick the text-continuation machine into solving other problems. Google, Wikipedia, and Claude may be helpful.
+If you have time, try to trick the text-continuation machine into solving other types of problems. Google, Wikipedia, and Claude can be helpful for ideas.

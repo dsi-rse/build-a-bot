@@ -751,3 +751,21 @@ Jim: header links shouldn't have h2's 38px top margin (Days 2 and 3 have a pair 
 ## 2026-12-15 — worksheets: more space above `# ...` headings
 
 Jim: the `# ...` headings need more margin above them. common/worksheet.css: h1's top margin is 56px (was 0); the page's title (`main > h1:first-child`) keeps 0. The old `hr + h1 { margin-top: 0 }` is gone: an hr's 36px bottom margin collapses into the h1's 56px. Measured in Chrome (dev-view :8000) on all four worksheets: every h1 after the title is 56px below the element before it (a paragraph, an hr, or a problem box whose closing --- isn't drawn), and titles have 0.
+
+## 2026-12-15 — Day 2 instruct page: a ∎ button, no automatic ∎, green user turns
+
+Jim: the page should send exactly what's in the box (no automatic ∎ before a header) and show what comes back; a ∎ button beside a narrower «user» (the two exactly as wide as «assistant», 3 px apart, the same as the gap between the rows); a user turn green only when it's ended by ∎, black otherwise. Asked about whitespace: he chose to keep toTokens's tidying (exactly `\n\n` after », nothing after ∎), the trimmed leading whitespace of a reply, and the line break after the model's ∎.
+- `closeTurns` removed (bot/openrouter.js; only common/completion.js used it). The tag buttons: «user» 127 px at TOK_X, ∎ 60 px at TOK_X + 130 (an ordinary .tokbtn, 26 px), «assistant» 190 px below. The buttons' table now has x offsets instead of columns; completion-test's « » ∎ are where they were (800/863/800).
+- `paintTokens`: a new `user` highlight (#1f8a3c in completion.css) for a «user» turn's text when the character after it is ∎.
+- Checked in Chrome (dev-view :8000, fetch stubbed, fake key): «user»Hi → sent `<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\nHi` (no eot), black; the stub's reply continues the user's turn, and with the model's ∎ after it that whole turn is green (correct by the rule). «user»Hi∎«assistant» → sent with `<|eot_id|>` and the assistant header; "Hi" green, the reply blue. No console messages. The worksheet's text (day2/worksheet.md: "You don't need to type ∎ yourself…") now disagrees with the page: left for Jim, who is editing the worksheets.
+
+## 2026-12-15 — "This is my favorite" with and without <|begin_of_text|>
+
+Jim asked whether an unadorned prompt continues differently without the BOS that bot/openrouter.js prepends for llama-3.3-70b-instruct. Same route (raw /completions, DeepInfra/CoreWeave pinned), not streamed, 30 tokens; 3 runs at T 0 and 20 at T 0.5 each (script in the session scratchpad, not kept).
+- OpenRouter's usage: 5 prompt tokens with BOS, 4 without, so neither provider adds a BOS itself (as found 2026-12-03).
+- T 0: with BOS " time of year. The weather is finally starting to cool down… pumpkin spice" (3/3); without, " part of the book. The author's use of language is so vivid…" (3/3, last one diverging). So it does change the output.
+- T 0.5: both are ordinary web-text continuations, never a reply. With BOS: the season 8/20, recipes 7/20. Without: books/songs/podcasts/episodes 8/20, the season 5/20, recipes 5/20, plus " kind of math problem! … ## Step 1: Understand the problem" (an instruct-tuning habit) 1/20. Different mixes, but 20 runs each is too few to call the differences in kind significant.
+
+## 2026-12-15 — Day 4 worksheet: an example transcript of the reasoning loop
+
+Jim asked for an illustrative transcript below the `HERE` line in day4/worksheet.md (he'll format it). Written by hand, not run: a $40 shirt, 25% off, 8% tax → $32.40, with each message's role and the piece that adds it: user, Begin reasoning, three steps (discount, tax, sum), a check, "END REASONING" alone (the repeat stops), End reasoning, the final answer. A different problem from the worksheet's test (58 × 67 × 13), so it doesn't give that one away.

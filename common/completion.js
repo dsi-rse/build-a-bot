@@ -13,13 +13,13 @@
 //   defaultMode  the one chosen to begin with (default: modes[0])
 //   settingsKey  localStorage key for the settings (mode, temperature, max tokens)
 //   tokens       instruct mode's buttons: "symbols" (« » ∎, which type Llama's chat-template tokens)
-//                or "tags" («user» and «assistant»: whole headers; ∎ is added before a header that
-//                doesn't follow one when the text is sent, closeTurns in bot/openrouter.js)
+//                or "tags" («user» and «assistant», whole headers, and ∎). Either way the text is sent
+//                as it is in the box: a turn without its ∎ isn't ended.
 //   switchAt     "middle" (the base/instruct buttons right after max tokens) or "right" (radio buttons
 //                at the far right of the bottom row)
 //   baseOptIn    the base model only loads once the student has asked for it: choosing base-LLM asks
 //                first (Load / Cancel). Otherwise it starts loading when the page opens.
-import { savedKey, checkKey, onKeyLost, complete as openRouterComplete, closeTurns } from "../bot/openrouter.js";
+import { savedKey, checkKey, onKeyLost, complete as openRouterComplete } from "../bot/openrouter.js";
 
 const INSTRUCT_MODEL = "meta-llama/llama-3.3-70b-instruct";
 const LOCAL_SERVER = "http://localhost:8080";
@@ -89,15 +89,18 @@ export function startCompletion(opts) {
   });
 
   // instruct-LLM only: buttons that type Llama 3's chat-template tokens, shown as « » ∎, or whole headers
+  // (and ∎): [text, tooltip, x offset, row, width, is a header]. All 3 px apart, as the mode buttons are:
+  // with tags, «user» and ∎ together are as wide as «assistant» below them.
   const TOK_X = RIGHT || MODES.length === 1 ? 580 : 800;
   const TOKENS = !hasInstruct ? [] : TAGS
-    ? [["«user»", "a user turn's header", 0, 0, 190], ["«assistant»", "an assistant turn's header", 0, 1, 190]]
-    : [["«", "<|start_header_id|>", 0, 0, 60], ["»", "<|end_header_id|>", 1, 0, 60], ["∎", "<|eot_id|>", 0, 1, 60]];
-  const tokBtns = TOKENS.map(([ch, name, col, row, w]) => {
-    const b = Stage.button(ch, () => insertAtCaret(ch), null, { cls: "tokbtn" + (TAGS ? " tag" : "") });
+    ? [["«user»", "a user turn's header", 0, 0, 127, true], ["∎", "the end of a turn", 130, 0, 60],
+       ["«assistant»", "an assistant turn's header", 0, 1, 190, true]]
+    : [["«", "<|start_header_id|>", 0, 0, 60], ["»", "<|end_header_id|>", 63, 0, 60], ["∎", "<|eot_id|>", 0, 1, 60]];
+  const tokBtns = TOKENS.map(([ch, name, dx, row, w, header]) => {
+    const b = Stage.button(ch, () => insertAtCaret(ch), null, { cls: "tokbtn" + (header ? " tag" : "") });
     b.title = name;
     b.addEventListener("mousedown", (e) => e.preventDefault());   // keep the caret in the text
-    Stage.place(b, { x: TOK_X + col * 63, y: ROW + row * 44, w, h: 41 });   // 3 px apart, as the mode buttons are
+    Stage.place(b, { x: TOK_X + dx, y: ROW + row * 44, w, h: 41 });
     return b;
   });
 
@@ -313,18 +316,21 @@ export function startCompletion(opts) {
   }
 
   // Instruct mode: colored by the text's structure, not by who wrote it: the tokens and role names in
-  // grey, an assistant turn (after «assistant», up to ∎ or the next «) in blue.
+  // grey, an assistant turn (after «assistant», up to ∎ or the next «) in blue, and a user turn in green,
+  // but only if it's properly ended by a ∎ (otherwise it stays black: it's sent unended).
   function paintTokens(b) {
     if (!HL) return;
-    for (const n of ["tok", "role", "asst"]) CSS.highlights.delete(n);
+    for (const n of ["tok", "role", "asst", "user"]) CSS.highlights.delete(n);
     const { s, range } = textNodes(b.el);
     if (!/[«»∎]/.test(s)) return;
-    const hl = { tok: [], role: [], asst: [] };
+    const hl = { tok: [], role: [], asst: [], user: [] };
     for (let i = 0; i < s.length; i++) if ("«»∎".includes(s[i])) hl.tok.push(range(i, i + 1));
     for (const m of s.matchAll(/«([^«»∎]*)»([^«∎]*)/g)) {
-      const a = m.index + 1, e = a + m[1].length;
+      const a = m.index + 1, e = a + m[1].length, end = e + 1 + m[2].length, role = m[1].trim().toLowerCase();
       if (e > a) hl.role.push(range(a, e));
-      if (m[1].trim().toLowerCase() === "assistant" && m[2]) hl.asst.push(range(e + 1, e + 1 + m[2].length));
+      if (!m[2]) continue;
+      if (role === "assistant") hl.asst.push(range(e + 1, end));
+      else if (role === "user" && s[end] === "∎") hl.user.push(range(e + 1, end));
     }
     for (const [n, rs] of Object.entries(hl)) if (rs.length) CSS.highlights.set(n, new Highlight(...rs));
   }
@@ -410,12 +416,12 @@ export function startCompletion(opts) {
   // or the stop button)
   // The symbols « » ∎ become Llama's tokens in bot/openrouter.js. The provider doesn't send back the
   // <|eot_id|> that ends the model's turn, so it's written here as ∎, and a line break after it. Leading
-  // whitespace in the reply is dropped. With the «user» / «assistant» buttons, a turn that the student
-  // didn't end with ∎ is ended when it's sent (closeTurns).
+  // whitespace in the reply is dropped. Otherwise the box's text is sent as it is: a turn that the
+  // student didn't end with ∎ isn't ended.
   async function completeInstruct(prompt, append, signal) {
     let shown = 0, finish = null;
     await openRouterComplete({
-      prompt: TAGS ? closeTurns(prompt) : prompt, model: INSTRUCT_MODEL, temperature: cfg.temperature, signal,
+      prompt, model: INSTRUCT_MODEL, temperature: cfg.temperature, signal,
       maxTokens: +cfg.maxTokens > 0 ? +cfg.maxTokens : undefined,
       onText: (t) => { t = t.trimStart(); if (t.length > shown) { append(t.slice(shown)); shown = t.length; } },
       onFinish: (r) => { finish = r; },
