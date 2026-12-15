@@ -6,12 +6,12 @@
 
 **Open the above link now, at the start of the lecture.** The base-LLM (Llama 3.2, 3 billion parameters) runs inside your web browser, so the page first downloads it (about 1.8 GB). It will take a few minutes, especially with everyone loading the page at the same time, but it only happens once. It needs a recent Chrome, Edge, or Safari with WebGPU. If the page says WebGPU is disabled, ask for help.
 
-**How to use it:** type (or paste) text into the big box and press **complete** (or Ctrl+Enter / ⌘+Enter). The model continues your text, in blue. Press **stop** to stop it. Your text and the model's are both editable: change anything and complete again.
+**How to use it:** type (or paste) text into the big box and press **complete** (or Ctrl+Enter / ⌘+Enter). The model continues your text, in blue. Press **stop** to stop it. Your text and the model’s are both editable: change anything and complete again.
 
 - **temperature**: how random the choice of each next word is. 0 always picks the most likely word, and higher values are more surprising. Values above 1 quickly devolve into jibberish.
 - **max tokens**: the most tokens (word pieces) it writes at a time. Blank means it goes on until you press stop.
 
-This model is a *base* LLM. It was trained only to continue text from the internet, books, and so on, and *not* to answer questions or follow instructions. In the exercises below, we'll try to trick a text-continuation machine into doing useful work.
+This model is a *base* LLM. It was trained only to continue text from the internet, books, and so on, and *not* to answer questions or follow instructions. In the exercises below, we’ll try to trick a text-continuation machine into doing useful work.
 
 ### Problem 1: Playing with it
 
@@ -49,9 +49,9 @@ Q: What does the Queen of Hearts shout over and over?
 A:
 ```
 
-The model doesn't "know" it's being asked a question. The examples set up a pattern (a document of questions and answers), and the most likely continuation of that pattern is an answer.
+The model doesn’t “know” it’s being asked a question. The examples set up a pattern (a document of questions and answers), and the most likely continuation of that pattern is an answer.
 
-Do the same with another book, one that is likely to be in the model's training data. [books-memorization.github.io](https://books-memorization.github.io/) lists books that LLMs have memorized. Write a title line and two or three example Q&A pairs, then a question of your own. Does it answer correctly? Try a few questions, and try a less famous book.
+Do the same with another book, one that is likely to be in the model’s training data. [books-memorization.github.io](https://books-memorization.github.io/) lists books that LLMs have memorized. Write a title line and two or three example Q&A pairs, then a question of your own. Does it answer correctly? Try a few questions, and try a less famous book.
 
 ---
 
@@ -103,7 +103,7 @@ pencil → 6
 giraffe →
 ```
 
-If any of these didn't work (try each several times), say why. What is the pattern in each one, and what would the model need in order to follow it? (Hint: what does the model see, letters or tokens?)
+If any of these didn’t work (try each several times), say why. What is the pattern in each one, and what would the model need in order to follow it? (Hint: what does the model see, letters or tokens?)
 
 ---
 
@@ -122,13 +122,13 @@ A:
 
 (The right answer is 8.)
 
-Find out how the model's ability to solve the problem depends on the examples and their steps:
+Find out how the model’s ability to solve the problem depends on the examples and their steps:
 
 1. Remove the steps from the examples, so each answer is just `The answer is 12.`
 2. Remove one example, then both.
 3. Any other variations you think of.
 
-Each completion is random, so one try doesn't tell you much. For each version, complete it **5 or 10 times** and count how many times it gets 8. Which matters more, the examples or the steps in them?
+Each completion is random, so one try doesn’t tell you much. For each version, complete it **5 or 10 times** and count how many times it gets 8. Which matters more, the examples or the steps in them?
 
 ---
 
