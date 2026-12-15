@@ -1,15 +1,21 @@
 # Career Center AI Fundamentals Course
 
+## Materials
+
 | **Day** | **Lecture** | **Worksheet** | **Apps** |
-|:--:|:--:|:--:|:--:|
+|:--:|:--:|:--:|:--|
 | January 13, 2027 | [lecture 1](https://dsi-rse.github.io/build-a-bot/day1/lecture.html) | [worksheet 1](https://dsi-rse.github.io/build-a-bot/day1/worksheet.html) | [base-LLM autocomplete](https://dsi-rse.github.io/build-a-bot/day1/) |
-| January 20, 2027 | [lecture 2](https://dsi-rse.github.io/build-a-bot/day2/lecture.html) | [worksheet 2](https://dsi-rse.github.io/build-a-bot/day2/worksheet.html) | [instruct-LLM autocomplete](https://dsi-rse.github.io/build-a-bot/day2/instruct-llm/) [build-a-bot (basic chatbot)](https://dsi-rse.github.io/build-a-bot/day2/build-a-bot/) |
-| January 27, 2027 | [lecture 3](https://dsi-rse.github.io/build-a-bot/day3/lecture.html) | [worksheet 3](https://dsi-rse.github.io/build-a-bot/day3/worksheet.html) | [chatbot with tools](https://dsi-rse.github.io/build-a-bot/day3/chatbot/) [build-a-bot (with tools)](https://dsi-rse.github.io/build-a-bot/day3/build-a-bot/) |
+| January 20, 2027 | [lecture 2](https://dsi-rse.github.io/build-a-bot/day2/lecture.html) | [worksheet 2](https://dsi-rse.github.io/build-a-bot/day2/worksheet.html) | [instruct-LLM autocomplete](https://dsi-rse.github.io/build-a-bot/day2/instruct-llm/) and [build-a-bot (basic chatbot)](https://dsi-rse.github.io/build-a-bot/day2/build-a-bot/) |
+| January 27, 2027 | [lecture 3](https://dsi-rse.github.io/build-a-bot/day3/lecture.html) | [worksheet 3](https://dsi-rse.github.io/build-a-bot/day3/worksheet.html) | [chatbot with tools](https://dsi-rse.github.io/build-a-bot/day3/chatbot/) and [build-a-bot (with tools)](https://dsi-rse.github.io/build-a-bot/day3/build-a-bot/) |
 | February 3, 2027 | [lecture 4](https://dsi-rse.github.io/build-a-bot/day4/lecture.html) | [worksheet 4](https://dsi-rse.github.io/build-a-bot/day4/worksheet.html) | [build-a-bot (with reasoning)](https://dsi-rse.github.io/build-a-bot/day4/) |
+
+## Other info
+
+...
 
 <br><br><br><br><br>
 
-## Credits
+## Attributions
 
 - Day 1 runs Llama-3.2-3B base in the browser with [WebLLM](https://github.com/mlc-ai/web-llm) (Apache 2.0, `lib/web-llm/LICENSE`), from [jpivarski/Llama-3.2-3B-base-q4f16_1-MLC](https://huggingface.co/jpivarski/Llama-3.2-3B-base-q4f16_1-MLC) (or [its 32-bit version](https://huggingface.co/jpivarski/Llama-3.2-3B-base-q4f32_1-MLC) on GPUs without 16-bit WebGPU).
 - **Built with Llama.** Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.
