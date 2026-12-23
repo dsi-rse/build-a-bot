@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>A one-hidden-layer network: ten logistic curves on a plane</title>
+<link rel="stylesheet" href="../common/stage.css">
+<style>
+  /* the "optimize" button in the top-left corner of each curve's box */
+  .btn.unit { position: absolute; }
+  .btn.unit.on:hover { background: var(--accent); }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="../common/stage.js"></script>
+<script src="../common/optim.js"></script>
+<script>
+"use strict";
+// Points on a plane with values from 0 (blue) to 1 (orange), fit (a regression) by a neural
+// network with one hidden layer of ten logistic units:
+//     f(x, y) = logistic( sum_k  A_k logistic((x cos a_k + y sin a_k - x0_k) / w_k) )
+// Each unit is a logistic curve along its own direction a_k (angle), with a shift x0_k, a
+// scale A_k, and a softness w_k (soften/sharpen). The data come from a random model of the
+// same form, plus a little noise.
+const C = Stage.COLORS;
+const NU = 10, NP = 4;                   // units, and parameters per unit: [x0, log w, A, angle]
+const N = 500;                           // data points
+const NOISE = 0.05;                      // standard deviation of the noise in their values
+const HALF = 5;                          // the plane is [-HALF, HALF] in x and y
+const TMAX = 6;                          // a curve's box shows positions -TMAX..TMAX along its direction
+const YLO = -2, YHI = 6;                 // ...and values YLO..YHI, which is also the range of A
+const WMIN = 0.1, WMAX = 4;
+const LR = 0.03, PER_FRAME = 2;
+const NUDGE = 0.2;                       // to tell identical units apart (see breakTies)
+const PI = Math.PI;
+const u = Optim.rng();
+
+const logistic = (z) => 1 / (1 + Math.exp(-z));
+const clamp = Optim.clamp;
+const wrap = (a) => a - 2 * PI * Math.floor((a + PI) / (2 * PI));   // into [-pi, pi)
+
+// ---------------------------------------------------------------- model
+// every parameter zero, except w = 1 (log w = 0); angle zero is the middle of its track
+const zeroModel = () => new Float64Array(NU * NP);
+function randomParams() {
+  const p = new Float64Array(NU * NP);
+  for (let k = 0; k < NU; k++) {
+    p[NP * k] = u.range(-3.5, 3.5);
+    p[NP * k + 1] = Math.log(u.range(0.25, 1));
+    p[NP * k + 2] = u() < 0.5 ? u.range(YLO, -1) : u.range(1, 4);
+    p[NP * k + 3] = u.range(-PI, PI);
+  }
+  return p;
+}
+function unpack(p) {
+  return Array.from({ length: NU }, (_, k) => ({
+    x0: p[NP * k], w: Math.exp(p[NP * k + 1]), A: p[NP * k + 2],
+    c: Math.cos(p[NP * k + 3]), s: Math.sin(p[NP * k + 3]),
+  }));
+}
+function predict(units, x, y) {
+  let z = 0;
+  for (const h of units) z += h.A * logistic((x * h.c + y * h.s - h.x0) / h.w);
+  return logistic(z);
+}
+// A random model whose output is high in some places and low in others: its mean is at least
+// minShare from 0 and from 1, and its mean distance from the middle (0 to 1) is in [lo, hi].
+// Without this, most random sums are nearly the same value everywhere.
+const PROBE = Array.from({ length: 400 }, (_, i) =>
+  [-HALF + (i % 20 + 0.5) * HALF / 10, -HALF + (Math.floor(i / 20) + 0.5) * HALF / 10]);
+function randomModel(minShare, lo, hi) {
+  for (;;) {
+    const p = randomParams(), units = unpack(p);
+    let mean = 0, spread = 0;
+    for (const [x, y] of PROBE) {
+      const q = predict(units, x, y);
+      mean += q / PROBE.length;
+      spread += Math.abs(2 * q - 1) / PROBE.length;
+    }
+    if (mean > minShare && mean < 1 - minShare && spread > lo && spread < hi) return p;
+  }
+}
+
+let data;                                // [{x, y, v}] with v from 0 (blue) to 1 (orange)
+function makeData() {
+  const units = unpack(randomModel(0.35, 0.5, 0.75));   // with plenty of in-between values
+  data = Array.from({ length: N }, () => {
+    const x = u.range(-HALF, HALF), y = u.range(-HALF, HALF);
+    return { x, y, v: clamp(predict(units, x, y) + NOISE * u.normal(), 0, 1) };
+  });
+}
+
+// gradient of the mean squared error with respect to all parameters
+function gradient(p) {
+  const units = unpack(p), g = new Float64Array(p.length), s = new Float64Array(NU);
+  for (const d of data) {
+    let z = 0;
+    for (let k = 0; k < NU; k++) {
+      const h = units[k];
+      s[k] = logistic((d.x * h.c + d.y * h.s - h.x0) / h.w);
+      z += h.A * s[k];
+    }
+    const q = logistic(z), r = 2 * (q - d.v) * q * (1 - q) / data.length;
+    for (let k = 0; k < NU; k++) {
+      const h = units[k], i = NP * k;
+      const slope = r * h.A * s[k] * (1 - s[k]) / h.w;       // d loss / d (position along the direction)
+      g[i] -= slope;
+      g[i + 1] -= slope * (d.x * h.c + d.y * h.s - h.x0);
+      g[i + 2] += r * s[k];
+      g[i + 3] += slope * (d.y * h.c - d.x * h.s);
+    }
+  }
+  return g;
+}
+function keepInRange(p, i) {             // i: where a unit's parameters start
+  p[i] = clamp(p[i], -HALF, HALF);
+  p[i + 1] = clamp(p[i + 1], Math.log(WMIN), Math.log(WMAX));
+  p[i + 2] = clamp(p[i + 2], YLO, YHI);
+}
+
+// ---------------------------------------------------------------- optimization
+let p = zeroModel();
+let running = null, opt = null, dirty = true;    // running: "all", a unit's number, or null
+
+function step() {
+  const g = gradient(p);
+  const first = running === "all" ? 0 : NP * running, n = running === "all" ? p.length : NP;
+  const q = p.subarray(first, first + n);
+  opt.step(q, g.subarray(first, first + n));
+  for (let i = 0; i < n; i += NP) { keepInRange(q, i); q[i + 3] = wrap(q[i + 3]); }
+  dirty = true;
+}
+function showRunning() {
+  unitButtons.forEach((b, k) => { b.textContent = running === k ? "stop" : "optimize"; b.classList.toggle("on", running === k); });
+  trainButton.textContent = running === "all" ? "stop" : "optimize model";
+  trainButton.classList.toggle("on", running === "all");
+}
+function stop() { running = null; showRunning(); }
+// Identical units (as in the zero model) get identical gradients, so optimizing all of them would
+// keep them identical: nudge each copy a little, at random.
+function breakTies() {
+  const same = (j, k) => [0, 1, 2, 3].every((i) => p[NP * j + i] === p[NP * k + i]);
+  const copies = Array.from({ length: NU }, (_, k) => k).filter((k) => Array.from({ length: k }, (_, j) => j).some((j) => same(j, k)));
+  for (const k of copies) {
+    for (let i = 0; i < NP; i++) p[NP * k + i] += NUDGE * u.normal();
+    keepInRange(p, NP * k);
+  }
+}
+function toggle(what) {
+  if (running === what) { stop(); return; }
+  running = what;
+  if (what === "all") breakTies();
+  opt = new Optim.Adam(what === "all" ? p.length : NP, LR);
+  showRunning();
+}
+
+// ---------------------------------------------------------------- layout
+const BW = 372, BH = 155, GAP = 8;
+const boxes = Array.from({ length: NU }, (_, k) => (     // two columns of five, filled down each column
+  { x: 8 + Math.floor(k / 5) * (BW + GAP), y: 8 + (k % 5) * (BH + GAP), w: BW, h: BH }));
+const MAP = { x: 778, y: 8, w: 807, h: 807 };
+const panel = new Stage.Panel({ x: 0, y: 0, w: Stage.W, h: Stage.H });
+
+// within a box b: the curve's plot, above the angle's track
+const plotRect = (b) => ({ x: b.x + 12, y: b.y + 10, w: b.w - 24, h: 108 });
+const track = (b) => ({ x0: b.x + 24, x1: b.x + b.w - 24, y: b.y + b.h - 15 });
+const tx = (r, t) => r.x + (t + TMAX) / (2 * TMAX) * r.w;
+const vy = (r, v) => r.y + (YHI - v) / (YHI - YLO) * r.h;
+
+// ---------------------------------------------------------------- handles
+// shift: the curve's midpoint; scale: its right end; soften/sharpen: a point to the right of the
+// midpoint, farther when softer (LEAD keeps it clear of the midpoint when sharp); angle: on the track
+const LEAD = 0.7, LN3 = Math.log(3);
+function handles(k) {
+  const b = boxes[k], r = plotRect(b), tr = track(b), h = unpack(p)[k];
+  const on = (t) => [tx(r, t), vy(r, h.A * logistic((t - h.x0) / h.w))];
+  return {
+    shift: on(h.x0),
+    scale: on(TMAX),
+    soft: on(Math.min(TMAX - 0.8, h.x0 + LEAD + LN3 * h.w)),
+    angle: [tr.x0 + (p[NP * k + 3] + PI) / (2 * PI) * (tr.x1 - tr.x0), tr.y],
+  };
+}
+function handleAt(m) {
+  let best = null, bd = 18;
+  for (let k = 0; k < NU; k++) {
+    for (const [name, q] of Object.entries(handles(k))) {
+      const d = Math.hypot(q[0] - m.x, q[1] - m.y);
+      if (d < bd) { bd = d; best = { k, name, dx: q[0] - m.x, dy: q[1] - m.y }; }
+    }
+  }
+  return best;
+}
+let drag = null;
+panel.canvas.addEventListener("pointerdown", (e) => {
+  const m = panel.pos(e);
+  drag = handleAt(m);
+  if (!drag) {                           // a click elsewhere on an angle's track jumps there
+    const k = boxes.findIndex((b) => m.x > b.x && m.x < b.x + b.w && Math.abs(m.y - track(b).y) < 12);
+    if (k >= 0) drag = { k, name: "angle", dx: 0, dy: 0 };
+  }
+  if (!drag) return;
+  stop();
+  panel.canvas.setPointerCapture(e.pointerId);
+  panel.canvas.style.cursor = "grabbing";
+  move(m);
+});
+function move(m) {
+  const { k, name } = drag, i = NP * k, b = boxes[k], r = plotRect(b), tr = track(b), h = unpack(p)[k];
+  const t = (m.x + drag.dx - r.x) / r.w * 2 * TMAX - TMAX;
+  const v = YHI - (m.y + drag.dy - r.y) / r.h * (YHI - YLO);
+  if (name === "shift") p[i] = t;
+  else if (name === "scale") p[i + 2] = v / logistic((TMAX - h.x0) / h.w);
+  else if (name === "soft") p[i + 1] = Math.log(Math.max(WMIN, (t - h.x0 - LEAD) / LN3));
+  else p[i + 3] = -PI + clamp((m.x + drag.dx - tr.x0) / (tr.x1 - tr.x0), 0, 1) * (2 * PI - 1e-9);
+  keepInRange(p, i);
+  dirty = true;
+}
+panel.canvas.addEventListener("pointermove", (e) => {
+  const m = panel.pos(e);
+  if (drag) move(m);
+  else panel.canvas.style.cursor = handleAt(m) ? "grab" : "default";
+});
+const release = () => { drag = null; panel.canvas.style.cursor = "default"; };
+panel.canvas.addEventListener("pointerup", release);
+panel.canvas.addEventListener("pointercancel", release);
+
+// ---------------------------------------------------------------- drawing
+function dot(c, x, y, r, fill, edge, lw) {
+  c.beginPath(); c.arc(x, y, r, 0, 2 * PI);
+  c.fillStyle = fill; c.fill();
+  c.strokeStyle = edge; c.lineWidth = lw; c.stroke();
+}
+function line(c, x0, y0, x1, y1, color, lw) {
+  c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1);
+  c.strokeStyle = color; c.lineWidth = lw; c.stroke();
+}
+function drawBox(c, k, h) {
+  const b = boxes[k], r = plotRect(b), tr = track(b), q = handles(k);
+  c.strokeStyle = "#ccc"; c.lineWidth = 1.5;
+  c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 10); c.stroke();
+  line(c, r.x, vy(r, 0), r.x + r.w, vy(r, 0), "#ddd", 1.5);
+  line(c, tx(r, 0), r.y, tx(r, 0), r.y + r.h, "#eee", 1.5);
+  c.beginPath();
+  for (let n = 0; n <= 200; n++) {
+    const t = -TMAX + n / 200 * 2 * TMAX;
+    c[n ? "lineTo" : "moveTo"](tx(r, t), vy(r, h.A * logistic((t - h.x0) / h.w)));
+  }
+  c.strokeStyle = C.ink; c.lineWidth = 3.5; c.lineJoin = "round"; c.stroke();
+  for (const name of ["shift", "scale", "soft"]) dot(c, q[name][0], q[name][1], 8, "#fff", C.ink, 2.5);
+  // the angle: a knob on a track along the bottom
+  line(c, tr.x0, tr.y, tr.x1, tr.y, "#ddd", 5);
+  line(c, (tr.x0 + tr.x1) / 2, tr.y - 6, (tr.x0 + tr.x1) / 2, tr.y + 6, "#ccc", 1.5);
+  dot(c, q.angle[0], q.angle[1], 8, "#fff", C.ink, 2.5);
+}
+
+// the model over the plane, in the same colors as the data: 0 blue - 0.5 white - 1 orange
+const G = 200;
+const off = document.createElement("canvas");
+off.width = off.height = G;
+const offc = off.getContext("2d"), img = offc.createImageData(G, G);
+const ORANGE = [245, 147, 34], BLUE = [8, 119, 189];
+function rgb(v) {
+  const end = v > 0.5 ? ORANGE : BLUE, s = Math.abs(2 * v - 1);
+  return end.map((e) => 255 + (e - 255) * s);
+}
+function paintField(units) {
+  for (let j = 0; j < G; j++) {
+    const y = HALF - (j + 0.5) / G * 2 * HALF;
+    for (let i = 0; i < G; i++) {
+      const color = rgb(predict(units, -HALF + (i + 0.5) / G * 2 * HALF, y)), at = 4 * (j * G + i);
+      for (let n = 0; n < 3; n++) img.data[at + n] = color[n];
+      img.data[at + 3] = 255;
+    }
+  }
+  offc.putImageData(img, 0, 0);
+}
+
+function draw() {
+  const c = panel.clear(), units = unpack(p);
+  if (dirty) { paintField(units); dirty = false; }
+  c.imageSmoothingEnabled = true;
+  c.drawImage(off, MAP.x, MAP.y, MAP.w, MAP.h);
+  for (const d of data) {
+    dot(c, MAP.x + (d.x + HALF) / (2 * HALF) * MAP.w, MAP.y + (HALF - d.y) / (2 * HALF) * MAP.h,
+      6, `rgb(${rgb(d.v).map(Math.round).join(",")})`, "rgba(40, 40, 40, 0.75)", 1.4);
+  }
+  c.strokeStyle = "#bbb"; c.lineWidth = 1.5; c.strokeRect(MAP.x, MAP.y, MAP.w, MAP.h);
+  units.forEach((h, k) => drawBox(c, k, h));
+}
+
+// ---------------------------------------------------------------- buttons
+const unitButtons = boxes.map((b, k) => {
+  const e = Stage.button("optimize", () => toggle(k), null, { cls: "unit" });
+  e.style.left = b.x + 7 + "px";
+  e.style.top = b.y + 7 + "px";
+  return e;
+});
+const bar = Stage.controls({ x: 8, y: 826, w: 760, h: 66 });
+Stage.button("new data", () => { stop(); makeData(); }, bar);
+Stage.button("zero model", () => { stop(); p = zeroModel(); dirty = true; }, bar);
+Stage.button("random model", () => { stop(); p = randomModel(0.2, 0.5, 1); dirty = true; }, bar);
+const trainButton = Stage.button("optimize model", () => toggle("all"), bar, { cls: "primary" });
+document.addEventListener("keydown", (e) => { if (e.key === " ") { e.preventDefault(); toggle("all"); } });
+
+makeData();
+Stage.loop(() => {
+  if (running !== null) for (let n = 0; n < PER_FRAME; n++) step();
+  draw();
+});
+
+Stage.nav("../demo0-space/2-ocean-model.html", "../demo0-space/3-projections.html");
+window.demo = {
+  toggle, stop, step, get p() { return p; }, set p(v) { p = v; dirty = true; }, get data() { return data; },
+  get loss() {
+    const units = unpack(p);
+    return data.reduce((s, d) => s + (predict(units, d.x, d.y) - d.v) ** 2, 0) / data.length;
+  },
+};
+</script>
+</body>
+</html>

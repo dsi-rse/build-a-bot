@@ -188,7 +188,7 @@
   </div>
 </section>
 
-<section id="fit-image" data-background-iframe="demos/demo2-compression/4-adaptive-image.html" data-background-interactive></section>
+<section id="fit-logistics" data-background-iframe="demos/demo2-compression/3-logistic-2d.html" data-background-interactive></section>
 
 <section>
   <p style="text-align: center; margin-top: 200px;">What I’ve just shown you is a single-layer neural network.</p>
@@ -219,15 +219,15 @@
 
   <table class="center_table">
     <tr><td><span class="bold" style="text-decoration: underline;">Artificial neurons</span></td><td><span class="bold" style="text-decoration: underline;">Real neurons</span></td></tr>
-    <tr class="fragment"><td>deterministic sum of building blocks</td><td>noisy, history-dependent, and chaotic</td></tr>
-    <tr class="fragment"><td>inputs/outputs are arrays of numbers</td><td>data are pulses, timing carries information</td></tr>
-    <tr class="fragment"><td>only connections matter</td><td>chemicals (hormones) bypass connections</td></tr>
-    <tr class="fragment"><td>optimized by tuning the building block<br>parameters for the best fit</td><td>optimized by local rules,<br>chemical signals, and evolution</td></tr>
-    <tr class="fragment"><td>organized in layers (next section)</td><td>loosely modular, heavily cross-wired</td></tr>
+    <tr class="fragment" data-fragment-index="1"><td>deterministic sum of building blocks</td><td>noisy, history-dependent, and chaotic</td></tr>
+    <tr class="fragment" data-fragment-index="1"><td>inputs/outputs are arrays of numbers</td><td>data are pulses, timing carries information</td></tr>
+    <tr class="fragment" data-fragment-index="1"><td>only connections matter</td><td>chemicals (hormones) bypass connections</td></tr>
+    <tr class="fragment" data-fragment-index="1"><td>optimized by tuning the building block<br>parameters for the best fit</td><td>optimized by local rules,<br>chemical signals, and evolution</td></tr>
+    <tr class="fragment" data-fragment-index="1"><td>organized in layers (next section)</td><td>loosely modular, heavily cross-wired</td></tr>
   </table>
 
   <br><br>
-  <p class="fragment">Artificial neurons are inspired by real neurons the way airplanes are inspired by birds.</p>
+  <p class="fragment" data-fragment-index="2">Artificial neurons are inspired by real neurons the way airplanes are inspired by birds.</p>
 </section>
 
 <section>
@@ -463,7 +463,6 @@ startLecture({
   // compile these TensorFlow.js demos' GPU programs now, unseen, so they don't freeze on first use
   warmUp: [
     "demos/demo0-space/2-ocean-model.html",
-    "demos/demo2-compression/4-adaptive-image.html",
     "demos/demo3-generalization/4-snowflake.html",
     "demos/demo3-generalization/3-spirals.html",
     "demos/demo3-generalization/2-circle.html",

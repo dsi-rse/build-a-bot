@@ -773,3 +773,19 @@ Jim asked for an illustrative transcript below the `HERE` line in day4/worksheet
 ## 2026-12-23 — Ocean model: temperature colors are the fitting demos' blue and orange
 
 Jim asked for it. `day1/demos/demo0-space/map-common.js`: the scale is now `Stage.COLORS.blue` (−2 °C) → white (15 °C) → `Stage.COLORS.orange` (31 °C), replacing the seven-stop blue-to-dark-red one. Dots, model background, and color bar all use it; so do the float dots in `3-projections.html` (shared file). Checked the ocean model in Chrome with "show model" on. `../ai-in-5-demos` was not changed.
+
+## 2026-12-23 — New Day 1 demo: ten logistic curves fitting points on a plane
+
+`day1/demos/demo2-compression/3-logistic-2d.html`, a slide after "Parameterizing a function" (Jim had taken the adaptive-image slide out; it's also out of the TF warm-up, and the standalone nav arrows go to the new page instead). Jim's spec: a one-hidden-layer network, P(orange) = logistic(Σ₁₀ A logistic((x cos a + y sin a − x0)/w)); ten boxes in two columns, one color, zero line near the bottom, an "optimize" button in each; no loss number or plot; buttons new data, zero model, random model, optimize model. Jim's answers to questions: the direction is a fourth, optimized parameter (a slider along the bottom of each box, its full width = 360°), and the other three are dragged by handles on the curve.
+
+My choices: box y-range and A are [−2, 6] (negative A is needed for blue: there's no output bias); zero model leaves the angles evenly spread (identical units would stay identical when optimized together); "soften/sharpen" is the width w (plane is [−5, 5]²); 500 points from a random model of the same form, rejected until both colors have ≥ 35% and it's mostly decisive; an optimization runs until "stop", another optimize button, or a drag.
+
+Checked in Chrome (standalone, not inside the lecture): dragging all four controls; optimizing from the zero model, both all at once and round-robin, reaches cross-entropy 0.2–0.25 (from 0.69) on three datasets; no console messages.
+
+## 2026-12-23 — Logistic-plane demo: now a regression; zero model centers the angles
+
+Jim asked, for `3-logistic-2d.html`: zero model with all angle sliders centered; the angle knob like the other knobs (no arrow); full-size "optimize" buttons; data as continuous values 0–1 (blue–white–orange dots with dark rings, like the ocean model, no legend), so the fit is a regression. This replaces, from the entry above: categorical data, cross-entropy, and evenly spread angles.
+
+My choices: loss is mean squared error; data = a random model of the same form + noise (sd 0.05, clipped to 0–1), chosen to have plenty of in-between values; the background is at full color strength, so a good fit matches the dots. With every unit identical, "optimize model" would move them in lockstep (checked in node: stuck at MSE 0.04–0.11), so when it starts, units that are identical to an earlier one get a small random nudge (sd 0.2); with that, about 0.002. Round-robin from the zero model needs no nudge (about 0.0025).
+
+A full-size button can cover part of a curve or a handle when the curve is high at the far left of its box (large scale, shift below about −2.5).
