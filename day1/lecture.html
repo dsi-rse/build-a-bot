@@ -64,7 +64,7 @@
 <section>
   <h2>Computers are what our grandparents thought they’d be</h2>
 
-  <p class="fragment">When computers were first invented, they were imagined using animate metaphors, as a thinking entity that answered questions posed to it, like an oracle.</p>
+  <p class="fragment">When computers were first invented, they were imagined using animate metaphors, as a thinking entity that answered questions, like an oracle.</p>
 
   <p class="fragment">In the generations since we got personal computers and the Internet, we’ve come to think of them as a <span class="bold">thing</span> or a <span class="bold">place</span>: desktop, tool, game, cyberspace, platform, storefront, feed.</p>
 
@@ -232,6 +232,9 @@
 
 <section>
   <h2 style="text-align: center; margin-top: 300px;"><span class="bold">Part 4 of 8:</span> Deep learning</h2>
+
+  <p class="fragment" style="text-align: center; margin-top: 100px;">(This section is advanced, but it explains why generative AI<br>is neither a copy of its training data nor magical.)</p>
+
 </section>
 
 <section>
@@ -244,7 +247,7 @@
     <div>
       <p class="fragment">With enough S-shaped building blocks, it can follow every bump and wiggle.</p>
 
-      <p class="fragment">But sometimes we want models to learn larger, more general features, such as what a finger is, and that a hand has five of them.</p>
+      <p class="fragment">But sometimes we want models to learn more general features, such as what a finger is, and that a hand has five of them.</p>
 
       <p class="fragment" style="font-size: 3em; text-align: center;">5 × <img style="height: 200px; display: inline-block; vertical-align: middle;" src="img/glove-finger.png"> =</p>
 
@@ -278,17 +281,35 @@
   <p>The last layer fits the data, but the ones before it transform and fold the data’s space.</p>
 </section>
 
-<section id="projections" data-background-iframe="demos/demo0-space/3-projections.html" data-background-interactive></section>
+<section>
+  <h2>Transforming the data’s space</h2>
+
+  <p>Here is an example of transforming the data’s space:</p>
+
+  <img style="height: 420px; display: block; margin: 0 auto;" src="img/xy_to_uv.svg">
+
+</section>
+
+<section>
+  <h2>Transforming the data’s space</h2>
+
+  <p>And here's another example that also folds the space, like a paper snowflake:</p>
+
+  <img style="height: 420px; display: block; margin: 0 auto;" src="img/xy_to_uv_folded.svg">
+
+  <br>
+  <p class="fragment">When modeling a hand, for example, one layer can fold all the fingers into the same space so that the next layer only needs to fit a generic finger shape.</p>
+
+  <p class="fragment">That's how a deep (many-layered) neural network finds hidden symmetries.</p>
+</section>
 
 <section id="fit-spirals" data-background-iframe="demos/demo3-generalization/3-spirals.html" data-background-interactive></section>
 
 <section>
-  <p style="text-align: center; margin-top: 200px;">Fitting a deep (many-layered) neural network lets it search for symmetries in the data.</p>
-
-  <p class="fragment" style="text-align: center; margin-top: 100px;">Many real-world datasets have hierarchical structure and hidden symmetries.</p>
+  <p style="text-align: center; margin-top: 200px;">Many real-world datasets have hierarchical structure and hidden symmetries.</p>
 
   <div class="fragment">
-    <p style="text-align: center; margin-top: 100px;">Neural networks are good at finding them <span class="italic">as spatial shapes</span>.</p>
+    <p style="text-align: center; margin-top: 100px;">Deep neural networks are good at finding them <span class="italic">as spatial shapes</span>.</p>
     <p style="text-align: center;">They expect distance, continuity, and other geometric relationships to be meaningful.</p>
   </div>
 </section>

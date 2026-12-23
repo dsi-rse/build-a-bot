@@ -789,3 +789,7 @@ Jim asked, for `3-logistic-2d.html`: zero model with all angle sliders centered;
 My choices: loss is mean squared error; data = a random model of the same form + noise (sd 0.05, clipped to 0–1), chosen to have plenty of in-between values; the background is at full color strength, so a good fit matches the dots. With every unit identical, "optimize model" would move them in lockstep (checked in node: stuck at MSE 0.04–0.11), so when it starts, units that are identical to an earlier one get a small random nudge (sd 0.2); with that, about 0.002. Round-robin from the zero model needs no nudge (about 0.0025).
 
 A full-size button can cover part of a curve or a handle when the curve is high at the far left of its box (large scale, shift below about −2.5).
+
+## 2026-12-23 — A folding version of the xy → uv figure
+
+Jim had added a "Transforming the data's space" slide with `day1/img/xy_to_uv.svg` (in place of the projections demo) and asked for a second figure with a smooth, non-bijective (folding) transformation. `day1/img/xy_to_uv_folded.svg`: the sheet doubles back over itself. Made by a script from the original's XML that changes only the right-hand grid lines and dots (same 30 points, computed from their left-hand positions); left plot, arrow, and u, v compass are untouched. I added it as the next slide. The script was a throwaway (not in the repo). Checked by rendering with rsvg-convert, not in the lecture.
