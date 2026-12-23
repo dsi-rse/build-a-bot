@@ -6,12 +6,10 @@
   const D2R = Math.PI / 180;
 
   // ---------------------------------------------------------------- temperature colors
-  // cold blue -> pale neutral -> warm red (two hues and a neutral middle, darker at both ends)
+  // cold blue -> white -> warm orange: the fitting demos' two colors (Stage.COLORS), like the playground
   const T_LO = -2, T_HI = 31;
-  const STOPS = [
-    [-2, [8, 48, 107]], [4, [33, 113, 181]], [10, [125, 182, 220]], [15, [240, 237, 228]],
-    [20, [253, 174, 107]], [25, [230, 85, 13]], [31, [127, 39, 4]],
-  ];
+  const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const STOPS = [[T_LO, rgbOf(C.blue)], [15, [255, 255, 255]], [T_HI, rgbOf(C.orange)]];
   function tempRGB(t) {
     if (!(t > STOPS[0][0])) return STOPS[0][1];
     for (let i = 1; i < STOPS.length; i++) {

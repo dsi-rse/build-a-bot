@@ -769,3 +769,7 @@ Jim asked whether an unadorned prompt continues differently without the BOS that
 ## 2026-12-15 — Day 4 worksheet: an example transcript of the reasoning loop
 
 Jim asked for an illustrative transcript below the `HERE` line in day4/worksheet.md (he'll format it). Written by hand, not run: a $40 shirt, 25% off, 8% tax → $32.40, with each message's role and the piece that adds it: user, Begin reasoning, three steps (discount, tax, sum), a check, "END REASONING" alone (the repeat stops), End reasoning, the final answer. A different problem from the worksheet's test (58 × 67 × 13), so it doesn't give that one away.
+
+## 2026-12-23 — Ocean model: temperature colors are the fitting demos' blue and orange
+
+Jim asked for it. `day1/demos/demo0-space/map-common.js`: the scale is now `Stage.COLORS.blue` (−2 °C) → white (15 °C) → `Stage.COLORS.orange` (31 °C), replacing the seven-stop blue-to-dark-red one. Dots, model background, and color bar all use it; so do the float dots in `3-projections.html` (shared file). Checked the ocean model in Chrome with "show model" on. `../ai-in-5-demos` was not changed.
